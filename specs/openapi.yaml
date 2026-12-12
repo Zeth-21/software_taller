@@ -1,0 +1,1450 @@
+openapi: 3.0.3
+info:
+  title: SGIT "AutoServicio Total" API
+  version: 1.0.0
+  description: >
+    Contrato formal OpenAPI 3.0 del Sistema de Gestión Integral del Taller (SGIT)
+    "AutoServicio Total". Arquitectura Monolito Modular Hexagonal sobre Cloudflare Workers.
+servers:
+  - url: https://api.tudominio.com
+    description: Producción (Cloudflare Edge)
+  - url: http://localhost:8787
+    description: Desarrollo local (Wrangler / Node)
+
+tags:
+  - name: Health
+    description: Estado del servicio y dependencias
+  - name: Auth
+    description: Autenticación JWT stateless
+  - name: Staff
+    description: Gestión de usuarios y personal técnico
+  - name: Customers
+    description: Clientes y vehículos
+  - name: Orders
+    description: Órdenes de trabajo, tablero Kanban, cotizaciones y fotos
+  - name: Inventory
+    description: Catálogo de repuestos y movimientos atómicos de stock
+  - name: Roadside
+    description: Auxilio mecánico vial 24/7
+  - name: Reports
+    description: Dashboard operativo y KPIs
+
+security:
+  - bearerAuth: []
+
+paths:
+  /health:
+    get:
+      tags: [Health]
+      summary: Healthcheck del API
+      security: []
+      responses:
+        '200':
+          description: Servicio operativo
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [status, timestamp]
+                properties:
+                  status:
+                    type: string
+                    example: ok
+                  timestamp:
+                    type: string
+                    format: date-time
+
+  /api/v1/auth/login:
+    post:
+      tags: [Auth]
+      summary: Iniciar sesión con email y contraseña
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/LoginRequest'
+      responses:
+        '200':
+          description: Autenticación exitosa
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/LoginResponse'
+        '401':
+          $ref: '#/components/responses/ProblemError'
+
+  /api/v1/auth/me:
+    get:
+      tags: [Auth]
+      summary: Obtener perfil del usuario autenticado
+      responses:
+        '200':
+          description: Perfil actual
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/User'
+        '401':
+          $ref: '#/components/responses/ProblemError'
+
+  /api/v1/staff/users:
+    get:
+      tags: [Staff]
+      summary: Listar usuarios o técnicos activos
+      parameters:
+        - name: role
+          in: query
+          schema:
+            $ref: '#/components/schemas/UserRole'
+        - name: isActive
+          in: query
+          schema:
+            type: boolean
+      responses:
+        '200':
+          description: Lista de usuarios
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/User'
+        '403':
+          $ref: '#/components/responses/ProblemError'
+    post:
+      tags: [Staff]
+      summary: Crear nuevo usuario (ADMIN)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateUserRequest'
+      responses:
+        '201':
+          description: Usuario creado
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/User'
+        '409':
+          $ref: '#/components/responses/ProblemError'
+
+  /api/v1/staff/users/{id}:
+    patch:
+      tags: [Staff]
+      summary: Actualizar rol o estado activo de un usuario (ADMIN)
+      parameters:
+        - $ref: '#/components/parameters/UuidId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UpdateUserRequest'
+      responses:
+        '200':
+          description: Usuario actualizado
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/User'
+        '404':
+          $ref: '#/components/responses/ProblemError'
+
+  /api/v1/customers:
+    get:
+      tags: [Customers]
+      summary: Buscar o listar clientes
+      parameters:
+        - name: q
+          in: query
+          schema:
+            type: string
+          description: Búsqueda por nombre, documento o email
+      responses:
+        '200':
+          description: Lista de clientes
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/Customer'
+    post:
+      tags: [Customers]
+      summary: Registrar cliente
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateCustomerRequest'
+      responses:
+        '201':
+          description: Cliente creado
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Customer'
+        '409':
+          $ref: '#/components/responses/ProblemError'
+
+  /api/v1/vehicles:
+    get:
+      tags: [Customers]
+      summary: Listar vehículos o buscar por placa
+      parameters:
+        - name: plate
+          in: query
+          schema:
+            type: string
+        - name: customerId
+          in: query
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '200':
+          description: Lista de vehículos
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/Vehicle'
+    post:
+      tags: [Customers]
+      summary: Registrar vehículo con placa única
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateVehicleRequest'
+      responses:
+        '201':
+          description: Vehículo registrado
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Vehicle'
+        '409':
+          $ref: '#/components/responses/ProblemError'
+
+  /api/v1/orders:
+    get:
+      tags: [Orders]
+      summary: Listar órdenes de trabajo (Tablero Kanban cacheado en Redis)
+      parameters:
+        - name: status
+          in: query
+          schema:
+            $ref: '#/components/schemas/WorkOrderStatus'
+        - name: technicianId
+          in: query
+          schema:
+            type: string
+            format: uuid
+        - name: page
+          in: query
+          schema:
+            type: integer
+            minimum: 1
+            default: 1
+        - name: pageSize
+          in: query
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 100
+            default: 50
+      responses:
+        '200':
+          description: Listado paginado de órdenes
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedWorkOrders'
+    post:
+      tags: [Orders]
+      summary: Crear nueva orden de trabajo en estado RECEPCION
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateWorkOrderRequest'
+      responses:
+        '201':
+          description: Orden creada
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/WorkOrderDetail'
+        '400':
+          $ref: '#/components/responses/ProblemError'
+
+  /api/v1/orders/track/{code}:
+    get:
+      tags: [Orders]
+      summary: Consulta pública/cliente del estado de una orden por código
+      security: []
+      parameters:
+        - name: code
+          in: path
+          required: true
+          schema:
+            type: string
+            example: OT-2026-000001
+      responses:
+        '200':
+          description: Estado resumido de la orden
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/WorkOrderTracking'
+        '404':
+          $ref: '#/components/responses/ProblemError'
+
+  /api/v1/orders/{id}:
+    get:
+      tags: [Orders]
+      summary: Obtener detalle completo de orden (repuestos, historial, fotos)
+      parameters:
+        - $ref: '#/components/parameters/UuidId'
+      responses:
+        '200':
+          description: Detalle de la orden
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/WorkOrderDetail'
+        '404':
+          $ref: '#/components/responses/ProblemError'
+
+  /api/v1/orders/{id}/assign:
+    patch:
+      tags: [Orders]
+      summary: Asignar técnico responsable a la orden
+      parameters:
+        - $ref: '#/components/parameters/UuidId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [technicianId]
+              properties:
+                technicianId:
+                  type: string
+                  format: uuid
+      responses:
+        '200':
+          description: Técnico asignado
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/WorkOrderDetail'
+
+  /api/v1/orders/{id}/diagnosis:
+    post:
+      tags: [Orders]
+      summary: Registrar diagnóstico y cotización (pasa a PENDIENTE_APROBACION y encola email)
+      parameters:
+        - $ref: '#/components/parameters/UuidId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SubmitDiagnosisRequest'
+      responses:
+        '200':
+          description: Diagnóstico y cotización guardados
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/WorkOrderDetail'
+        '422':
+          $ref: '#/components/responses/ProblemError'
+
+  /api/v1/orders/{id}/approve:
+    post:
+      tags: [Orders]
+      summary: Aprobar cotización, descontar repuestos atómicamente (si aplica) y pasar a EN_REPARACION
+      parameters:
+        - $ref: '#/components/parameters/UuidId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ApproveQuoteRequest'
+      responses:
+        '200':
+          description: Cotización aprobada y orden en EN_REPARACION
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/WorkOrderDetail'
+        '409':
+          description: Stock insuficiente al intentar descontar repuestos
+          $ref: '#/components/responses/ProblemError'
+        '422':
+          $ref: '#/components/responses/ProblemError'
+
+  /api/v1/orders/{id}/parts:
+    post:
+      tags: [Orders]
+      summary: Asignar repuesto adicional a una orden en EN_REPARACION (descuento atómico)
+      parameters:
+        - $ref: '#/components/parameters/UuidId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/OrderPartAllocation'
+      responses:
+        '201':
+          description: Repuesto asignado y descontado
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/WorkOrderDetail'
+        '409':
+          $ref: '#/components/responses/ProblemError'
+        '422':
+          $ref: '#/components/responses/ProblemError'
+
+  /api/v1/orders/{id}/status:
+    patch:
+      tags: [Orders]
+      summary: Transicionar estado de la orden siguiendo la máquina de estados
+      parameters:
+        - $ref: '#/components/parameters/UuidId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/TransitionOrderStatusRequest'
+      responses:
+        '200':
+          description: Estado actualizado
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/WorkOrderDetail'
+        '422':
+          $ref: '#/components/responses/ProblemError'
+
+  /api/v1/orders/{id}/photos/presign:
+    post:
+      tags: [Orders]
+      summary: Generar URL firmada de Cloudflare R2 para subir foto de vehículo/diagnóstico
+      parameters:
+        - $ref: '#/components/parameters/UuidId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PresignPhotoRequest'
+      responses:
+        '200':
+          description: URL firmada generada
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PresignPhotoResponse'
+
+  /api/v1/orders/{id}/photos:
+    post:
+      tags: [Orders]
+      summary: Registrar key de foto subida a R2 en la orden
+      parameters:
+        - $ref: '#/components/parameters/UuidId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [key]
+              properties:
+                key:
+                  type: string
+      responses:
+        '201':
+          description: Foto vinculada a la orden
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/WorkOrderDetail'
+
+  /api/v1/inventory/parts:
+    get:
+      tags: [Inventory]
+      summary: Listar catálogo de repuestos (cacheado en Redis)
+      parameters:
+        - name: q
+          in: query
+          schema:
+            type: string
+        - name: lowStockOnly
+          in: query
+          schema:
+            type: boolean
+      responses:
+        '200':
+          description: Catálogo de repuestos
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/Part'
+    post:
+      tags: [Inventory]
+      summary: Crear repuesto (ADMIN)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreatePartRequest'
+      responses:
+        '201':
+          description: Repuesto creado
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Part'
+        '409':
+          $ref: '#/components/responses/ProblemError'
+
+  /api/v1/inventory/parts/{id}:
+    get:
+      tags: [Inventory]
+      summary: Detalle de un repuesto
+      parameters:
+        - $ref: '#/components/parameters/UuidId'
+      responses:
+        '200':
+          description: Repuesto encontrado
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Part'
+        '404':
+          $ref: '#/components/responses/ProblemError'
+    patch:
+      tags: [Inventory]
+      summary: Actualizar metadatos/precio/stock mínimo de un repuesto (ADMIN)
+      parameters:
+        - $ref: '#/components/parameters/UuidId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UpdatePartRequest'
+      responses:
+        '200':
+          description: Repuesto actualizado
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Part'
+    delete:
+      tags: [Inventory]
+      summary: Eliminar repuesto sin movimientos históricos (ADMIN)
+      parameters:
+        - $ref: '#/components/parameters/UuidId'
+      responses:
+        '204':
+          description: Eliminado
+        '409':
+          $ref: '#/components/responses/ProblemError'
+
+  /api/v1/inventory/parts/{id}/movements:
+    get:
+      tags: [Inventory]
+      summary: Historial de movimientos IN/OUT de un repuesto
+      parameters:
+        - $ref: '#/components/parameters/UuidId'
+      responses:
+        '200':
+          description: Movimientos de inventario
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/InventoryMovement'
+    post:
+      tags: [Inventory]
+      summary: Registrar ingreso (IN) o salida atómica (OUT) de inventario
+      parameters:
+        - $ref: '#/components/parameters/UuidId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateInventoryMovementRequest'
+      responses:
+        '201':
+          description: Movimiento registrado y stock actualizado
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [part, movement]
+                properties:
+                  part:
+                    $ref: '#/components/schemas/Part'
+                  movement:
+                    $ref: '#/components/schemas/InventoryMovement'
+        '409':
+          $ref: '#/components/responses/ProblemError'
+
+  /api/v1/roadside:
+    get:
+      tags: [Roadside]
+      summary: Listar solicitudes de auxilio mecánico 24/7
+      parameters:
+        - name: status
+          in: query
+          schema:
+            $ref: '#/components/schemas/RoadsideStatus'
+      responses:
+        '200':
+          description: Lista de solicitudes de auxilio
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/RoadsideRequest'
+    post:
+      tags: [Roadside]
+      summary: Crear solicitud de auxilio mecánico con geolocalización
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateRoadsideRequest'
+      responses:
+        '201':
+          description: Solicitud registrada en estado SOLICITADO
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RoadsideRequest'
+
+  /api/v1/roadside/{id}/assign:
+    post:
+      tags: [Roadside]
+      summary: Asignar técnico (manual o automático por menor carga)
+      parameters:
+        - $ref: '#/components/parameters/UuidId'
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                technicianId:
+                  type: string
+                  format: uuid
+      responses:
+        '200':
+          description: Técnico asignado (estado ASIGNADO)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RoadsideRequest'
+        '409':
+          $ref: '#/components/responses/ProblemError'
+
+  /api/v1/roadside/{id}/status:
+    patch:
+      tags: [Roadside]
+      summary: Avanzar estado del traslado; TRASLADADO_A_TALLER crea Orden de Trabajo automáticamente
+      parameters:
+        - $ref: '#/components/parameters/UuidId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [status]
+              properties:
+                status:
+                  type: string
+                  enum: [EN_CAMINO, TRASLADADO_A_TALLER]
+                problemDescription:
+                  type: string
+                  description: Descripción opcional para la orden de trabajo generada
+      responses:
+        '200':
+          description: Estado actualizado (y workOrder creado si llegó al taller)
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [roadside]
+                properties:
+                  roadside:
+                    $ref: '#/components/schemas/RoadsideRequest'
+                  workOrder:
+                    $ref: '#/components/schemas/WorkOrderSummary'
+                    nullable: true
+
+  /api/v1/reports/kpis:
+    get:
+      tags: [Reports]
+      summary: Dashboard operativo de KPIs (Read Replica + Cache Redis 60s)
+      parameters:
+        - name: from
+          in: query
+          schema:
+            type: string
+            format: date
+        - name: to
+          in: query
+          schema:
+            type: string
+            format: date
+      responses:
+        '200':
+          description: Métricas operativas del taller
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/OperationalKpis'
+
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+
+  parameters:
+    UuidId:
+      name: id
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+
+  responses:
+    ProblemError:
+      description: Error estándar RFC 7807 (Problem Details)
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/ProblemDetails'
+
+  schemas:
+    ProblemDetails:
+      type: object
+      required: [type, title, status]
+      properties:
+        type:
+          type: string
+          example: /errors/insufficient-stock
+        title:
+          type: string
+          example: Insufficient Stock
+        status:
+          type: integer
+          example: 409
+        detail:
+          type: string
+        instance:
+          type: string
+        requestId:
+          type: string
+        errors:
+          type: array
+          items:
+            type: object
+            properties:
+              path:
+                type: string
+              message:
+                type: string
+
+    UserRole:
+      type: string
+      enum: [ADMIN, RECEPCION, TECNICO, CLIENTE]
+
+    WorkOrderStatus:
+      type: string
+      enum:
+        - RECEPCION
+        - DIAGNOSTICO
+        - PENDIENTE_APROBACION
+        - EN_REPARACION
+        - LISTO_PARA_ENTREGA
+        - ENTREGADO
+        - CANCELADA_SIN_REPARACION
+
+    MovementType:
+      type: string
+      enum: [IN, OUT]
+
+    RoadsideStatus:
+      type: string
+      enum: [SOLICITADO, ASIGNADO, EN_CAMINO, TRASLADADO_A_TALLER]
+
+    LoginRequest:
+      type: object
+      required: [email, password]
+      properties:
+        email:
+          type: string
+          format: email
+        password:
+          type: string
+          minLength: 8
+
+    LoginResponse:
+      type: object
+      required: [accessToken, tokenType, expiresIn, user]
+      properties:
+        accessToken:
+          type: string
+        tokenType:
+          type: string
+          example: Bearer
+        expiresIn:
+          type: integer
+          example: 28800
+        user:
+          $ref: '#/components/schemas/User'
+
+    User:
+      type: object
+      required: [id, email, fullName, role, isActive, createdAt]
+      properties:
+        id:
+          type: string
+          format: uuid
+        email:
+          type: string
+          format: email
+        fullName:
+          type: string
+        role:
+          $ref: '#/components/schemas/UserRole'
+        isActive:
+          type: boolean
+        createdAt:
+          type: string
+          format: date-time
+
+    CreateUserRequest:
+      type: object
+      required: [email, password, fullName, role]
+      properties:
+        email:
+          type: string
+          format: email
+        password:
+          type: string
+          minLength: 8
+        fullName:
+          type: string
+          minLength: 2
+        role:
+          $ref: '#/components/schemas/UserRole'
+
+    UpdateUserRequest:
+      type: object
+      properties:
+        fullName:
+          type: string
+        role:
+          $ref: '#/components/schemas/UserRole'
+        isActive:
+          type: boolean
+
+    Customer:
+      type: object
+      required: [id, fullName, phone, email, documentNumber]
+      properties:
+        id:
+          type: string
+          format: uuid
+        userId:
+          type: string
+          format: uuid
+          nullable: true
+        fullName:
+          type: string
+        phone:
+          type: string
+        email:
+          type: string
+          format: email
+        documentNumber:
+          type: string
+
+    CreateCustomerRequest:
+      type: object
+      required: [fullName, phone, email, documentNumber]
+      properties:
+        userId:
+          type: string
+          format: uuid
+          nullable: true
+        fullName:
+          type: string
+        phone:
+          type: string
+        email:
+          type: string
+          format: email
+        documentNumber:
+          type: string
+
+    Vehicle:
+      type: object
+      required: [id, customerId, plate, brand, model, year]
+      properties:
+        id:
+          type: string
+          format: uuid
+        customerId:
+          type: string
+          format: uuid
+        plate:
+          type: string
+        brand:
+          type: string
+        model:
+          type: string
+        year:
+          type: integer
+
+    CreateVehicleRequest:
+      type: object
+      required: [customerId, plate, brand, model, year]
+      properties:
+        customerId:
+          type: string
+          format: uuid
+        plate:
+          type: string
+          minLength: 4
+        brand:
+          type: string
+        model:
+          type: string
+        year:
+          type: integer
+          minimum: 1950
+          maximum: 2100
+
+    CreateWorkOrderRequest:
+      type: object
+      required: [vehicleId, problemDescription]
+      properties:
+        vehicleId:
+          type: string
+          format: uuid
+        technicianId:
+          type: string
+          format: uuid
+          nullable: true
+        problemDescription:
+          type: string
+          minLength: 5
+
+    SubmitDiagnosisRequest:
+      type: object
+      required: [diagnosisNotes, quoteTotal]
+      properties:
+        diagnosisNotes:
+          type: string
+          minLength: 5
+        quoteTotal:
+          type: number
+          minimum: 0
+
+    OrderPartAllocation:
+      type: object
+      required: [partId, quantity]
+      properties:
+        partId:
+          type: string
+          format: uuid
+        quantity:
+          type: integer
+          minimum: 1
+
+    ApproveQuoteRequest:
+      type: object
+      properties:
+        parts:
+          type: array
+          default: []
+          items:
+            $ref: '#/components/schemas/OrderPartAllocation'
+        notes:
+          type: string
+
+    TransitionOrderStatusRequest:
+      type: object
+      required: [status]
+      properties:
+        status:
+          $ref: '#/components/schemas/WorkOrderStatus'
+        notes:
+          type: string
+
+    PresignPhotoRequest:
+      type: object
+      required: [contentType, fileSizeBytes]
+      properties:
+        contentType:
+          type: string
+          enum: [image/jpeg, image/png, image/webp]
+        fileSizeBytes:
+          type: integer
+          minimum: 1
+          maximum: 5242880
+
+    PresignPhotoResponse:
+      type: object
+      required: [uploadUrl, key, publicUrl, expiresInSeconds]
+      properties:
+        uploadUrl:
+          type: string
+          format: uri
+        key:
+          type: string
+        publicUrl:
+          type: string
+          format: uri
+        expiresInSeconds:
+          type: integer
+
+    WorkOrderSummary:
+      type: object
+      required: [id, code, vehicleId, status, problemDescription, quoteTotal, quoteApproved, createdAt, updatedAt]
+      properties:
+        id:
+          type: string
+          format: uuid
+        code:
+          type: string
+        vehicleId:
+          type: string
+          format: uuid
+        vehiclePlate:
+          type: string
+        customerName:
+          type: string
+        technicianId:
+          type: string
+          format: uuid
+          nullable: true
+        technicianName:
+          type: string
+          nullable: true
+        status:
+          $ref: '#/components/schemas/WorkOrderStatus'
+        problemDescription:
+          type: string
+        quoteTotal:
+          type: number
+        quoteApproved:
+          type: boolean
+        createdAt:
+          type: string
+          format: date-time
+        updatedAt:
+          type: string
+          format: date-time
+        closedAt:
+          type: string
+          format: date-time
+          nullable: true
+
+    WorkOrderDetail:
+      allOf:
+        - $ref: '#/components/schemas/WorkOrderSummary'
+        - type: object
+          required: [parts, history, photos]
+          properties:
+            diagnosisNotes:
+              type: string
+              nullable: true
+            photos:
+              type: array
+              items:
+                type: string
+            parts:
+              type: array
+              items:
+                type: object
+                required: [id, partId, sku, name, quantity, unitPriceSnapshot]
+                properties:
+                  id:
+                    type: string
+                    format: uuid
+                  partId:
+                    type: string
+                    format: uuid
+                  sku:
+                    type: string
+                  name:
+                    type: string
+                  quantity:
+                    type: integer
+                  unitPriceSnapshot:
+                    type: number
+            history:
+              type: array
+              items:
+                type: object
+                required: [id, newStatus, changedBy, changedAt]
+                properties:
+                  id:
+                    type: string
+                    format: uuid
+                  previousStatus:
+                    $ref: '#/components/schemas/WorkOrderStatus'
+                    nullable: true
+                  newStatus:
+                    $ref: '#/components/schemas/WorkOrderStatus'
+                  changedBy:
+                    type: string
+                    format: uuid
+                  notes:
+                    type: string
+                    nullable: true
+                  changedAt:
+                    type: string
+                    format: date-time
+
+    WorkOrderTracking:
+      type: object
+      required: [code, plate, status, quoteTotal, quoteApproved, updatedAt, history]
+      properties:
+        code:
+          type: string
+        plate:
+          type: string
+        status:
+          $ref: '#/components/schemas/WorkOrderStatus'
+        quoteTotal:
+          type: number
+        quoteApproved:
+          type: boolean
+        updatedAt:
+          type: string
+          format: date-time
+        history:
+          type: array
+          items:
+            type: object
+            required: [newStatus, changedAt]
+            properties:
+              newStatus:
+                $ref: '#/components/schemas/WorkOrderStatus'
+              changedAt:
+                type: string
+                format: date-time
+
+    PaginatedWorkOrders:
+      type: object
+      required: [data, meta]
+      properties:
+        data:
+          type: array
+          items:
+            $ref: '#/components/schemas/WorkOrderSummary'
+        meta:
+          type: object
+          required: [page, pageSize, total]
+          properties:
+            page:
+              type: integer
+            pageSize:
+              type: integer
+            total:
+              type: integer
+
+    Part:
+      type: object
+      required: [id, sku, name, brand, stockCurrent, stockMin, unitPrice, supplier, updatedAt]
+      properties:
+        id:
+          type: string
+          format: uuid
+        sku:
+          type: string
+        name:
+          type: string
+        brand:
+          type: string
+        stockCurrent:
+          type: integer
+        stockMin:
+          type: integer
+        unitPrice:
+          type: number
+        supplier:
+          type: string
+        updatedAt:
+          type: string
+          format: date-time
+
+    CreatePartRequest:
+      type: object
+      required: [sku, name, brand, stockCurrent, stockMin, unitPrice, supplier]
+      properties:
+        sku:
+          type: string
+        name:
+          type: string
+        brand:
+          type: string
+        stockCurrent:
+          type: integer
+          minimum: 0
+        stockMin:
+          type: integer
+          minimum: 0
+        unitPrice:
+          type: number
+          minimum: 0
+        supplier:
+          type: string
+
+    UpdatePartRequest:
+      type: object
+      properties:
+        name:
+          type: string
+        brand:
+          type: string
+        stockMin:
+          type: integer
+          minimum: 0
+        unitPrice:
+          type: number
+          minimum: 0
+        supplier:
+          type: string
+
+    InventoryMovement:
+      type: object
+      required: [id, partId, type, quantity, reason, createdBy, createdAt]
+      properties:
+        id:
+          type: string
+          format: uuid
+        partId:
+          type: string
+          format: uuid
+        orderId:
+          type: string
+          format: uuid
+          nullable: true
+        type:
+          $ref: '#/components/schemas/MovementType'
+        quantity:
+          type: integer
+        reason:
+          type: string
+        createdBy:
+          type: string
+          format: uuid
+        createdAt:
+          type: string
+          format: date-time
+
+    CreateInventoryMovementRequest:
+      type: object
+      required: [type, quantity, reason]
+      properties:
+        type:
+          $ref: '#/components/schemas/MovementType'
+        quantity:
+          type: integer
+          minimum: 1
+        reason:
+          type: string
+          minLength: 3
+        orderId:
+          type: string
+          format: uuid
+          nullable: true
+
+    RoadsideRequest:
+      type: object
+      required: [id, customerId, vehicleId, lat, lng, addressRef, status, createdAt]
+      properties:
+        id:
+          type: string
+          format: uuid
+        customerId:
+          type: string
+          format: uuid
+        vehicleId:
+          type: string
+          format: uuid
+        technicianId:
+          type: string
+          format: uuid
+          nullable: true
+        lat:
+          type: number
+        lng:
+          type: number
+        addressRef:
+          type: string
+        status:
+          $ref: '#/components/schemas/RoadsideStatus'
+        workOrderId:
+          type: string
+          format: uuid
+          nullable: true
+        createdAt:
+          type: string
+          format: date-time
+
+    CreateRoadsideRequest:
+      type: object
+      required: [customerId, vehicleId, lat, lng, addressRef]
+      properties:
+        customerId:
+          type: string
+          format: uuid
+        vehicleId:
+          type: string
+          format: uuid
+        lat:
+          type: number
+          minimum: -90
+          maximum: 90
+        lng:
+          type: number
+          minimum: -180
+          maximum: 180
+        addressRef:
+          type: string
+          minLength: 5
+
+    OperationalKpis:
+      type: object
+      required:
+        - period
+        - ordersByStatus
+        - summary
+        - topConsumedParts
+        - lowStockCount
+        - technicianProductivity
+      properties:
+        period:
+          type: object
+          required: [from, to]
+          properties:
+            from:
+              type: string
+              format: date
+            to:
+              type: string
+              format: date
+        ordersByStatus:
+          type: object
+          additionalProperties:
+            type: integer
+        summary:
+          type: object
+          required: [totalOrders, deliveredOrders, cancelledOrders, avgRepairHours, approvedRevenue]
+          properties:
+            totalOrders:
+              type: integer
+            deliveredOrders:
+              type: integer
+            cancelledOrders:
+              type: integer
+            avgRepairHours:
+              type: number
+            approvedRevenue:
+              type: number
+        lowStockCount:
+          type: integer
+        topConsumedParts:
+          type: array
+          items:
+            type: object
+            required: [partId, sku, name, totalOut]
+            properties:
+              partId:
+                type: string
+                format: uuid
+              sku:
+                type: string
+              name:
+                type: string
+              totalOut:
+                type: integer
+        technicianProductivity:
+          type: array
+          items:
+            type: object
+            required: [technicianId, fullName, deliveredCount, activeCount, avgRepairHours]
+            properties:
+              technicianId:
+                type: string
+                format: uuid
+              fullName:
+                type: string
+              deliveredCount:
+                type: integer
+              activeCount:
+                type: integer
+              avgRepairHours:
+                type: number
