@@ -1,0 +1,25 @@
+{
+  "name": "sgit-autoservicio-total",
+  "version": "1.0.0",
+  "private": true,
+  "packageManager": "pnpm@11.6.0",
+  "engines": {
+    "node": ">=20.0.0"
+  },
+  "scripts": {
+    "build": "turbo run build",
+    "dev": "turbo run dev",
+    "typecheck": "turbo run typecheck",
+    "lint": "turbo run lint",
+    "test": "turbo run test",
+    "db:generate": "pnpm --filter @sgit/db db:generate",
+    "db:migrate": "pnpm --filter @sgit/db db:migrate",
+    "db:seed": "pnpm --filter @sgit/db db:seed",
+    "docker:up": "docker compose up -d",
+    "docker:down": "docker compose down"
+  },
+  "devDependencies": {
+    "turbo": "^2.5.4",
+    "typescript": "^5.8.3"
+  }
+}

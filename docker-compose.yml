@@ -1,0 +1,52 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: sgit-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: sgit
+      POSTGRES_PASSWORD: sgit_dev_password
+      POSTGRES_DB: sgit_autoservicio
+    ports:
+      - "5432:5432"
+    volumes:
+      - sgit_pg_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U sgit -d sgit_autoservicio"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  redis:
+    image: redis:7-alpine
+    container_name: sgit-redis
+    restart: unless-stopped
+    ports:
+      - "6379:6379"
+    command: redis-server --appendonly yes
+    volumes:
+      - sgit_redis_data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  # Proxy HTTP REST compatible con Upstash SDK para desarrollo local con Redis
+  srproxy:
+    image: hiett/serverless-redis-http:latest
+    container_name: sgit-upstash-proxy
+    restart: unless-stopped
+    depends_on:
+      redis:
+        condition: service_healthy
+    ports:
+      - "8079:80"
+    environment:
+      SRH_MODE: env
+      SRH_TOKEN: sgit_local_upstash_token
+      SRH_CONNECTION_STRING: redis://redis:6379
+
+volumes:
+  sgit_pg_data:
+  sgit_redis_data:
