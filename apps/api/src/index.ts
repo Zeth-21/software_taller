@@ -12,7 +12,7 @@ import { logJson } from './shared/logging/logger.js';
 import { processNotificationEvent } from './shared/queue/email-consumer.js';
 import {
   CloudflareNotificationQueue,
-  InMemoryNotificationQueue,
+  WaitUntilNotificationQueue,
 } from './shared/queue/notification-queue.js';
 import { CloudflareR2Presigner } from './shared/storage/r2-presigner.js';
 
@@ -47,7 +47,10 @@ export default {
     const cache = createCache(env.UPSTASH_REDIS_REST_URL, env.UPSTASH_REDIS_REST_TOKEN);
     const queue = env.NOTIFICATIONS_QUEUE
       ? new CloudflareNotificationQueue(env.NOTIFICATIONS_QUEUE)
-      : new InMemoryNotificationQueue();
+      : new WaitUntilNotificationQueue(
+          (promise) => ctx.waitUntil(promise),
+          (event) => processNotificationEvent(event, env),
+        );
     const storage = new CloudflareR2Presigner({
       accountId: env.R2_ACCOUNT_ID,
       accessKeyId: env.R2_ACCESS_KEY_ID,
