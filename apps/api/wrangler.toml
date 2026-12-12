@@ -1,0 +1,28 @@
+name = "sgit-autoservicio-api"
+main = "src/index.ts"
+compatibility_date = "2025-03-01"
+compatibility_flags = ["nodejs_compat"]
+
+[vars]
+CORS_ORIGIN = "https://app.tudominio.com"
+EMAIL_FROM = "no-reply@tudominio.com"
+ADMIN_ALERT_EMAIL = "admin@tudominio.com"
+R2_BUCKET_NAME = "sgit-assets-prod"
+R2_PUBLIC_BASE_URL = "https://assets.tudominio.com"
+
+# Producción: descomentar y pegar el ID tras `wrangler hyperdrive create`
+# [[hyperdrive]]
+# binding = "HYPERDRIVE"
+# id = "<HYPERDRIVE_ID>"
+
+# Producción: Cloudflare Queues (Productor y Consumidor)
+# [[queues.producers]]
+# binding = "NOTIFICATIONS_QUEUE"
+# queue = "sgit-notifications-queue"
+#
+# [[queues.consumers]]
+# queue = "sgit-notifications-queue"
+# max_batch_size = 10
+# max_batch_timeout = 5
+# max_retries = 3
+# dead_letter_queue = "sgit-notifications-dlq"

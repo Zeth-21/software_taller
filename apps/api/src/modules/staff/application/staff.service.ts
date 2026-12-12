@@ -1,0 +1,127 @@
+import type {
+  CreateUserRequest,
+  KpiQuery,
+  ListUsersQuery,
+  LoginRequest,
+  LoginResponse,
+  OperationalKpis,
+  UpdateUserRequest,
+  User,
+} from '@sgit/contracts';
+import type { CachePort } from '../../../shared/cache/redis-cache.js';
+import { Errors } from '../../../shared/errors/problem-details.js';
+import { JwtService } from '../domain/jwt-service.js';
+import { hashPassword, verifyPassword } from '../domain/password-hasher.js';
+import type { KpiRepositoryPort, StaffRepositoryPort } from './ports.js';
+
+function defaultDateRange(query: KpiQuery): { from: string; to: string } {
+  const now = new Date();
+  const to = query.to ?? now.toISOString().slice(0, 10);
+  const thirtyDaysAgo = new Date(now.getTime() - 30 * 24 * 60 * 60 * 1000);
+  const from = query.from ?? thirtyDaysAgo.toISOString().slice(0, 10);
+
+  if (from > to) {
+    throw Errors.badRequest('La fecha "from" no puede ser posterior a "to"');
+  }
+  return { from, to };
+}
+
+export class StaffService {
+  private readonly jwtService: JwtService;
+
+  constructor(
+    private readonly staffRepo: StaffRepositoryPort,
+    private readonly kpiRepo: KpiRepositoryPort,
+    private readonly cache: CachePort,
+    jwtSecret: string,
+  ) {
+    this.jwtService = new JwtService(jwtSecret);
+  }
+
+  public async login(input: LoginRequest): Promise<LoginResponse> {
+    const stored = await this.staffRepo.findByEmail(input.email);
+    if (!stored || !stored.isActive) {
+      throw Errors.invalidCredentials();
+    }
+
+    const passwordOk = await verifyPassword(input.password, stored.passwordHash);
+    if (!passwordOk) {
+      throw Errors.invalidCredentials();
+    }
+
+    const { token, expiresIn } = await this.jwtService.sign({
+      id: stored.id,
+      email: stored.email,
+      role: stored.role,
+      fullName: stored.fullName,
+    });
+
+    const user: User = {
+      id: stored.id,
+      email: stored.email,
+      fullName: stored.fullName,
+      role: stored.role,
+      isActive: stored.isActive,
+      createdAt: stored.createdAt,
+    };
+
+    return {
+      accessToken: token,
+      tokenType: 'Bearer',
+      expiresIn,
+      user,
+    };
+  }
+
+  public async getProfile(userId: string): Promise<User> {
+    const user = await this.staffRepo.findById(userId);
+    if (!user) {
+      throw Errors.notFound('Usuario');
+    }
+    return user;
+  }
+
+  public async listUsers(query: ListUsersQuery): Promise<User[]> {
+    return this.staffRepo.listUsers(query);
+  }
+
+  public async createUser(input: CreateUserRequest): Promise<User> {
+    const existing = await this.staffRepo.findByEmail(input.email);
+    if (existing) {
+      throw Errors.conflict(
+        '/errors/duplicate-email',
+        'Duplicate Email',
+        `Ya existe un usuario registrado con el correo ${input.email}`,
+      );
+    }
+    const passwordHash = await hashPassword(input.password);
+    return this.staffRepo.createUser({
+      email: input.email,
+      passwordHash,
+      fullName: input.fullName,
+      role: input.role,
+    });
+  }
+
+  public async updateUser(id: string, patch: UpdateUserRequest): Promise<User> {
+    const updated = await this.staffRepo.updateUser(id, patch);
+    if (!updated) {
+      throw Errors.notFound('Usuario');
+    }
+    return updated;
+  }
+
+  public async getOperationalKpis(query: KpiQuery): Promise<OperationalKpis> {
+    const { from, to } = defaultDateRange(query);
+    const cacheKey = `reports:kpis:${from}:${to}`;
+
+    const cached = await this.cache.get<OperationalKpis>(cacheKey);
+    if (cached) {
+      return cached;
+    }
+
+    const kpis = await this.kpiRepo.getOperationalKpis(from, to);
+    await this.cache.set(cacheKey, kpis, 60);
+    return kpis;
+  }
+}
