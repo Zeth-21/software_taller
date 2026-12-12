@@ -1,0 +1,56 @@
+import type { User } from '@sgit/contracts';
+import { createContext, type ReactNode, useContext, useEffect, useState } from 'react';
+import { apiClient } from '@/lib/api-client';
+
+interface AuthContextValue {
+  user: User | null;
+  isLoading: boolean;
+  login: (email: string, password: string) => Promise<void>;
+  logout: () => void;
+}
+
+const AuthContext = createContext<AuthContextValue | null>(null);
+
+export function AuthProvider({ children }: { children: ReactNode }) {
+  const [user, setUser] = useState<User | null>(null);
+  const [isLoading, setIsLoading] = useState(true);
+
+  useEffect(() => {
+    const token = localStorage.getItem('sgit_access_token');
+    if (!token) {
+      setIsLoading(false);
+      return;
+    }
+    apiClient
+      .me()
+      .then((u) => setUser(u))
+      .catch(() => {
+        localStorage.removeItem('sgit_access_token');
+        setUser(null);
+      })
+      .finally(() => setIsLoading(false));
+  }, []);
+
+  const login = async (email: string, password: string) => {
+    const res = await apiClient.login({ email, password });
+    localStorage.setItem('sgit_access_token', res.accessToken);
+    setUser(res.user);
+  };
+
+  const logout = () => {
+    localStorage.removeItem('sgit_access_token');
+    setUser(null);
+  };
+
+  return (
+    <AuthContext.Provider value={{ user, isLoading, login, logout }}>
+      {children}
+    </AuthContext.Provider>
+  );
+}
+
+export function useAuth(): AuthContextValue {
+  const ctx = useContext(AuthContext);
+  if (!ctx) throw new Error('useAuth debe usarse dentro de AuthProvider');
+  return ctx;
+}

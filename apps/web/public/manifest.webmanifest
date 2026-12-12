@@ -1,0 +1,18 @@
+{
+  "name": "AutoServicio Total — SGIT",
+  "short_name": "AutoServicio",
+  "description": "Sistema de Gestión Integral del Taller Mecánico (Órdenes, Inventario, Auxilio Vial 24/7 y KPIs)",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#f8fafc",
+  "theme_color": "#1d4ed8",
+  "orientation": "portrait-primary",
+  "icons": [
+    {
+      "src": "/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}
