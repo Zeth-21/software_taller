@@ -52,7 +52,7 @@ async function seed(): Promise<void> {
     const seedUsers = [
       {
         email: 'admin@autoservicio.pe',
-        fullName: 'Roberto Ataó (PIGI)',
+        fullName: 'Roberto Atao (PIGI)',
         role: 'ADMIN' as const,
         password: 'PigiAdmin2026!',
       },
@@ -70,7 +70,7 @@ async function seed(): Promise<void> {
       },
       {
         email: 'tecnico2@autoservicio.pe',
-        fullName: 'Yordi Ataó (Técnico)',
+        fullName: 'Yordi Atao (Técnico)',
         role: 'TECNICO' as const,
         password: 'YordiTech2026!',
       },
