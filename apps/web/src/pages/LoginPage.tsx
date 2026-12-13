@@ -11,6 +11,7 @@ import {
   ShieldCheck,
   Truck,
   Wrench,
+  X,
 } from 'lucide-react';
 import { type FormEvent, useState } from 'react';
 import { Badge } from '@/components/ui/badge';
@@ -38,8 +39,9 @@ const PROCESS_STEPS = [
 
 export function LoginPage() {
   const { login } = useAuth();
-  const [email, setEmail] = useState('admin@autoservicio.pe');
-  const [password, setPassword] = useState('Taller2026!');
+  const [showLoginModal, setShowLoginModal] = useState(false);
+  const [email, setEmail] = useState('');
+  const [password, setPassword] = useState('');
   const [error, setError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
 
@@ -92,36 +94,34 @@ export function LoginPage() {
             </div>
           </div>
 
-          <nav className="hidden items-center gap-7 text-xs font-semibold uppercase tracking-widest text-zinc-400 md:flex">
-            <a href="#servicios" className="transition hover:text-[#F5B400]">
+          <nav className="flex items-center gap-6 text-xs font-semibold uppercase tracking-widest text-zinc-400">
+            <a href="#servicios" className="hidden transition hover:text-[#F5B400] md:inline">
               Servicios
             </a>
-            <a href="#proceso" className="transition hover:text-[#F5B400]">
+            <a href="#proceso" className="hidden transition hover:text-[#F5B400] md:inline">
               Proceso
             </a>
-            <a href="#seguimiento" className="transition hover:text-[#F5B400]">
+            <a href="#seguimiento" className="hidden transition hover:text-[#F5B400] md:inline">
               Seguimiento
             </a>
-            <a href="#acceso">
-              <Button size="sm">
-                Acceder al Sistema <ChevronRight className="h-3.5 w-3.5" />
-              </Button>
-            </a>
+            <Button size="sm" onClick={() => setShowLoginModal(true)}>
+              Acceder al Sistema <ChevronRight className="h-3.5 w-3.5" />
+            </Button>
           </nav>
         </div>
       </header>
 
-      {/* Hero Section con imagen de auto deportivo en garage oscuro */}
+      {/* Hero Section limpio a pantalla completa con auto deportivo */}
       <section className="relative overflow-hidden border-b border-[#24272F]">
         <div
           className="absolute inset-0 bg-cover bg-center bg-no-repeat"
           style={{ backgroundImage: "url('/images/hero-car.jpg')" }}
         />
-        <div className="absolute inset-0 bg-gradient-to-r from-[#0B0B0D] via-[#0B0B0D]/85 to-[#0B0B0D]/35" />
+        <div className="absolute inset-0 bg-gradient-to-r from-[#0B0B0D] via-[#0B0B0D]/75 to-transparent" />
         <div className="absolute inset-0 bg-gradient-to-t from-[#0B0B0D] via-transparent to-transparent" />
 
-        <div className="relative mx-auto grid max-w-7xl items-center gap-10 px-4 py-14 sm:px-6 lg:grid-cols-12 lg:py-20">
-          <div className="space-y-5 lg:col-span-7">
+        <div className="relative mx-auto flex min-h-[540px] max-w-7xl items-center px-4 py-20 sm:px-6 lg:min-h-[600px]">
+          <div className="max-w-2xl space-y-5">
             <p className="inline-flex items-center gap-2 text-xs font-bold uppercase tracking-[0.25em] text-[#F5B400]">
               <span className="h-0.5 w-6 bg-[#F5B400]" />
               MECÁNICA DE PRECISIÓN &amp; GESTIÓN EN TIEMPO REAL
@@ -135,80 +135,17 @@ export function LoginPage() {
             </h1>
             <p className="max-w-xl text-sm leading-relaxed text-zinc-300 sm:text-base">
               Control total de órdenes de trabajo Kanban, inventario atómico de repuestos, auxilio
-              mecánico vial 24/7 con GPS y métricas de productividad en la nube Edge.
+              mecánico vial 24/7 con GPS y métricas de productividad en tiempo real.
             </p>
             <div className="flex flex-wrap gap-3 pt-2">
-              <a href="#acceso">
-                <Button size="lg">
-                  Ingresar al Taller <ChevronRight className="h-4 w-4" />
-                </Button>
-              </a>
+              <Button size="lg" onClick={() => setShowLoginModal(true)}>
+                Ingresar al Taller <ChevronRight className="h-4 w-4" />
+              </Button>
               <a href="#seguimiento">
                 <Button size="lg" variant="outline">
                   Rastrear mi Vehículo <ChevronRight className="h-4 w-4" />
                 </Button>
               </a>
-            </div>
-          </div>
-
-          {/* Tarjeta de Acceso RBAC en el Hero (visible inmediatamente sin scrollear) */}
-          <div id="acceso" className="lg:col-span-5">
-            <div className="rounded-md border border-[#2C303A] bg-[#121316]/95 p-6 shadow-2xl shadow-black/70 backdrop-blur">
-              <div className="mb-4 flex items-center justify-between border-b border-[#24272F] pb-3">
-                <div className="flex items-center gap-2">
-                  <ShieldCheck className="h-5 w-5 text-[#F5B400]" />
-                  <h2 className="font-display text-xl font-bold uppercase tracking-wider text-white">
-                    Acceso al Sistema (RBAC)
-                  </h2>
-                </div>
-                <Badge>EDGE LIVE</Badge>
-              </div>
-
-              <form onSubmit={handleLogin} className="space-y-4">
-                <div>
-                  <label className="mb-1.5 block text-[11px] font-bold uppercase tracking-wider text-zinc-400">
-                    Correo electrónico
-                  </label>
-                  <Input
-                    type="email"
-                    value={email}
-                    onChange={(e) => setEmail(e.target.value)}
-                    placeholder="usuario@autoservicio.pe"
-                    required
-                  />
-                </div>
-                <div>
-                  <label className="mb-1.5 block text-[11px] font-bold uppercase tracking-wider text-zinc-400">
-                    Contraseña
-                  </label>
-                  <Input
-                    type="password"
-                    value={password}
-                    onChange={(e) => setPassword(e.target.value)}
-                    required
-                  />
-                </div>
-                {error && (
-                  <p className="rounded-sm border border-red-500/40 bg-red-500/10 p-2.5 text-xs font-medium text-red-400">
-                    {error}
-                  </p>
-                )}
-                <Button type="submit" size="lg" className="w-full" disabled={submitting}>
-                  {submitting ? 'Ingresando...' : 'Iniciar Sesión'}
-                  <ChevronRight className="h-4 w-4" />
-                </Button>
-                <div className="rounded-sm border border-[#24272F] bg-[#0B0B0D] p-3 text-[11px] text-zinc-400">
-                  <p className="mb-1 font-bold uppercase tracking-wider text-[#F5B400]">
-                    Cuentas Demo (Clave: Taller2026!)
-                  </p>
-                  <div className="grid grid-cols-2 gap-1">
-                    <span>Admin: admin@autoservicio.pe</span>
-                    <span>Recep: recepcion@autoservicio.pe</span>
-                    <span>Téc: tecnico1@autoservicio.pe</span>
-                    <span>Cliente: cliente@demo.pe</span>
-                  </div>
-                </div>
-              </form>
             </div>
           </div>
         </div>
@@ -275,7 +212,7 @@ export function LoginPage() {
         </div>
       </section>
 
-      {/* Nuestro Proceso (5 pasos con badges numerados estilo TorqueWorks) */}
+      {/* Nuestro Proceso (5 pasos con badges numerados) */}
       <section id="proceso" className="border-b border-[#24272F] bg-[#0F1013] py-12">
         <div className="mx-auto max-w-7xl px-4 sm:px-6">
           <p className="mb-8 flex items-center gap-2 text-xs font-bold uppercase tracking-[0.2em] text-zinc-300">
@@ -369,6 +306,67 @@ export function LoginPage() {
         </span>{' '}
         · Plataforma Automotriz en Cloudflare Edge · © {new Date().getFullYear()}
       </footer>
+
+      {/* Modal de Login — solo se abre al hacer clic en "Acceder al Sistema" */}
+      {showLoginModal && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 p-4 backdrop-blur-sm">
+          <div className="w-full max-w-md rounded-md border border-[#F5B400]/40 bg-[#121316] p-6 shadow-2xl shadow-black">
+            <div className="mb-5 flex items-center justify-between border-b border-[#24272F] pb-3">
+              <div className="flex items-center gap-2">
+                <ShieldCheck className="h-5 w-5 text-[#F5B400]" />
+                <h2 className="font-display text-2xl font-bold uppercase tracking-wider text-white">
+                  Acceso al Sistema
+                </h2>
+              </div>
+              <button
+                type="button"
+                onClick={() => setShowLoginModal(false)}
+                className="text-zinc-400 transition hover:text-white"
+                aria-label="Cerrar"
+              >
+                <X className="h-5 w-5" />
+              </button>
+            </div>
+
+            <form onSubmit={handleLogin} className="space-y-4">
+              <div>
+                <label className="mb-1.5 block text-[11px] font-bold uppercase tracking-wider text-zinc-400">
+                  Correo electrónico
+                </label>
+                <Input
+                  type="email"
+                  value={email}
+                  onChange={(e) => setEmail(e.target.value)}
+                  placeholder="usuario@carfixpro.pe"
+                  autoFocus
+                  required
+                />
+              </div>
+              <div>
+                <label className="mb-1.5 block text-[11px] font-bold uppercase tracking-wider text-zinc-400">
+                  Contraseña
+                </label>
+                <Input
+                  type="password"
+                  value={password}
+                  onChange={(e) => setPassword(e.target.value)}
+                  placeholder="••••••••"
+                  required
+                />
+              </div>
+              {error && (
+                <p className="rounded-sm border border-red-500/40 bg-red-500/10 p-2.5 text-xs font-medium text-red-400">
+                  {error}
+                </p>
+              )}
+              <Button type="submit" size="lg" className="w-full" disabled={submitting}>
+                {submitting ? 'Ingresando...' : 'Iniciar Sesión'}
+                <ChevronRight className="h-4 w-4" />
+              </Button>
+            </form>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

@@ -9,8 +9,9 @@ test.describe('SGIT AutoServicio Total — Flujos Críticos E2E', () => {
   }) => {
     await page.goto('/');
 
-    // 1. Login como Administrador / Recepción
-    await page.getByPlaceholder('usuario@autoservicio.pe').fill(ADMIN_EMAIL);
+    // 1. Abrir modal de Login y autenticar como Administrador / Recepción
+    await page.getByRole('button', { name: /acceder al sistema/i }).click();
+    await page.locator('input[type="email"]').fill(ADMIN_EMAIL);
     await page.locator('input[type="password"]').fill(ADMIN_PASSWORD);
     await page.getByRole('button', { name: /iniciar sesión/i }).click();
 
@@ -69,7 +70,8 @@ test.describe('SGIT AutoServicio Total — Flujos Críticos E2E', () => {
     page,
   }) => {
     await page.goto('/');
-    await page.getByPlaceholder('usuario@autoservicio.pe').fill(ADMIN_EMAIL);
+    await page.getByRole('button', { name: /acceder al sistema/i }).click();
+    await page.locator('input[type="email"]').fill(ADMIN_EMAIL);
     await page.locator('input[type="password"]').fill(ADMIN_PASSWORD);
     await page.getByRole('button', { name: /iniciar sesión/i }).click();
 
