@@ -4,9 +4,9 @@ compatibility_date = "2025-03-01"
 compatibility_flags = ["nodejs_compat"]
 
 [vars]
-CORS_ORIGIN = "https://app.tudominio.com"
-EMAIL_FROM = "no-reply@tudominio.com"
-ADMIN_ALERT_EMAIL = "admin@tudominio.com"
+CORS_ORIGIN = "*"
+EMAIL_FROM = "onboarding@resend.dev"
+ADMIN_ALERT_EMAIL = "admin@autoservicio.pe"
 R2_BUCKET_NAME = "sgit-assets-prod"
 R2_PUBLIC_BASE_URL = "https://assets.tudominio.com"
 
