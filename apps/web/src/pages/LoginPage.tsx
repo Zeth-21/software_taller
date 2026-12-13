@@ -355,12 +355,20 @@ export function LoginPage() {
       {/* Top Navbar */}
       <header className="sticky top-0 z-40 border-b border-[#24272F] bg-[#0B0B0D]/90 backdrop-blur">
         <div className="mx-auto flex max-w-7xl items-center justify-between px-4 py-3.5 sm:px-6">
-          <a href="#" className="flex items-center gap-2 focus:outline-none">
+          <a href="#" className="flex items-center gap-3 focus:outline-none">
             <img
-              src="/images/carfix-logo-wide.jpg"
-              alt="CarFix Pro — Taller Mecánico Automotriz"
-              className="h-11 w-auto object-contain mix-blend-lighten sm:h-12"
+              src="/images/carfix-emblem.png"
+              alt="Logo CarFix Pro"
+              className="h-9 w-auto object-contain sm:h-10"
             />
+            <div className="leading-none">
+              <span className="font-display text-2xl font-extrabold tracking-wider text-white">
+                CARFIX <span className="text-[#F5B400]">PRO</span>
+              </span>
+              <p className="text-[10px] font-semibold uppercase tracking-[0.25em] text-[#F5B400]/80">
+                AUTOMOTIVE GARAGE OS
+              </p>
+            </div>
           </a>
 
           <nav className="flex items-center gap-6 text-xs font-semibold uppercase tracking-widest text-zinc-400">
@@ -764,9 +772,9 @@ export function LoginPage() {
       <footer className="border-t border-[#24272F] bg-[#08090B] py-7 text-center text-xs text-zinc-500">
         <div className="flex flex-col items-center justify-center gap-2">
           <img
-            src="/images/carfix-logo-wide.jpg"
+            src="/images/carfix-logo-transparent.png"
             alt="CarFix Pro"
-            className="h-10 w-auto object-contain mix-blend-lighten"
+            className="h-12 w-auto object-contain"
           />
           <p>WhatsApp: +51 916 863 361 · © {new Date().getFullYear()} CarFix Pro</p>
         </div>
@@ -815,9 +823,9 @@ export function LoginPage() {
       >
         <div className="mb-4 flex justify-center">
           <img
-            src="/images/carfix-logo-wide.jpg"
+            src="/images/carfix-logo-transparent.png"
             alt="CarFix Pro"
-            className="h-12 w-auto object-contain mix-blend-lighten"
+            className="h-14 w-auto object-contain"
           />
         </div>
         <div className="mb-5 grid grid-cols-2 gap-1 rounded-sm border border-[#24272F] bg-[#0B0B0D] p-1">

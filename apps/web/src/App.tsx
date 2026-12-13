@@ -66,12 +66,20 @@ export function App() {
     <div className="flex min-h-screen flex-col bg-[#0B0B0D] pb-16 text-zinc-100 md:flex-row md:pb-0">
       {/* Sidebar Desktop — Carbon & Racing Gold */}
       <aside className="hidden w-64 shrink-0 flex-col border-r border-[#24272F] bg-[#111216] p-4 md:flex">
-        <div className="mb-6 flex items-center justify-center border-b border-[#24272F] pb-4">
+        <div className="mb-6 flex items-center gap-2.5 border-b border-[#24272F] pb-4">
           <img
-            src="/images/carfix-logo-wide.jpg"
-            alt="CarFix Pro"
-            className="h-12 w-auto object-contain mix-blend-lighten"
+            src="/images/carfix-emblem.png"
+            alt="Logo CarFix Pro"
+            className="h-8 w-auto object-contain"
           />
+          <div className="leading-none">
+            <p className="font-display text-xl font-extrabold uppercase tracking-wider text-white">
+              CARFIX <span className="text-[#F5B400]">PRO</span>
+            </p>
+            <p className="text-[10px] font-semibold uppercase tracking-[0.2em] text-zinc-500">
+              GARAGE OS
+            </p>
+          </div>
         </div>
 
         <nav className="flex-1 space-y-1">
@@ -119,11 +127,16 @@ export function App() {
 
       {/* Header Mobile */}
       <header className="flex items-center justify-between border-b border-[#24272F] bg-[#111216] px-4 py-2.5 md:hidden">
-        <img
-          src="/images/carfix-logo-wide.jpg"
-          alt="CarFix Pro"
-          className="h-9 w-auto object-contain mix-blend-lighten"
-        />
+        <div className="flex items-center gap-2">
+          <img
+            src="/images/carfix-emblem.png"
+            alt="Logo CarFix Pro"
+            className="h-7 w-auto object-contain"
+          />
+          <span className="font-display text-lg font-extrabold uppercase tracking-wider text-white">
+            CARFIX <span className="text-[#F5B400]">PRO</span>
+          </span>
+        </div>
         <div className="flex items-center gap-2">
           <Badge>{user.role}</Badge>
           <button onClick={logout} className="text-zinc-400 hover:text-white">
