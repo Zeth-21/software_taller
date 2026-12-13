@@ -34,6 +34,7 @@ test.describe('SGIT AutoServicio Total — Flujos Críticos E2E', () => {
     const problemText = `Falla E2E frenos ${Date.now()}`;
     await page.getByPlaceholder(/describa la falla/i).fill(problemText);
     await page.getByRole('button', { name: /crear orden en recepcion/i }).click();
+    await expect(page.getByText('Nueva Orden de Trabajo')).toBeHidden();
 
     // 3. Abrir detalle de la orden recién creada
     await page.getByText(problemText).click();
@@ -94,9 +95,14 @@ test.describe('SGIT AutoServicio Total — Flujos Críticos E2E', () => {
 
     // Avanzar estados hasta conversión a Orden de Trabajo
     await page.getByRole('button', { name: /asignar técnico auto/i }).first().click();
+    await expect(page.getByRole('button', { name: /marcar en camino/i }).first()).toBeVisible();
     await page.getByRole('button', { name: /marcar en camino/i }).first().click();
+    await expect(
+      page.getByRole('button', { name: /trasladado \(crear orden\)/i }).first(),
+    ).toBeVisible();
     await page.getByRole('button', { name: /trasladado \(crear orden\)/i }).first().click();
 
+    await expect(page.getByText(/creada automáticamente en RECEPCION/i)).toBeVisible();
     await expect(page.getByText(/orden vinculada generada/i).first()).toBeVisible();
   });
 });
