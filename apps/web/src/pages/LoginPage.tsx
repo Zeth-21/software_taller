@@ -3,6 +3,7 @@ import {
   Activity,
   ChevronRight,
   Cpu,
+  Crosshair,
   Disc3,
   Eye,
   EyeOff,
@@ -12,7 +13,6 @@ import {
   Maximize2,
   PackageCheck,
   Phone,
-  Rotate3d,
   Search,
   ShieldCheck,
   Star,
@@ -24,7 +24,10 @@ import { type FormEvent, useState } from 'react';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { FormField, Input } from '@/components/ui/input';
-import { ImageLightbox360, type ShowcaseItem } from '@/components/ui/lightbox-360';
+import {
+  InteractivePartsLightbox,
+  type ShowcaseItem,
+} from '@/components/ui/interactive-parts-viewer';
 import { Modal } from '@/components/ui/modal';
 import { useAuth } from '@/context/auth-context';
 import { apiClient, ApiProblemError } from '@/lib/api-client';
@@ -50,7 +53,49 @@ const FEATURED_BUILDS: readonly ShowcaseItem[] = [
     specs: 'OVERHAUL COMPLETO · INYECCIÓN DIRECTA',
     tag: 'MOTOR',
     description:
-      'Calibración de tren motriz, limpieza de inyectores, cambio de filtros sintéticos y verificación de presión de aceite con trazabilidad completa.',
+      'Calibración de tren motriz, limpieza de inyectores, cambio de filtros sintéticos y verificación de presión de aceite.',
+    hotspots: [
+      {
+        id: 'eng-turbo-l',
+        x: 27,
+        y: 63,
+        partName: 'Turbocompresor Izquierdo',
+        category: 'SOBREALIMENTACIÓN',
+        detail: 'Inspección de presión de boost, holgura axial de turbina y líneas de lubricación.',
+      },
+      {
+        id: 'eng-turbo-r',
+        x: 42,
+        y: 72,
+        partName: 'Turbocompresor Derecho & Ductos',
+        category: 'ADMISIÓN DE AIRE',
+        detail: 'Limpieza de ductos de titanio/intercooler y prueba de estanqueidad ante fugas.',
+      },
+      {
+        id: 'eng-intake',
+        x: 44,
+        y: 53,
+        partName: 'Múltiple de Admisión',
+        category: 'FLUJO & SENSORES',
+        detail: 'Calibración de sensores MAF/MAP, cuerpo de aceleración y limpieza ultrasónica.',
+      },
+      {
+        id: 'eng-valves',
+        x: 50,
+        y: 62,
+        partName: 'Tapa de Válvulas & Bobinas',
+        category: 'ENCENDIDO',
+        detail: 'Cambio de bujías de iridio, revisión de inyectores y prueba de compresión.',
+      },
+      {
+        id: 'eng-tools',
+        x: 80,
+        y: 73,
+        partName: 'Torquímetro Calibrado',
+        category: 'PRECISIÓN DE FÁBRICA',
+        detail: 'Apriete exacto con torque de fabricante y control de calidad documentado.',
+      },
+    ],
   },
   {
     image: '/images/build-brakes.jpg',
@@ -58,7 +103,41 @@ const FEATURED_BUILDS: readonly ShowcaseItem[] = [
     specs: 'DISCOS RANURADOS · CALIBRACIÓN ABS',
     tag: 'FRENOS',
     description:
-      'Instalación de pastillas cerámicas de alto desempeño, rectificado de discos, purgado de líquido DOT 4 y prueba dinámica de frenado.',
+      'Instalación de pastillas cerámicas de alto desempeño, rectificado de discos, purgado de líquido DOT 4 y prueba ABS.',
+    hotspots: [
+      {
+        id: 'brk-caliper',
+        x: 40,
+        y: 51,
+        partName: 'Caliper de 6 Pistones',
+        category: 'FRENADO ACTIVO',
+        detail: 'Cambio de pastillas cerámicas, lubricación de guías y purgado completo DOT 4.',
+      },
+      {
+        id: 'brk-rotor',
+        x: 53,
+        y: 41,
+        partName: 'Disco Ranurado Ventilado',
+        category: 'DISIPACIÓN TÉRMICA',
+        detail: 'Medición micrométrica de espesor, rectificado y control de alabeo.',
+      },
+      {
+        id: 'brk-hub',
+        x: 51,
+        y: 50,
+        partName: 'Buje, Rodamiento & Pernos',
+        category: 'TREN RODANTE',
+        detail: 'Verificación de rodamientos, sensor ABS y torque exacto en pernos de rueda.',
+      },
+      {
+        id: 'brk-tire',
+        x: 47,
+        y: 19,
+        partName: 'Neumático & Geometría',
+        category: 'ESTABILIDAD',
+        detail: 'Balanceo computarizado, revisión de desgaste y alineamiento de dirección.',
+      },
+    ],
   },
   {
     image: '/images/build-ecu.jpg',
@@ -66,7 +145,41 @@ const FEATURED_BUILDS: readonly ShowcaseItem[] = [
     specs: 'TELEMETRÍA OBD-II · ESCANEO EN VIVO',
     tag: 'ELECTRÓNICA',
     description:
-      'Lectura profunda de módulos de motor, transmisión y ABS con emisión de cotización digital y evidencia fotográfica antes de reparar.',
+      'Lectura profunda de módulos de motor, transmisión y ABS con cotización digital y evidencia fotográfica.',
+    hotspots: [
+      {
+        id: 'ecu-scanner',
+        x: 80,
+        y: 42,
+        partName: 'Escáner ECU & Telemetría',
+        category: 'DIAGNÓSTICO DIGITAL',
+        detail: 'Lectura de códigos DTC, gráficas de sensores en tiempo real y calibración ECU.',
+      },
+      {
+        id: 'ecu-engine',
+        x: 30,
+        y: 49,
+        partName: 'Módulo Motor & Sensores',
+        category: 'INYECCIÓN ELECTRÓNICA',
+        detail: 'Pruebas de alternador, batería, sensores de oxígeno (O2) y presión de riel.',
+      },
+      {
+        id: 'ecu-lights',
+        x: 39,
+        y: 56,
+        partName: 'Iluminación LED & Módulo BCM',
+        category: 'ELECTRÓNICA',
+        detail: 'Diagnóstico de faros adaptativos, fusibles inteligentes y red CAN-Bus.',
+      },
+      {
+        id: 'ecu-abs',
+        x: 53,
+        y: 68,
+        partName: 'Sensores ABS & ESP',
+        category: 'SEGURIDAD ACTIVA',
+        detail: 'Calibración de sensores de velocidad de rueda y control de estabilidad.',
+      },
+    ],
   },
   {
     image: '/images/build-sedan.jpg',
@@ -74,7 +187,49 @@ const FEATURED_BUILDS: readonly ShowcaseItem[] = [
     specs: 'SUSPENSIÓN · ALINEAMIENTO · ENTREGA VIP',
     tag: 'INTEGRAL',
     description:
-      'Servicio completo por kilometraje, alineamiento computarizado, control de calidad de 40 puntos y entrega notificada automáticamente.',
+      'Servicio completo por kilometraje, alineamiento computarizado, control de 40 puntos y entrega notificada.',
+    hotspots: [
+      {
+        id: 'sed-cooling',
+        x: 27,
+        y: 60,
+        partName: 'Parrilla & Refrigeración',
+        category: 'SISTEMA TÉRMICO',
+        detail: 'Revisión de radiador, termostato, nivel de refrigerante y condensador de A/C.',
+      },
+      {
+        id: 'sed-lights',
+        x: 39,
+        y: 59,
+        partName: 'Faros & Alineación Óptica',
+        category: 'VISIBILIDAD',
+        detail: 'Inspección eléctrica completa y calibración de altura de haz luminoso.',
+      },
+      {
+        id: 'sed-front',
+        x: 52,
+        y: 70,
+        partName: 'Suspensión Delantera & Frenos',
+        category: 'TREN DELANTERO',
+        detail: 'Chequeo de amortiguadores, rótulas, terminales de dirección y frenos.',
+      },
+      {
+        id: 'sed-cabin',
+        x: 65,
+        y: 46,
+        partName: 'Cabina & Filtros A/C',
+        category: 'CONFORT',
+        detail: 'Cambio de filtro de cabina con carbón activo y control final de 40 puntos.',
+      },
+      {
+        id: 'sed-rear',
+        x: 81,
+        y: 65,
+        partName: 'Tren Posterior & Diferencial',
+        category: 'TRACCIÓN',
+        detail: 'Alineamiento en 4 ruedas, revisión de frenos traseros y lubricación de eje.',
+      },
+    ],
   },
 ];
 
@@ -117,7 +272,10 @@ export function LoginPage() {
   const [showAuthModal, setShowAuthModal] = useState(false);
   const [authTab, setAuthTab] = useState<AuthModalTab>('login');
   const [showPassword, setShowPassword] = useState(false);
+
   const [lightboxIndex, setLightboxIndex] = useState<number | null>(null);
+  const [initialHotspotId, setInitialHotspotId] = useState<string | null>(null);
+  const [hoveredCardPart, setHoveredCardPart] = useState<Record<number, string>>({});
 
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -139,6 +297,11 @@ export function LoginPage() {
     setShowPassword(false);
     setAuthTab(tab);
     setShowAuthModal(true);
+  };
+
+  const openInspector = (buildIdx: number, hotspotId?: string) => {
+    setInitialHotspotId(hotspotId ?? null);
+    setLightboxIndex(buildIdx);
   };
 
   const handleLogin = async (e: FormEvent) => {
@@ -210,7 +373,7 @@ export function LoginPage() {
               Servicios
             </a>
             <a href="#trabajos" className="hidden transition hover:text-[#F5B400] lg:inline">
-              Trabajos 360°
+              Trabajos
             </a>
             <a href="#proceso" className="hidden transition hover:text-[#F5B400] md:inline">
               Proceso
@@ -263,9 +426,6 @@ export function LoginPage() {
                   Rastrear mi Vehículo <ChevronRight className="h-4 w-4" />
                 </Button>
               </a>
-              <Button size="lg" variant="secondary" onClick={() => setLightboxIndex(0)}>
-                <Rotate3d className="h-4 w-4 text-[#F5B400]" /> Galería 360°
-              </Button>
             </div>
           </div>
         </div>
@@ -332,17 +492,17 @@ export function LoginPage() {
         </div>
       </section>
 
-      {/* Trabajos Destacados — Galería Expandible + Visor 360° */}
+      {/* Trabajos Destacados — Imágenes Interactivas con Hotspots de Piezas */}
       <section id="trabajos" className="border-b border-[#24272F] bg-[#0F1013] py-14">
         <div className="mx-auto max-w-7xl px-4 sm:px-6">
           <div className="mb-8 flex flex-wrap items-end justify-between gap-4">
             <div>
               <p className="mb-2 flex items-center gap-2 text-xs font-bold uppercase tracking-[0.2em] text-zinc-300">
                 <span className="h-0.5 w-5 bg-[#F5B400]" />
-                TRABAJOS DESTACADOS · HAZ CLIC PARA EXPANDIR EN 360°
+                TRABAJOS DESTACADOS · PASA EL MOUSE POR LAS PIEZAS O EXPANDE
               </p>
               <h2 className="font-display text-3xl font-extrabold uppercase tracking-wide text-white">
-                INGENIERÍA EN CADA <span className="text-[#F5B400]">VEHÍCULO</span>
+                INGENIERÍA EN CADA <span className="text-[#F5B400]">PIEZA</span>
               </h2>
             </div>
             <a href={WHATSAPP_URL} target="_blank" rel="noreferrer">
@@ -353,45 +513,88 @@ export function LoginPage() {
           </div>
 
           <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
-            {FEATURED_BUILDS.map((item, idx) => (
-              <div
-                key={item.title}
-                onClick={() => setLightboxIndex(idx)}
-                role="button"
-                tabIndex={0}
-                onKeyDown={(e) => {
-                  if (e.key === 'Enter' || e.key === ' ') setLightboxIndex(idx);
-                }}
-                className="group cursor-pointer overflow-hidden rounded-sm border border-[#24272F] bg-[#14161B] transition-all duration-300 hover:-translate-y-1.5 hover:border-[#F5B400]/70 hover:shadow-[0_18px_40px_rgba(245,180,0,0.14)]"
-              >
-                <div className="relative aspect-video overflow-hidden bg-black">
-                  <img
-                    src={item.image}
-                    alt={item.title}
-                    loading="lazy"
-                    className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
-                  />
-                  <div className="absolute inset-0 bg-gradient-to-t from-[#14161B] via-transparent to-transparent" />
-                  <span className="absolute left-3 top-3 rounded-sm bg-[#0B0B0D]/85 px-2 py-0.5 text-[10px] font-bold uppercase tracking-widest text-[#F5B400] backdrop-blur">
-                    {item.tag}
-                  </span>
-                  <span className="absolute right-3 top-3 inline-flex items-center gap-1 rounded-sm border border-[#F5B400]/50 bg-black/75 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-white opacity-85 transition group-hover:bg-[#F5B400] group-hover:text-black">
-                    <Maximize2 className="h-3 w-3" /> 360°
-                  </span>
+            {FEATURED_BUILDS.map((item, idx) => {
+              const hoveredName = hoveredCardPart[idx];
+              return (
+                <div
+                  key={item.title}
+                  className="group overflow-hidden rounded-sm border border-[#24272F] bg-[#14161B] transition-all duration-300 hover:border-[#F5B400]/70 hover:shadow-[0_18px_40px_rgba(245,180,0,0.12)]"
+                >
+                  <div className="relative aspect-video overflow-hidden bg-black">
+                    <img
+                      src={item.image}
+                      alt={item.title}
+                      loading="lazy"
+                      onClick={() => openInspector(idx)}
+                      className="h-full w-full cursor-pointer object-cover transition-transform duration-500 group-hover:scale-105"
+                    />
+                    <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#14161B] via-transparent to-transparent" />
+                    <span className="pointer-events-none absolute left-2.5 top-2.5 rounded-sm bg-[#0B0B0D]/85 px-2 py-0.5 text-[10px] font-bold uppercase tracking-widest text-[#F5B400] backdrop-blur">
+                      {item.tag}
+                    </span>
+
+                    <button
+                      type="button"
+                      onClick={() => openInspector(idx)}
+                      className="absolute right-2.5 top-2.5 inline-flex items-center gap-1 rounded-sm border border-[#F5B400]/50 bg-black/80 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-white transition hover:bg-[#F5B400] hover:text-black"
+                      title="Expandir inspector de piezas"
+                    >
+                      <Maximize2 className="h-3 w-3" /> Expandir
+                    </button>
+
+                    {/* Hotspots interactivos directamente sobre las piezas de cada tarjeta */}
+                    {item.hotspots.map((spot) => (
+                      <button
+                        key={spot.id}
+                        type="button"
+                        style={{ left: `${spot.x}%`, top: `${spot.y}%` }}
+                        onMouseEnter={() =>
+                          setHoveredCardPart((prev) => ({ ...prev, [idx]: spot.partName }))
+                        }
+                        onMouseLeave={() =>
+                          setHoveredCardPart((prev) => {
+                            const copy = { ...prev };
+                            delete copy[idx];
+                            return copy;
+                          })
+                        }
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          openInspector(idx, spot.id);
+                        }}
+                        aria-label={`Inspeccionar ${spot.partName}`}
+                        className="absolute z-20 flex h-4 w-4 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full border border-white bg-[#F5B400] shadow-[0_0_12px_rgba(245,180,0,0.9)] transition hover:scale-150"
+                      >
+                        <span className="h-1.5 w-1.5 rounded-full bg-black" />
+                      </button>
+                    ))}
+
+                    {/* Indicador dinámico de la pieza al pasar el mouse */}
+                    {hoveredName && (
+                      <div className="pointer-events-none absolute bottom-2 left-2 right-2 z-20 truncate rounded-sm border border-[#F5B400]/60 bg-black/85 px-2.5 py-1 text-[11px] font-bold text-[#F5B400] backdrop-blur">
+                        {hoveredName}
+                      </div>
+                    )}
+                  </div>
+
+                  <div className="space-y-1.5 p-4">
+                    <h3 className="font-display text-lg font-bold uppercase tracking-wide text-white">
+                      {item.title}
+                    </h3>
+                    <p className="text-[11px] font-medium uppercase tracking-wider text-zinc-400">
+                      {item.specs}
+                    </p>
+                    <button
+                      type="button"
+                      onClick={() => openInspector(idx)}
+                      className="inline-flex items-center gap-1 pt-2 text-[11px] font-bold uppercase tracking-widest text-[#F5B400] transition hover:translate-x-1"
+                    >
+                      <Crosshair className="h-3.5 w-3.5" /> Inspeccionar {item.hotspots.length} Piezas
+                    </button>
+                  </div>
                 </div>
-                <div className="space-y-1.5 p-4">
-                  <h3 className="font-display text-lg font-bold uppercase tracking-wide text-white">
-                    {item.title}
-                  </h3>
-                  <p className="text-[11px] font-medium uppercase tracking-wider text-zinc-400">
-                    {item.specs}
-                  </p>
-                  <span className="inline-flex items-center gap-1 pt-2 text-[11px] font-bold uppercase tracking-widest text-[#F5B400] transition group-hover:translate-x-1">
-                    <Rotate3d className="h-3.5 w-3.5" /> Expandir Vista 360°
-                  </span>
-                </div>
-              </div>
-            ))}
+              );
+            })}
           </div>
         </div>
       </section>
@@ -450,9 +653,9 @@ export function LoginPage() {
                 <div className="mt-5 flex items-center gap-3 border-t border-[#24272F] pt-4">
                   <button
                     type="button"
-                    onClick={() => setLightboxIndex(idx % FEATURED_BUILDS.length)}
+                    onClick={() => openInspector(idx % FEATURED_BUILDS.length)}
                     className="shrink-0 overflow-hidden rounded-full border border-[#F5B400]/60 transition hover:scale-110"
-                    title="Expandir foto del vehículo"
+                    title="Expandir foto interactiva"
                   >
                     <img src={r.photo} alt={r.vehicle} className="h-11 w-11 object-cover" />
                   </button>
@@ -585,16 +788,20 @@ export function LoginPage() {
         </span>
       </a>
 
-      {/* Visor Lightbox Expandible + Rotación 360° */}
-      <ImageLightbox360
+      {/* Inspector Interactivo de Piezas (Expandible + Hover por Pieza) */}
+      <InteractivePartsLightbox
         items={FEATURED_BUILDS}
         activeIndex={lightboxIndex}
+        initialHotspotId={initialHotspotId}
         onClose={() => setLightboxIndex(null)}
-        onChangeIndex={(idx) => setLightboxIndex(idx)}
+        onChangeIndex={(idx) => {
+          setInitialHotspotId(null);
+          setLightboxIndex(idx);
+        }}
         onRequestService={() => openAuthModal('register')}
       />
 
-      {/* Modal de Acceso al Sistema (UI/UX Mejorado con FormField + Ver Contraseña) */}
+      {/* Modal de Acceso al Sistema */}
       <Modal
         open={showAuthModal}
         onClose={() => setShowAuthModal(false)}
