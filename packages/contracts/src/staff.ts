@@ -19,12 +19,26 @@ export const LoginRequestSchema = z.object({
 });
 export type LoginRequest = z.infer<typeof LoginRequestSchema>;
 
+export const StrongPasswordSchema = z
+  .string()
+  .min(8, 'La contraseña debe tener al menos 8 caracteres')
+  .regex(/[A-Z]/, 'Debe incluir al menos una letra mayúscula')
+  .regex(/[a-z]/, 'Debe incluir al menos una letra minúscula')
+  .regex(/\d/, 'Debe incluir al menos un número')
+  .regex(/[^A-Za-z0-9]/, 'Debe incluir al menos un carácter especial (ej. !@#$%)');
+
 export const RegisterClientRequestSchema = z.object({
-  fullName: z.string().trim().min(2).max(120),
-  documentNumber: z.string().trim().min(6).max(30),
-  phone: z.string().trim().min(6).max(30),
-  email: z.string().trim().toLowerCase().email(),
-  password: z.string().min(8),
+  fullName: z.string().trim().min(2, 'Ingresa tu nombre completo').max(120),
+  documentNumber: z
+    .string()
+    .trim()
+    .regex(/^\d{8}$/, 'El DNI debe tener exactamente 8 dígitos numéricos'),
+  phone: z
+    .string()
+    .trim()
+    .regex(/^9\d{8}$/, 'El celular debe tener 9 dígitos y empezar con 9'),
+  email: z.string().trim().toLowerCase().email('Ingresa un correo electrónico válido'),
+  password: StrongPasswordSchema,
   /** Campo trampa invisible anti-bot (Capa 1 Honeypot). Humanos lo dejan vacío. */
   website: z.string().max(200).optional(),
 });

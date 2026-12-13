@@ -1,7 +1,10 @@
 import type { WorkOrderTracking } from '@sgit/contracts';
 import {
   Activity,
+  AlertCircle,
+  CheckCircle2,
   ChevronRight,
+  Circle,
   Cpu,
   Crosshair,
   Disc3,
@@ -9,6 +12,7 @@ import {
   EyeOff,
   Flag,
   Gauge,
+  Lock,
   MapPin,
   Maximize2,
   PackageCheck,
@@ -18,9 +22,8 @@ import {
   Star,
   Truck,
   UserPlus,
-  Wrench,
 } from 'lucide-react';
-import { type FormEvent, useState } from 'react';
+import { type FormEvent, type KeyboardEvent, useState } from 'react';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { PublicChatWidget } from '@/components/chat/PublicChatWidget';
@@ -33,6 +36,14 @@ import {
 import { Modal } from '@/components/ui/modal';
 import { useAuth } from '@/context/auth-context';
 import { apiClient, ApiProblemError } from '@/lib/api-client';
+import {
+  evaluatePasswordStrength,
+  isValidDni,
+  isValidEmail,
+  isValidPeruvianPhone,
+  sanitizeDniInput,
+  sanitizePeruvianPhoneInput,
+} from '@/lib/form-validation';
 
 const WHATSAPP_NUMBER = '51916863361';
 const WHATSAPP_URL = `https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent(
@@ -274,6 +285,8 @@ export function LoginPage() {
   const [showAuthModal, setShowAuthModal] = useState(false);
   const [authTab, setAuthTab] = useState<AuthModalTab>('login');
   const [showPassword, setShowPassword] = useState(false);
+  const [showConfirmPassword, setShowConfirmPassword] = useState(false);
+  const [capsLockOn, setCapsLockOn] = useState(false);
 
   const [lightboxIndex, setLightboxIndex] = useState<number | null>(null);
   const [initialHotspotId, setInitialHotspotId] = useState<string | null>(null);
@@ -287,10 +300,32 @@ export function LoginPage() {
   const [regPhone, setRegPhone] = useState('');
   const [regEmail, setRegEmail] = useState('');
   const [regPassword, setRegPassword] = useState('');
+  const [regConfirmPassword, setRegConfirmPassword] = useState('');
   const [regWebsite, setRegWebsite] = useState('');
 
   const [error, setError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
+
+  const loginEmailValid = isValidEmail(email);
+  const loginPasswordReady = password.length >= 8;
+
+  const regDniValid = isValidDni(regDoc);
+  const regPhoneStartsWith9 = regPhone.length === 0 || regPhone.startsWith('9');
+  const regPhoneValid = isValidPeruvianPhone(regPhone);
+  const regEmailValid = isValidEmail(regEmail);
+  const passwordStrength = evaluatePasswordStrength(regPassword);
+  const passwordsMatch = regConfirmPassword.length > 0 && regPassword === regConfirmPassword;
+  const canSubmitRegister =
+    regName.trim().length >= 2 &&
+    regDniValid &&
+    regPhoneValid &&
+    regEmailValid &&
+    passwordStrength.isValid &&
+    passwordsMatch;
+
+  const handlePasswordKeyEvent = (e: KeyboardEvent<HTMLInputElement>) => {
+    setCapsLockOn(e.getModifierState('CapsLock'));
+  };
 
   const [trackCode, setTrackCode] = useState('');
   const [tracking, setTracking] = useState<WorkOrderTracking | null>(null);
@@ -299,6 +334,8 @@ export function LoginPage() {
   const openAuthModal = (tab: AuthModalTab) => {
     setError(null);
     setShowPassword(false);
+    setShowConfirmPassword(false);
+    setCapsLockOn(false);
     setAuthTab(tab);
     setShowAuthModal(true);
   };
@@ -311,6 +348,14 @@ export function LoginPage() {
   const handleLogin = async (e: FormEvent) => {
     e.preventDefault();
     setError(null);
+    if (!loginEmailValid) {
+      setError('Ingresa un correo electrónico válido.');
+      return;
+    }
+    if (!loginPasswordReady) {
+      setError('La contraseña debe tener al menos 8 caracteres.');
+      return;
+    }
     setSubmitting(true);
     try {
       await login(email, password, loginWebsite || undefined);
@@ -324,13 +369,35 @@ export function LoginPage() {
   const handleRegister = async (e: FormEvent) => {
     e.preventDefault();
     setError(null);
+    if (!regDniValid) {
+      setError('El DNI debe tener exactamente 8 dígitos numéricos.');
+      return;
+    }
+    if (!regPhoneValid) {
+      setError('El celular debe tener 9 dígitos y empezar con el número 9.');
+      return;
+    }
+    if (!regEmailValid) {
+      setError('Ingresa un correo electrónico válido.');
+      return;
+    }
+    if (!passwordStrength.isValid) {
+      setError(
+        'La contraseña debe tener mínimo 8 caracteres, mayúscula, minúscula, número y símbolo.',
+      );
+      return;
+    }
+    if (!passwordsMatch) {
+      setError('Las contraseñas no coinciden. Verifica la confirmación.');
+      return;
+    }
     setSubmitting(true);
     try {
       await register({
-        fullName: regName,
+        fullName: regName.trim(),
         documentNumber: regDoc,
         phone: regPhone,
-        email: regEmail,
+        email: regEmail.trim(),
         password: regPassword,
         ...(regWebsite ? { website: regWebsite } : {}),
       });
@@ -867,22 +934,48 @@ export function LoginPage() {
           <form onSubmit={handleLogin} className="relative space-y-4">
             <HoneypotField id="login-website" value={loginWebsite} onChange={setLoginWebsite} />
             <FormField label="Correo electrónico" required>
-              <Input
-                type="email"
-                value={email}
-                onChange={(e) => setEmail(e.target.value)}
-                placeholder="usuario@carfixpro.pe"
-                autoFocus
-                required
-              />
+              <div className="relative">
+                <Input
+                  type="email"
+                  value={email}
+                  onChange={(e) => setEmail(e.target.value)}
+                  placeholder="usuario@carfixpro.pe"
+                  className={
+                    email.length > 0
+                      ? loginEmailValid
+                        ? 'border-emerald-500/60 pr-9'
+                        : 'border-amber-500/60 pr-9'
+                      : ''
+                  }
+                  autoFocus
+                  required
+                />
+                {email.length > 0 && (
+                  <span className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2">
+                    {loginEmailValid ? (
+                      <CheckCircle2 className="h-4 w-4 text-emerald-400" />
+                    ) : (
+                      <AlertCircle className="h-4 w-4 text-amber-400" />
+                    )}
+                  </span>
+                )}
+              </div>
+              {email.length > 0 && !loginEmailValid && (
+                <p className="mt-1 text-[11px] text-amber-400">
+                  Ingresa un formato válido, ej. nombre@correo.com
+                </p>
+              )}
             </FormField>
-            <FormField label="Contraseña" required>
+            <FormField label="Contraseña" hint="Mín. 8 caracteres" required>
               <div className="relative">
                 <Input
                   type={showPassword ? 'text' : 'password'}
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
+                  onKeyUp={handlePasswordKeyEvent}
+                  onKeyDown={handlePasswordKeyEvent}
                   placeholder="Ingresa tu contraseña"
+                  minLength={8}
                   className="pr-10"
                   required
                 />
@@ -895,13 +988,31 @@ export function LoginPage() {
                   {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
                 </button>
               </div>
+              <div className="mt-1.5 flex items-center justify-between text-[11px]">
+                <span className="flex items-center gap-1 text-zinc-400">
+                  <Lock className="h-3 w-3 text-[#F5B400]" />
+                  {password.length === 0
+                    ? 'Usa tu contraseña registrada (mín. 8 caracteres)'
+                    : loginPasswordReady
+                      ? 'Longitud válida'
+                      : `Faltan ${8 - password.length} caracteres`}
+                </span>
+                {capsLockOn && (
+                  <span className="font-semibold text-amber-400">Bloq Mayús activo</span>
+                )}
+              </div>
             </FormField>
             {error && (
               <p className="rounded-sm border border-red-500/40 bg-red-500/10 p-2.5 text-xs font-medium text-red-400">
                 {error}
               </p>
             )}
-            <Button type="submit" size="lg" className="w-full" disabled={submitting}>
+            <Button
+              type="submit"
+              size="lg"
+              className="w-full"
+              disabled={submitting || !loginEmailValid || !loginPasswordReady}
+            >
               {submitting ? 'Ingresando...' : 'Iniciar Sesión'}
               <ChevronRight className="h-4 w-4" />
             </Button>
@@ -919,40 +1030,116 @@ export function LoginPage() {
               />
             </FormField>
             <div className="grid grid-cols-2 gap-3">
-              <FormField label="DNI / RUC" required>
+              <FormField label="DNI (8 dígitos)" required>
                 <Input
+                  inputMode="numeric"
+                  maxLength={8}
+                  pattern="\d{8}"
                   placeholder="Ej: 45678912"
                   value={regDoc}
-                  onChange={(e) => setRegDoc(e.target.value)}
+                  onChange={(e) => setRegDoc(sanitizeDniInput(e.target.value))}
+                  className={
+                    regDoc.length > 0
+                      ? regDniValid
+                        ? 'border-emerald-500/60'
+                        : 'border-amber-500/60'
+                      : ''
+                  }
                   required
                 />
+                <div className="mt-1 flex items-center justify-between text-[11px]">
+                  <span className={regDniValid ? 'text-emerald-400' : 'text-zinc-400'}>
+                    {regDniValid ? 'DNI válido' : 'Solo 8 números'}
+                  </span>
+                  <span
+                    className={`font-mono font-semibold ${
+                      regDniValid ? 'text-emerald-400' : 'text-zinc-500'
+                    }`}
+                  >
+                    {regDoc.length}/8
+                  </span>
+                </div>
               </FormField>
-              <FormField label="WhatsApp / Teléfono" required>
+              <FormField label="Celular / WhatsApp" required>
                 <Input
+                  inputMode="numeric"
+                  maxLength={9}
+                  pattern="9\d{8}"
                   placeholder="Ej: 916863361"
                   value={regPhone}
-                  onChange={(e) => setRegPhone(e.target.value)}
+                  onChange={(e) => setRegPhone(sanitizePeruvianPhoneInput(e.target.value))}
+                  className={
+                    regPhone.length > 0
+                      ? regPhoneValid
+                        ? 'border-emerald-500/60'
+                        : 'border-red-500/60'
+                      : ''
+                  }
                   required
                 />
+                <div className="mt-1 flex items-center justify-between text-[11px]">
+                  <span
+                    className={
+                      !regPhoneStartsWith9
+                        ? 'font-medium text-red-400'
+                        : regPhoneValid
+                          ? 'text-emerald-400'
+                          : 'text-zinc-400'
+                    }
+                  >
+                    {!regPhoneStartsWith9
+                      ? 'Debe empezar con 9'
+                      : regPhoneValid
+                        ? 'Celular válido'
+                        : 'Empieza con 9'}
+                  </span>
+                  <span
+                    className={`font-mono font-semibold ${
+                      regPhoneValid ? 'text-emerald-400' : 'text-zinc-500'
+                    }`}
+                  >
+                    {regPhone.length}/9
+                  </span>
+                </div>
               </FormField>
             </div>
             <FormField label="Correo electrónico" required>
-              <Input
-                type="email"
-                placeholder="tu@correo.com"
-                value={regEmail}
-                onChange={(e) => setRegEmail(e.target.value)}
-                required
-              />
+              <div className="relative">
+                <Input
+                  type="email"
+                  placeholder="tu@correo.com"
+                  value={regEmail}
+                  onChange={(e) => setRegEmail(e.target.value)}
+                  className={
+                    regEmail.length > 0
+                      ? regEmailValid
+                        ? 'border-emerald-500/60 pr-9'
+                        : 'border-amber-500/60 pr-9'
+                      : ''
+                  }
+                  required
+                />
+                {regEmail.length > 0 && (
+                  <span className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2">
+                    {regEmailValid ? (
+                      <CheckCircle2 className="h-4 w-4 text-emerald-400" />
+                    ) : (
+                      <AlertCircle className="h-4 w-4 text-amber-400" />
+                    )}
+                  </span>
+                )}
+              </div>
             </FormField>
-            <FormField label="Contraseña" hint="Mínimo 8 caracteres" required>
+            <FormField label="Contraseña segura" required>
               <div className="relative">
                 <Input
                   type={showPassword ? 'text' : 'password'}
-                  placeholder="Crea una contraseña segura"
+                  placeholder="Ej: Taller2026!"
                   minLength={8}
                   value={regPassword}
                   onChange={(e) => setRegPassword(e.target.value)}
+                  onKeyUp={handlePasswordKeyEvent}
+                  onKeyDown={handlePasswordKeyEvent}
                   className="pr-10"
                   required
                 />
@@ -965,13 +1152,133 @@ export function LoginPage() {
                   {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
                 </button>
               </div>
+
+              {/* Medidor de fortaleza y sugerencias en tiempo real */}
+              <div className="mt-2 space-y-2 rounded-sm border border-[#24272F] bg-[#0B0D11] p-2.5">
+                <div className="flex items-center justify-between text-[11px]">
+                  <span className="font-semibold text-zinc-400">Fortaleza de contraseña:</span>
+                  <span
+                    className={
+                      passwordStrength.level === 'strong'
+                        ? 'font-bold text-emerald-400'
+                        : passwordStrength.level === 'good'
+                          ? 'font-bold text-[#F5B400]'
+                          : passwordStrength.level === 'fair'
+                            ? 'font-bold text-amber-400'
+                            : passwordStrength.level === 'weak'
+                              ? 'font-bold text-red-400'
+                              : 'text-zinc-500'
+                    }
+                  >
+                    {passwordStrength.label}
+                  </span>
+                </div>
+                <div className="grid grid-cols-5 gap-1">
+                  {[1, 2, 3, 4, 5].map((step) => {
+                    const active = passwordStrength.score >= step;
+                    const barColor =
+                      passwordStrength.score >= 5
+                        ? 'bg-emerald-500'
+                        : passwordStrength.score >= 4
+                          ? 'bg-[#F5B400]'
+                          : passwordStrength.score >= 3
+                            ? 'bg-amber-500'
+                            : 'bg-red-500';
+                    return (
+                      <div
+                        key={step}
+                        className={`h-1.5 rounded-full transition-colors ${
+                          active ? barColor : 'bg-[#24272F]'
+                        }`}
+                      />
+                    );
+                  })}
+                </div>
+                <div className="grid grid-cols-2 gap-x-2 gap-y-1 pt-0.5">
+                  {passwordStrength.rules.map((rule) => (
+                    <div
+                      key={rule.id}
+                      className={`flex items-center gap-1.5 text-[11px] ${
+                        rule.met ? 'text-emerald-400' : 'text-zinc-400'
+                      }`}
+                    >
+                      {rule.met ? (
+                        <CheckCircle2 className="h-3.5 w-3.5 shrink-0 text-emerald-400" />
+                      ) : (
+                        <Circle className="h-3.5 w-3.5 shrink-0 text-zinc-600" />
+                      )}
+                      <span>{rule.label}</span>
+                    </div>
+                  ))}
+                </div>
+                {capsLockOn && (
+                  <p className="text-[11px] font-semibold text-amber-400">
+                    Aviso: tienes Bloq Mayús activado
+                  </p>
+                )}
+              </div>
             </FormField>
+
+            <FormField label="Confirmar contraseña" required>
+              <div className="relative">
+                <Input
+                  type={showConfirmPassword ? 'text' : 'password'}
+                  placeholder="Repite tu contraseña"
+                  minLength={8}
+                  value={regConfirmPassword}
+                  onChange={(e) => setRegConfirmPassword(e.target.value)}
+                  className={
+                    regConfirmPassword.length > 0
+                      ? passwordsMatch
+                        ? 'border-emerald-500/60 pr-10'
+                        : 'border-red-500/60 pr-10'
+                      : 'pr-10'
+                  }
+                  required
+                />
+                <button
+                  type="button"
+                  onClick={() => setShowConfirmPassword((v) => !v)}
+                  className="absolute right-3 top-1/2 -translate-y-1/2 text-zinc-400 hover:text-[#F5B400]"
+                  aria-label="Mostrar u ocultar confirmación de contraseña"
+                >
+                  {showConfirmPassword ? (
+                    <EyeOff className="h-4 w-4" />
+                  ) : (
+                    <Eye className="h-4 w-4" />
+                  )}
+                </button>
+              </div>
+              {regConfirmPassword.length > 0 && (
+                <p
+                  className={`mt-1 flex items-center gap-1 text-[11px] font-medium ${
+                    passwordsMatch ? 'text-emerald-400' : 'text-red-400'
+                  }`}
+                >
+                  {passwordsMatch ? (
+                    <>
+                      <CheckCircle2 className="h-3.5 w-3.5" /> Las contraseñas coinciden
+                    </>
+                  ) : (
+                    <>
+                      <AlertCircle className="h-3.5 w-3.5" /> Las contraseñas no coinciden
+                    </>
+                  )}
+                </p>
+              )}
+            </FormField>
+
             {error && (
               <p className="rounded-sm border border-red-500/40 bg-red-500/10 p-2.5 text-xs font-medium text-red-400">
                 {error}
               </p>
             )}
-            <Button type="submit" size="lg" className="w-full" disabled={submitting}>
+            <Button
+              type="submit"
+              size="lg"
+              className="w-full"
+              disabled={submitting || !canSubmitRegister}
+            >
               {submitting ? 'Creando cuenta...' : 'Crear Cuenta de Cliente'}
               <ChevronRight className="h-4 w-4" />
             </Button>

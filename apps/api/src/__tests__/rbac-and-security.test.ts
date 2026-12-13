@@ -1,3 +1,4 @@
+import { RegisterClientRequestSchema } from '@sgit/contracts';
 import { describe, expect, it } from 'vitest';
 import { JwtService } from '../modules/staff/domain/jwt-service.js';
 import { hashPassword, verifyPassword } from '../modules/staff/domain/password-hasher.js';
@@ -60,5 +61,57 @@ describe('RBAC Policy', () => {
     expect(hasAnyRole('RECEPCION', RBAC.ADMIN_ONLY)).toBe(false);
     expect(hasAnyRole('TECNICO', RBAC.WORKSHOP_TEAM)).toBe(true);
     expect(hasAnyRole('CLIENTE', RBAC.WORKSHOP_TEAM)).toBe(false);
+  });
+});
+
+describe('RegisterClientRequestSchema (Validación estricta DNI, Celular y Contraseña)', () => {
+  const validPayload = {
+    fullName: 'Juan Pérez',
+    documentNumber: '45678912',
+    phone: '916863361',
+    email: 'juan.perez@correo.pe',
+    password: 'Password2026!',
+  };
+
+  it('acepta un DNI de 8 dígitos, celular de 9 dígitos que inicia en 9 y contraseña segura', () => {
+    expect(RegisterClientRequestSchema.safeParse(validPayload).success).toBe(true);
+  });
+
+  it('rechaza DNI distinto de 8 dígitos o con letras', () => {
+    expect(
+      RegisterClientRequestSchema.safeParse({ ...validPayload, documentNumber: '1234567' }).success,
+    ).toBe(false);
+    expect(
+      RegisterClientRequestSchema.safeParse({ ...validPayload, documentNumber: '123456789' })
+        .success,
+    ).toBe(false);
+    expect(
+      RegisterClientRequestSchema.safeParse({ ...validPayload, documentNumber: '1234567A' })
+        .success,
+    ).toBe(false);
+  });
+
+  it('rechaza celular que no tenga 9 dígitos o no empiece con 9', () => {
+    expect(
+      RegisterClientRequestSchema.safeParse({ ...validPayload, phone: '816863361' }).success,
+    ).toBe(false);
+    expect(
+      RegisterClientRequestSchema.safeParse({ ...validPayload, phone: '91686336' }).success,
+    ).toBe(false);
+    expect(
+      RegisterClientRequestSchema.safeParse({ ...validPayload, phone: '9168633610' }).success,
+    ).toBe(false);
+  });
+
+  it('rechaza contraseñas débiles sin mayúscula, minúscula, número o símbolo', () => {
+    expect(
+      RegisterClientRequestSchema.safeParse({ ...validPayload, password: 'password123!' }).success,
+    ).toBe(false);
+    expect(
+      RegisterClientRequestSchema.safeParse({ ...validPayload, password: 'Password123' }).success,
+    ).toBe(false);
+    expect(
+      RegisterClientRequestSchema.safeParse({ ...validPayload, password: 'Password!' }).success,
+    ).toBe(false);
   });
 });

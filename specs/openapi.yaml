@@ -94,14 +94,19 @@ paths:
                   type: string
                 documentNumber:
                   type: string
+                  pattern: '^\d{8}$'
+                  description: DNI peruano de exactamente 8 dígitos numéricos
                 phone:
                   type: string
+                  pattern: '^9\d{8}$'
+                  description: Número de celular de 9 dígitos que inicia con 9
                 email:
                   type: string
                   format: email
                 password:
                   type: string
                   minLength: 8
+                  description: Mínimo 8 caracteres con mayúscula, minúscula, número y símbolo especial
                 website:
                   type: string
                   description: Campo trampa invisible anti-bot (Capa 1 Honeypot). Debe permanecer vacío.
