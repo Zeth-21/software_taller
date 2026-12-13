@@ -132,7 +132,7 @@ export function PublicChatWidget({
           aria-label="Abrir chat con Chispa Spark-E"
           className="group relative rounded-full transition-transform duration-200 hover:scale-110 focus:outline-none focus:ring-2 focus:ring-[#F5B400]"
         >
-          <SparkEAvatar state={open ? botState : 'greeting'} size="lg" closeup showOnlineDot />
+          <SparkEAvatar state={open ? botState : 'greeting'} size="lg" closeup={false} showOnlineDot />
         </button>
       </div>
 
@@ -219,8 +219,8 @@ export function PublicChatWidget({
               </div>
             ))}
             {sending && (
-              <div className="flex items-center gap-2 text-[11px] italic text-[#F5B400]">
-                <SparkEAvatar state={botState} size="sm" closeup={false} />
+              <div className="flex items-center gap-2 px-1 text-[11px] italic text-[#F5B400]">
+                <span className="h-2 w-2 animate-pulse rounded-full bg-[#F5B400]" />
                 <span>Chispa Spark-E está analizando...</span>
               </div>
             )}

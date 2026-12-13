@@ -192,7 +192,7 @@ export function AdminVoiceCopilot({
         className="fixed bottom-20 right-4 z-40 rounded-full transition-transform duration-200 hover:scale-110 focus:outline-none focus:ring-2 focus:ring-[#F5B400] md:bottom-5 md:right-5"
       >
         <div className="relative">
-          <SparkEAvatar state={listening ? 'thinking' : botState} size="lg" closeup />
+          <SparkEAvatar state={listening ? 'thinking' : botState} size="lg" closeup={false} />
           <span
             className={`absolute -bottom-1 -right-1 flex h-6 w-6 items-center justify-center rounded-full border-2 border-[#0B0B0D] ${
               listening ? 'bg-red-500 text-white animate-pulse' : 'bg-[#F5B400] text-black'
@@ -267,8 +267,8 @@ export function AdminVoiceCopilot({
               </div>
             )}
             {sending && (
-              <div className="flex items-center gap-2 text-[11px] italic text-[#F5B400]">
-                <SparkEAvatar state={botState} size="sm" closeup={false} />
+              <div className="flex items-center gap-2 px-1 text-[11px] italic text-[#F5B400]">
+                <span className="h-2 w-2 animate-pulse rounded-full bg-[#F5B400]" />
                 <span>Ejecutando comando...</span>
               </div>
             )}
