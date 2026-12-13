@@ -355,19 +355,13 @@ export function LoginPage() {
       {/* Top Navbar */}
       <header className="sticky top-0 z-40 border-b border-[#24272F] bg-[#0B0B0D]/90 backdrop-blur">
         <div className="mx-auto flex max-w-7xl items-center justify-between px-4 py-3.5 sm:px-6">
-          <div className="flex items-center gap-2.5">
-            <div className="flex h-9 w-9 items-center justify-center rounded-sm border border-[#F5B400]/60 bg-[#14161B] text-[#F5B400]">
-              <Wrench className="h-5 w-5" />
-            </div>
-            <div className="leading-none">
-              <span className="font-display text-2xl font-extrabold tracking-wider text-white">
-                CARFIX <span className="text-[#F5B400]">PRO</span>
-              </span>
-              <p className="text-[10px] font-semibold uppercase tracking-[0.25em] text-[#F5B400]/80">
-                AUTOMOTIVE GARAGE OS
-              </p>
-            </div>
-          </div>
+          <a href="#" className="flex items-center gap-2 focus:outline-none">
+            <img
+              src="/images/carfix-logo-wide.jpg"
+              alt="CarFix Pro — Taller Mecánico Automotriz"
+              className="h-11 w-auto object-contain mix-blend-lighten sm:h-12"
+            />
+          </a>
 
           <nav className="flex items-center gap-6 text-xs font-semibold uppercase tracking-widest text-zinc-400">
             <a href="#servicios" className="hidden transition hover:text-[#F5B400] lg:inline">
@@ -767,11 +761,15 @@ export function LoginPage() {
         </div>
       </section>
 
-      <footer className="border-t border-[#24272F] bg-[#08090B] py-6 text-center text-xs text-zinc-500">
-        <span className="font-display text-sm font-bold uppercase tracking-widest text-zinc-300">
-          CARFIX <span className="text-[#F5B400]">PRO</span>
-        </span>{' '}
-        · WhatsApp: +51 916 863 361 · © {new Date().getFullYear()}
+      <footer className="border-t border-[#24272F] bg-[#08090B] py-7 text-center text-xs text-zinc-500">
+        <div className="flex flex-col items-center justify-center gap-2">
+          <img
+            src="/images/carfix-logo-wide.jpg"
+            alt="CarFix Pro"
+            className="h-10 w-auto object-contain mix-blend-lighten"
+          />
+          <p>WhatsApp: +51 916 863 361 · © {new Date().getFullYear()} CarFix Pro</p>
+        </div>
       </footer>
 
       {/* Botón Flotante de WhatsApp (+51 916863361) */}
@@ -815,6 +813,13 @@ export function LoginPage() {
         subtitle="Portal seguro de clientes y equipo CarFix Pro"
         icon={<ShieldCheck className="h-4 w-4" />}
       >
+        <div className="mb-4 flex justify-center">
+          <img
+            src="/images/carfix-logo-wide.jpg"
+            alt="CarFix Pro"
+            className="h-12 w-auto object-contain mix-blend-lighten"
+          />
+        </div>
         <div className="mb-5 grid grid-cols-2 gap-1 rounded-sm border border-[#24272F] bg-[#0B0B0D] p-1">
           <button
             type="button"
