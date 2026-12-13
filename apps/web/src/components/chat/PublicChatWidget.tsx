@@ -1,6 +1,11 @@
 import type { ChatMessage, WorkOrderTracking } from '@sgit/contracts';
-import { Bot, MessageSquare, Send, Sparkles, X } from 'lucide-react';
+import { Send, X } from 'lucide-react';
 import { type FormEvent, useEffect, useRef, useState } from 'react';
+import {
+  getSparkEStatusLabel,
+  SparkEAvatar,
+  type SparkEState,
+} from '@/components/chat/SparkEAvatar';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -26,13 +31,15 @@ export function PublicChatWidget({
   onOpenRegister: () => void;
 }) {
   const [open, setOpen] = useState(false);
+  const [showGreetingBubble, setShowGreetingBubble] = useState(true);
   const [input, setInput] = useState('');
   const [sending, setSending] = useState(false);
+  const [botState, setBotState] = useState<SparkEState>('greeting');
   const [messages, setMessages] = useState<UiMessage[]>([
     {
       role: 'assistant',
       content:
-        '¡Hola! Soy el asistente virtual de CarFix Pro. Pregúntame sobre fallas mecánicas, servicios o envíame tu placa (ej. ABC-123) o código corto (ej. CF-4821) para ver el estado de tu vehículo en vivo.',
+        '¡Hola! Soy Chispa Spark-E, tu asistente mecánico virtual de CarFix Pro. Pregúntame por fallas, servicios o envíame tu placa (ej. ABC-123) o código corto (ej. CF-4821).',
     },
   ]);
   const bottomRef = useRef<HTMLDivElement | null>(null);
@@ -53,6 +60,7 @@ export function PublicChatWidget({
     setMessages((prev) => [...prev, { role: 'user', content: trimmed }]);
     setInput('');
     setSending(true);
+    setBotState(/(falla|vibra|ruido|freno|motor|diagn|abc|cf-|ot-)/i.test(trimmed) ? 'diagnosing' : 'thinking');
 
     try {
       const res = await apiClient.publicChat({ message: trimmed, history });
@@ -65,7 +73,16 @@ export function PublicChatWidget({
           suggestedAction: res.suggestedAction,
         },
       ]);
+
+      if (res.suggestedAction === 'WHATSAPP') {
+        setBotState('roadside');
+      } else if (res.trackedOrder) {
+        setBotState('success');
+      } else {
+        setBotState('helping');
+      }
     } catch (err) {
+      setBotState('roadside');
       setMessages((prev) => [
         ...prev,
         {
@@ -89,40 +106,55 @@ export function PublicChatWidget({
 
   return (
     <>
-      {/* Botón flotante del Asistente IA (encima del botón de WhatsApp) */}
-      <button
-        type="button"
-        onClick={() => setOpen((v) => !v)}
-        aria-label="Abrir asistente virtual CarFix Pro"
-        className="fixed bottom-20 right-5 z-40 flex items-center gap-2 rounded-full border border-[#F5B400]/70 bg-[#14161B] px-4 py-3 text-[#F5B400] shadow-xl shadow-black/70 transition hover:scale-105 hover:bg-[#F5B400] hover:text-black"
-      >
-        {open ? <X className="h-5 w-5" /> : <MessageSquare className="h-5 w-5" />}
-        <span className="hidden text-xs font-extrabold uppercase tracking-wider sm:inline">
-          Asistente IA
-        </span>
-      </button>
+      {/* Botón circular flotante de Chispa Spark-E encima de WhatsApp */}
+      <div className="fixed bottom-20 right-5 z-40 flex items-center gap-2.5">
+        {!open && showGreetingBubble && (
+          <div className="hidden items-center gap-2 rounded-md border border-[#F5B400]/50 bg-[#14161B]/95 px-3 py-2 text-xs text-zinc-200 shadow-xl shadow-black/70 backdrop-blur sm:flex">
+            <span>
+              <strong className="text-[#F5B400]">Chispa Spark-E:</strong> ¿En qué te ayudo hoy?
+            </span>
+            <button
+              type="button"
+              onClick={() => setShowGreetingBubble(false)}
+              className="text-zinc-500 hover:text-white"
+              aria-label="Ocultar saludo"
+            >
+              <X className="h-3.5 w-3.5" />
+            </button>
+          </div>
+        )}
+        <button
+          type="button"
+          onClick={() => {
+            setOpen((v) => !v);
+            setShowGreetingBubble(false);
+          }}
+          aria-label="Abrir chat con Chispa Spark-E"
+          className="group relative rounded-full transition-transform duration-200 hover:scale-110 focus:outline-none focus:ring-2 focus:ring-[#F5B400]"
+        >
+          <SparkEAvatar state={open ? botState : 'greeting'} size="lg" closeup showOnlineDot />
+        </button>
+      </div>
 
       {open && (
-        <div className="fixed bottom-36 right-4 z-50 flex h-[480px] w-[calc(100vw-2rem)] max-w-sm flex-col overflow-hidden rounded-md border border-[#F5B400]/50 bg-[#111318] shadow-2xl shadow-black sm:right-5">
-          {/* Header */}
-          <div className="flex items-center justify-between border-b border-[#24272F] bg-[#161920] px-4 py-3">
-            <div className="flex items-center gap-2.5">
-              <div className="flex h-8 w-8 items-center justify-center rounded-sm bg-[#F5B400]/15 text-[#F5B400]">
-                <Bot className="h-4 w-4" />
-              </div>
+        <div className="fixed bottom-40 right-4 z-50 flex h-[500px] w-[calc(100vw-2rem)] max-w-sm flex-col overflow-hidden rounded-md border border-[#F5B400]/50 bg-[#111318] shadow-2xl shadow-black sm:right-5">
+          {/* Header con pose completa dinámica de Chispa Spark-E */}
+          <div className="flex items-center justify-between border-b border-[#24272F] bg-gradient-to-r from-[#171A22] to-[#121419] px-4 py-3">
+            <div className="flex items-center gap-3">
+              <SparkEAvatar state={botState} size="md" closeup={false} showOnlineDot />
               <div>
-                <p className="font-display text-base font-extrabold uppercase tracking-wider text-white">
-                  Asistente <span className="text-[#F5B400]">CarFix AI</span>
+                <p className="font-display text-lg font-extrabold uppercase leading-none tracking-wider text-white">
+                  CHISPA <span className="text-[#F5B400]">SPARK-E</span>
                 </p>
-                <p className="flex items-center gap-1 text-[10px] font-semibold uppercase tracking-wider text-emerald-400">
-                  <Sparkles className="h-2.5 w-2.5" /> En línea · Respuestas 24/7
+                <p className="mt-0.5 text-[10px] font-bold uppercase tracking-wider text-emerald-400">
+                  {getSparkEStatusLabel(botState)}
                 </p>
               </div>
             </div>
             <button
               type="button"
               onClick={() => setOpen(false)}
-              className="text-zinc-400 hover:text-white"
+              className="rounded-sm p-1 text-zinc-400 transition hover:bg-zinc-800 hover:text-white"
               aria-label="Cerrar chat"
             >
               <X className="h-4 w-4" />
@@ -187,7 +219,10 @@ export function PublicChatWidget({
               </div>
             ))}
             {sending && (
-              <div className="text-[11px] italic text-zinc-400">CarFix AI está escribiendo...</div>
+              <div className="flex items-center gap-2 text-[11px] italic text-[#F5B400]">
+                <SparkEAvatar state={botState} size="sm" closeup={false} />
+                <span>Chispa Spark-E está analizando...</span>
+              </div>
             )}
             <div ref={bottomRef} />
           </div>

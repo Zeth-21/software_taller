@@ -1,7 +1,12 @@
 import type { ChatMessage } from '@sgit/contracts';
 import { useQueryClient } from '@tanstack/react-query';
-import { Bot, Mic, MicOff, Send, Volume2, VolumeX, X } from 'lucide-react';
+import { Mic, MicOff, Send, Volume2, VolumeX, X } from 'lucide-react';
 import { type FormEvent, useEffect, useRef, useState } from 'react';
+import {
+  getSparkEStatusLabel,
+  SparkEAvatar,
+  type SparkEState,
+} from '@/components/chat/SparkEAvatar';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -55,13 +60,14 @@ export function AdminVoiceCopilot({
   const [sending, setSending] = useState(false);
   const [listening, setListening] = useState(false);
   const [speakReplies, setSpeakReplies] = useState(true);
+  const [botState, setBotState] = useState<SparkEState>('greeting');
   const [messages, setMessages] = useState<
     Array<ChatMessage & { actionExecuted?: string | null }>
   >([
     {
       role: 'assistant',
       content:
-        'Copiloto CarFix Pro listo. Pulsa el micrófono para dictar comandos por voz o escribe (ej. "stock mínimo", "KPIs de hoy", "asigna técnico al auxilio", "ingresa 5 unidades a FLT-ACE-001").',
+        '¡Hola! Soy Chispa Spark-E (Copiloto Operativo). Pulsa el micrófono para dictar comandos o escribe: "stock mínimo", "KPIs de hoy", "asigna técnico al auxilio" o "ingresa 5 unidades a FLT-ACE-001".',
     },
   ]);
 
@@ -99,6 +105,7 @@ export function AdminVoiceCopilot({
     setMessages((prev) => [...prev, { role: 'user', content: trimmed }]);
     setInput('');
     setSending(true);
+    setBotState(/(kpi|stock|inventario|orden)/i.test(trimmed) ? 'diagnosing' : 'thinking');
 
     try {
       const res = await apiClient.adminCopilot({ message: trimmed, history });
@@ -108,6 +115,14 @@ export function AdminVoiceCopilot({
       ]);
       speakText(res.reply);
 
+      if (res.actionExecuted) {
+        setBotState('success');
+      } else if (res.navigateTo === 'roadside') {
+        setBotState('roadside');
+      } else {
+        setBotState('helping');
+      }
+
       if (res.navigateTo) {
         onNavigate(res.navigateTo);
       }
@@ -115,6 +130,7 @@ export function AdminVoiceCopilot({
         void queryClient.invalidateQueries({ queryKey: [qk] });
       }
     } catch (err) {
+      setBotState('thinking');
       const msg =
         err instanceof ApiProblemError ? err.message : 'No se pudo procesar el comando';
       setMessages((prev) => [...prev, { role: 'assistant', content: msg }]);
@@ -157,6 +173,7 @@ export function AdminVoiceCopilot({
     rec.onend = () => setListening(false);
     recognitionRef.current = rec;
     setListening(true);
+    setBotState('thinking');
     rec.start();
   };
 
@@ -167,30 +184,37 @@ export function AdminVoiceCopilot({
 
   return (
     <>
+      {/* Botón circular flotante de Chispa Spark-E + badge de micrófono */}
       <button
         type="button"
         onClick={() => setOpen((v) => !v)}
-        aria-label="Abrir Copiloto de Voz CarFix Pro"
-        className="fixed bottom-20 right-4 z-40 flex items-center gap-2 rounded-full border border-[#F5B400] bg-[#F5B400] px-4 py-3 text-black shadow-xl shadow-black/70 transition hover:scale-105 hover:bg-[#FFC524] md:bottom-5 md:right-5"
+        aria-label="Abrir Copiloto de Voz Chispa Spark-E"
+        className="fixed bottom-20 right-4 z-40 rounded-full transition-transform duration-200 hover:scale-110 focus:outline-none focus:ring-2 focus:ring-[#F5B400] md:bottom-5 md:right-5"
       >
-        {open ? <X className="h-5 w-5" /> : <Mic className="h-5 w-5" />}
-        <span className="text-xs font-extrabold uppercase tracking-wider">Copiloto Voz</span>
+        <div className="relative">
+          <SparkEAvatar state={listening ? 'thinking' : botState} size="lg" closeup />
+          <span
+            className={`absolute -bottom-1 -right-1 flex h-6 w-6 items-center justify-center rounded-full border-2 border-[#0B0B0D] ${
+              listening ? 'bg-red-500 text-white animate-pulse' : 'bg-[#F5B400] text-black'
+            }`}
+          >
+            <Mic className="h-3.5 w-3.5" />
+          </span>
+        </div>
       </button>
 
       {open && (
-        <div className="fixed bottom-36 right-4 z-50 flex h-[470px] w-[calc(100vw-2rem)] max-w-sm flex-col overflow-hidden rounded-md border border-[#F5B400]/50 bg-[#111318] shadow-2xl shadow-black md:bottom-20 md:right-5">
-          {/* Header */}
-          <div className="flex items-center justify-between border-b border-[#24272F] bg-[#161920] px-4 py-3">
-            <div className="flex items-center gap-2.5">
-              <div className="flex h-8 w-8 items-center justify-center rounded-sm bg-[#F5B400]/15 text-[#F5B400]">
-                <Bot className="h-4 w-4" />
-              </div>
+        <div className="fixed bottom-40 right-4 z-50 flex h-[480px] w-[calc(100vw-2rem)] max-w-sm flex-col overflow-hidden rounded-md border border-[#F5B400]/50 bg-[#111318] shadow-2xl shadow-black md:bottom-24 md:right-5">
+          {/* Header con pose dinámica */}
+          <div className="flex items-center justify-between border-b border-[#24272F] bg-gradient-to-r from-[#171A22] to-[#121419] px-4 py-3">
+            <div className="flex items-center gap-3">
+              <SparkEAvatar state={listening ? 'thinking' : botState} size="md" closeup={false} showOnlineDot />
               <div>
-                <p className="font-display text-base font-extrabold uppercase tracking-wider text-white">
-                  Copiloto <span className="text-[#F5B400]">Voz &amp; IA</span>
+                <p className="font-display text-lg font-extrabold uppercase leading-none tracking-wider text-white">
+                  SPARK-E <span className="text-[#F5B400]">COPILOTO</span>
                 </p>
-                <p className="text-[10px] font-semibold uppercase tracking-wider text-zinc-400">
-                  Cloudflare Workers AI · RBAC Activo
+                <p className="mt-0.5 text-[10px] font-bold uppercase tracking-wider text-zinc-400">
+                  {listening ? 'Escuchando tu voz...' : getSparkEStatusLabel(botState)}
                 </p>
               </div>
             </div>
@@ -243,12 +267,15 @@ export function AdminVoiceCopilot({
               </div>
             )}
             {sending && (
-              <div className="text-[11px] italic text-zinc-400">Procesando comando...</div>
+              <div className="flex items-center gap-2 text-[11px] italic text-[#F5B400]">
+                <SparkEAvatar state={botState} size="sm" closeup={false} />
+                <span>Ejecutando comando...</span>
+              </div>
             )}
             <div ref={bottomRef} />
           </div>
 
-          {/* Quick voice/text chips */}
+          {/* Quick chips */}
           <div className="flex gap-1.5 overflow-x-auto border-t border-[#24272F] bg-[#0D0F14] px-3 py-2">
             {VOICE_EXAMPLES.map((cmd) => (
               <button
@@ -262,7 +289,7 @@ export function AdminVoiceCopilot({
             ))}
           </div>
 
-          {/* Input + Mic button */}
+          {/* Input + Mic */}
           <form onSubmit={handleSubmit} className="flex gap-2 border-t border-[#24272F] bg-[#14161B] p-2.5">
             <Button
               type="button"
