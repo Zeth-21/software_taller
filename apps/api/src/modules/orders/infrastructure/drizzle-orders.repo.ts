@@ -318,6 +318,9 @@ export class DrizzleOrdersRepository implements OrderRepositoryPort {
   }
 
   public async findOrderTrackingByCode(code: string): Promise<WorkOrderTracking | null> {
+    const normalized = code.trim().toUpperCase();
+    const compact = normalized.replace(/[^A-Z0-9]/g, '');
+
     const [row] = await this.db
       .select({
         id: workOrders.id,
@@ -330,7 +333,15 @@ export class DrizzleOrdersRepository implements OrderRepositoryPort {
       })
       .from(workOrders)
       .innerJoin(vehicles, eq(workOrders.vehicleId, vehicles.id))
-      .where(eq(workOrders.code, code));
+      .where(
+        or(
+          eq(workOrders.code, normalized),
+          eq(vehicles.plate, normalized),
+          sql`REPLACE(UPPER(${vehicles.plate}), '-', '') = ${compact}`,
+        ),
+      )
+      .orderBy(desc(workOrders.createdAt))
+      .limit(1);
 
     if (!row) return null;
 

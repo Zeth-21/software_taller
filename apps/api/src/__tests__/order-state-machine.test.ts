@@ -83,8 +83,8 @@ describe('Quote Calculator & Order Code', () => {
     expect(calculateUpdatedQuoteTotal(271.25, 3, 15.1)).toBe(316.55);
   });
 
-  it('genera código de orden con formato OT-YYYY-XXXXXX', () => {
-    const code = generateWorkOrderCode(new Date('2026-06-15T00:00:00Z'));
-    expect(code).toMatch(/^OT-2026-\d{6}$/);
+  it('genera código corto de orden con formato CF-XXXX', () => {
+    const code = generateWorkOrderCode();
+    expect(code).toMatch(/^CF-\d{4}$/);
   });
 });

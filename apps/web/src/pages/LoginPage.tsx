@@ -717,15 +717,16 @@ export function LoginPage() {
                 </h3>
               </div>
               <p className="mb-4 text-xs text-zinc-400">
-                Ingresa tu código de orden (ej.{' '}
-                <code className="text-[#F5B400]">OT-2026-000001</code>) para consultar el estado de
-                tu reparación al instante sin iniciar sesión.
+                Ingresa tu <strong className="text-white">número de placa</strong> (ej.{' '}
+                <code className="text-[#F5B400]">ABC-123</code>) o tu{' '}
+                <strong className="text-white">código corto</strong> (ej.{' '}
+                <code className="text-[#F5B400]">CF-4821</code>) para ver el estado al instante.
               </p>
               <form onSubmit={handleTrack} className="flex gap-2">
                 <Input
                   value={trackCode}
                   onChange={(e) => setTrackCode(e.target.value)}
-                  placeholder="Ej: OT-2026-000001"
+                  placeholder="Placa (ABC-123) o código (CF-4821)"
                 />
                 <Button type="submit">Buscar</Button>
               </form>

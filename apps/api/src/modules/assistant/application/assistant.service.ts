@@ -70,9 +70,12 @@ export class AssistantService {
     const msg = input.message;
     const lower = msg.toLowerCase();
 
-    // 1. Detectar si el cliente consultó un código de orden real (ej. OT-2026-000001)
+    // 1. Detectar si el cliente consultó un código corto (CF-1234), código OT o placa (ABC-123)
     let trackedOrder: WorkOrderTracking | null = null;
-    const codeMatch = msg.match(/\bOT-\d{4}-\d{6}\b/i);
+    const codeMatch =
+      msg.match(/\b(?:CF-\d{4}|OT-\d{4}-\d{6})\b/i) ??
+      msg.match(/\b[A-Z]{2,3}-?\d{3}\b/i) ??
+      msg.match(/\b[A-Z]\d[A-Z]-?\d{3}\b/i);
     if (codeMatch) {
       try {
         trackedOrder = await this.ordersService.trackOrderByCode(codeMatch[0]);

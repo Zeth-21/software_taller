@@ -13,7 +13,7 @@ interface UiMessage extends ChatMessage {
 
 const QUICK_PROMPTS = [
   '¿Qué servicios ofrecen?',
-  '¿Cómo va mi orden OT-2026-000001?',
+  '¿Cómo va mi placa ABC-123?',
   'Mi auto vibra al frenar, ¿qué puede ser?',
   'Necesito auxilio vial 24/7',
 ];
@@ -32,7 +32,7 @@ export function PublicChatWidget({
     {
       role: 'assistant',
       content:
-        '¡Hola! Soy el asistente virtual de CarFix Pro. Pregúntame sobre fallas mecánicas, servicios o envíame tu código de orden (ej. OT-2026-000001) para consultar el estado en vivo.',
+        '¡Hola! Soy el asistente virtual de CarFix Pro. Pregúntame sobre fallas mecánicas, servicios o envíame tu placa (ej. ABC-123) o código corto (ej. CF-4821) para ver el estado de tu vehículo en vivo.',
     },
   ]);
   const bottomRef = useRef<HTMLDivElement | null>(null);
@@ -211,7 +211,7 @@ export function PublicChatWidget({
             <Input
               value={input}
               onChange={(e) => setInput(e.target.value)}
-              placeholder="Escribe tu consulta o código OT-..."
+              placeholder="Escribe tu duda, placa (ABC-123) o código..."
               disabled={sending}
             />
             <Button type="submit" size="sm" disabled={sending || !input.trim()} aria-label="Enviar">
