@@ -4,8 +4,9 @@ import { Camera, CheckCircle2, ClipboardList, Plus, UserCheck, X } from 'lucide-
 import { type ChangeEvent, type FormEvent, useState } from 'react';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import { Input, Textarea } from '@/components/ui/input';
+import { Card, CardContent } from '@/components/ui/card';
+import { FormField, Input, Select, Textarea } from '@/components/ui/input';
+import { Modal } from '@/components/ui/modal';
 import { useAuth } from '@/context/auth-context';
 import { apiClient, ApiProblemError } from '@/lib/api-client';
 
@@ -17,9 +18,6 @@ const KANBAN_COLUMNS: { status: WorkOrderStatus; label: string; color: string }[
   { status: 'LISTO_PARA_ENTREGA', label: 'Listo Entrega', color: 'border-t-emerald-500' },
   { status: 'ENTREGADO', label: 'Entregado', color: 'border-t-teal-400' },
 ];
-
-const SELECT_CLS =
-  'h-10 w-full rounded-sm border border-[#2D313B] bg-[#0E1014] px-3 text-sm text-zinc-100 focus:border-[#F5B400] focus:outline-none';
 
 export function OrdersKanbanPage() {
   const { user } = useAuth();
@@ -85,7 +83,7 @@ export function OrdersKanbanPage() {
     onSuccess: () => {
       setShowNewModal(false);
       setProblemDescription('');
-      setFeedback(null);
+      setFeedback('Orden de trabajo registrada en RECEPCION');
       refresh();
     },
     onError: handleError,
@@ -176,6 +174,9 @@ export function OrdersKanbanPage() {
 
   const orders: WorkOrderSummary[] = ordersQuery.data?.data ?? [];
   const detail = detailQuery.data;
+  const currentStepIdx = detail
+    ? KANBAN_COLUMNS.findIndex((c) => c.status === detail.status)
+    : -1;
 
   return (
     <div className="space-y-4">
@@ -223,7 +224,7 @@ export function OrdersKanbanPage() {
                   <Card
                     key={order.id}
                     onClick={() => setSelectedOrderId(order.id)}
-                    className="cursor-pointer transition hover:border-[#F5B400]/70 hover:bg-[#191C22]"
+                    className="cursor-pointer transition hover:-translate-y-0.5 hover:border-[#F5B400]/70 hover:bg-[#191C22]"
                   >
                     <CardContent className="space-y-2 p-3">
                       <div className="flex items-center justify-between gap-1">
@@ -244,316 +245,333 @@ export function OrdersKanbanPage() {
                     </CardContent>
                   </Card>
                 ))}
+                {colOrders.length === 0 && (
+                  <div className="rounded-sm border border-dashed border-[#24272F] py-8 text-center text-[11px] text-zinc-600">
+                    Sin órdenes
+                  </div>
+                )}
               </div>
             </div>
           );
         })}
       </div>
 
-      {/* Modal Nueva Orden */}
-      {showNewModal && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-4 backdrop-blur-sm">
-          <Card className="w-full max-w-md border-[#F5B400]/40">
-            <CardHeader className="flex-row items-center justify-between border-b border-[#24272F]">
-              <CardTitle>Nueva Orden de Trabajo</CardTitle>
-              <button onClick={() => setShowNewModal(false)}>
-                <X className="h-5 w-5 text-zinc-400 hover:text-white" />
-              </button>
-            </CardHeader>
-            <CardContent className="pt-4">
-              <form onSubmit={handleCreateSubmit} className="space-y-3">
-                <div>
-                  <label className="mb-1 block text-[11px] font-bold uppercase tracking-wider text-zinc-400">
-                    Vehículo
-                  </label>
-                  <select
-                    className={SELECT_CLS}
-                    value={vehicleId}
-                    onChange={(e) => setVehicleId(e.target.value)}
-                    required
-                  >
-                    <option value="">Seleccionar placa...</option>
-                    {vehiclesQuery.data?.data.map((v) => (
-                      <option key={v.id} value={v.id}>
-                        {v.plate} — {v.brand} {v.model} ({v.year})
-                      </option>
-                    ))}
-                  </select>
-                </div>
-                <div>
-                  <label className="mb-1 block text-[11px] font-bold uppercase tracking-wider text-zinc-400">
-                    Técnico responsable (opcional)
-                  </label>
-                  <select
-                    className={SELECT_CLS}
-                    value={selectedTechId}
-                    onChange={(e) => setSelectedTechId(e.target.value)}
-                  >
-                    <option value="">Sin asignar aún</option>
-                    {techsQuery.data?.data.map((t) => (
-                      <option key={t.id} value={t.id}>
-                        {t.fullName}
-                      </option>
-                    ))}
-                  </select>
-                </div>
-                <div>
-                  <label className="mb-1 block text-[11px] font-bold uppercase tracking-wider text-zinc-400">
-                    Problema reportado
-                  </label>
-                  <Textarea
-                    value={problemDescription}
-                    onChange={(e) => setProblemDescription(e.target.value)}
-                    placeholder="Describa la falla reportada por el cliente..."
-                    required
+      {/* Modal Nueva Orden con FormField + Select UI/UX */}
+      <Modal
+        open={showNewModal}
+        onClose={() => setShowNewModal(false)}
+        title="Nueva Orden de Trabajo"
+        subtitle="Ingreso inicial del vehículo en RECEPCION"
+        icon={<ClipboardList className="h-4 w-4" />}
+      >
+        <form onSubmit={handleCreateSubmit} className="space-y-4">
+          <FormField label="Vehículo (Placa)" required>
+            <Select
+              value={vehicleId}
+              onChange={(e) => setVehicleId(e.target.value)}
+              required
+            >
+              <option value="">Seleccionar placa...</option>
+              {vehiclesQuery.data?.data.map((v) => (
+                <option key={v.id} value={v.id}>
+                  {v.plate} — {v.brand} {v.model} ({v.year})
+                </option>
+              ))}
+            </Select>
+          </FormField>
+
+          <FormField label="Técnico responsable" hint="Opcional">
+            <Select
+              value={selectedTechId}
+              onChange={(e) => setSelectedTechId(e.target.value)}
+            >
+              <option value="">Sin asignar aún</option>
+              {techsQuery.data?.data.map((t) => (
+                <option key={t.id} value={t.id}>
+                  {t.fullName}
+                </option>
+              ))}
+            </Select>
+          </FormField>
+
+          <FormField label="Problema reportado" required>
+            <Textarea
+              value={problemDescription}
+              onChange={(e) => setProblemDescription(e.target.value)}
+              placeholder="Describa la falla reportada por el cliente..."
+              required
+            />
+          </FormField>
+
+          <Button type="submit" size="lg" className="w-full" disabled={createMutation.isPending}>
+            {createMutation.isPending ? 'Registrando...' : 'Crear Orden en RECEPCION'}
+          </Button>
+        </form>
+      </Modal>
+
+      {/* Modal Detalle de Orden con Stepper Visual */}
+      <Modal
+        open={Boolean(selectedOrderId && detail)}
+        onClose={() => setSelectedOrderId(null)}
+        title={detail ? `${detail.code} — ${detail.vehiclePlate}` : ''}
+        subtitle={detail ? `Cliente: ${detail.customerName}` : undefined}
+        icon={<ClipboardList className="h-4 w-4" />}
+        maxWidthClass="max-w-2xl"
+      >
+        {detail && (
+          <div className="space-y-4">
+            {/* Stepper visual de progreso */}
+            <div className="grid grid-cols-6 gap-1">
+              {KANBAN_COLUMNS.map((col, idx) => (
+                <div key={col.status} className="space-y-1">
+                  <div
+                    className={`h-1.5 rounded-full transition ${
+                      idx <= currentStepIdx ? 'bg-[#F5B400]' : 'bg-[#24272F]'
+                    }`}
                   />
-                </div>
-                <Button type="submit" className="w-full" disabled={createMutation.isPending}>
-                  Crear Orden en RECEPCION
-                </Button>
-              </form>
-            </CardContent>
-          </Card>
-        </div>
-      )}
-
-      {/* Modal Detalle de Orden */}
-      {selectedOrderId && detail && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-4 backdrop-blur-sm">
-          <Card className="max-h-[90vh] w-full max-w-2xl overflow-y-auto border-[#F5B400]/40">
-            <CardHeader className="flex-row items-center justify-between border-b border-[#24272F]">
-              <div>
-                <CardTitle className="flex items-center gap-2">
-                  <ClipboardList className="h-5 w-5 text-[#F5B400]" />
-                  {detail.code} — {detail.vehiclePlate}
-                </CardTitle>
-                <p className="text-xs text-zinc-400">Cliente: {detail.customerName}</p>
-              </div>
-              <button onClick={() => setSelectedOrderId(null)}>
-                <X className="h-5 w-5 text-zinc-400 hover:text-white" />
-              </button>
-            </CardHeader>
-
-            <CardContent className="space-y-4 pt-4">
-              <div className="flex flex-wrap items-center gap-2">
-                <Badge>{detail.status}</Badge>
-                <Badge variant={detail.quoteApproved ? 'success' : 'warning'}>
-                  {detail.quoteApproved ? 'Cotización Aprobada' : 'Pendiente Aprobación'}
-                </Badge>
-                <span className="ml-auto font-mono text-base font-bold text-[#F5B400]">
-                  Total: S/ {detail.quoteTotal.toFixed(2)}
-                </span>
-              </div>
-
-              <div className="rounded-sm border border-[#24272F] bg-[#0E1014] p-3 text-sm text-zinc-200">
-                <p className="text-[11px] font-bold uppercase tracking-wider text-zinc-500">
-                  Problema reportado
-                </p>
-                <p className="mt-1">{detail.problemDescription}</p>
-                {detail.diagnosisNotes && (
-                  <>
-                    <p className="mt-3 text-[11px] font-bold uppercase tracking-wider text-[#F5B400]">
-                      Diagnóstico técnico
-                    </p>
-                    <p className="mt-1">{detail.diagnosisNotes}</p>
-                  </>
-                )}
-              </div>
-
-              {canCreate && detail.status === 'RECEPCION' && (
-                <div className="flex flex-wrap items-center gap-2 rounded-sm border border-[#24272F] bg-[#0E1014] p-3">
-                  <select
-                    className="h-9 flex-1 rounded-sm border border-[#2D313B] bg-[#14161B] px-2 text-sm text-zinc-100"
-                    value={selectedTechId || detail.technicianId || ''}
-                    onChange={(e) => setSelectedTechId(e.target.value)}
+                  <p
+                    className={`truncate text-center text-[9px] font-bold uppercase tracking-wider ${
+                      idx === currentStepIdx ? 'text-[#F5B400]' : 'text-zinc-500'
+                    }`}
                   >
-                    <option value="">Seleccionar técnico...</option>
-                    {techsQuery.data?.data.map((t) => (
-                      <option key={t.id} value={t.id}>
-                        {t.fullName}
-                      </option>
-                    ))}
-                  </select>
-                  <Button
-                    size="sm"
-                    variant="secondary"
-                    onClick={() =>
-                      selectedTechId &&
-                      assignMutation.mutate({ id: detail.id, techId: selectedTechId })
-                    }
-                  >
-                    <UserCheck className="h-4 w-4" /> Asignar
-                  </Button>
-                  <Button
-                    size="sm"
-                    onClick={() =>
-                      statusMutation.mutate({ id: detail.id, status: 'DIAGNOSTICO' })
-                    }
-                  >
-                    Pasar a Diagnóstico
-                  </Button>
-                </div>
-              )}
-
-              {detail.status === 'DIAGNOSTICO' && user?.role !== 'CLIENTE' && (
-                <div className="space-y-2 rounded-sm border border-sky-500/30 bg-sky-500/5 p-3">
-                  <p className="text-xs font-bold uppercase tracking-wider text-sky-400">
-                    Registrar Diagnóstico y Cotización
+                    {col.label}
                   </p>
+                </div>
+              ))}
+            </div>
+
+            <div className="flex flex-wrap items-center gap-2">
+              <Badge>{detail.status}</Badge>
+              <Badge variant={detail.quoteApproved ? 'success' : 'warning'}>
+                {detail.quoteApproved ? 'Cotización Aprobada' : 'Pendiente Aprobación'}
+              </Badge>
+              <span className="ml-auto font-mono text-base font-bold text-[#F5B400]">
+                Total: S/ {detail.quoteTotal.toFixed(2)}
+              </span>
+            </div>
+
+            <div className="rounded-sm border border-[#24272F] bg-[#0B0D11] p-3.5 text-sm text-zinc-200">
+              <p className="text-[11px] font-bold uppercase tracking-wider text-zinc-500">
+                Problema reportado
+              </p>
+              <p className="mt-1">{detail.problemDescription}</p>
+              {detail.diagnosisNotes && (
+                <>
+                  <p className="mt-3 text-[11px] font-bold uppercase tracking-wider text-[#F5B400]">
+                    Diagnóstico técnico
+                  </p>
+                  <p className="mt-1">{detail.diagnosisNotes}</p>
+                </>
+              )}
+            </div>
+
+            {canCreate && detail.status === 'RECEPCION' && (
+              <div className="space-y-2.5 rounded-sm border border-[#24272F] bg-[#0B0D11] p-3.5">
+                <FormField label="Asignar Técnico Responsable">
+                  <div className="flex flex-wrap gap-2">
+                    <div className="flex-1">
+                      <Select
+                        value={selectedTechId || detail.technicianId || ''}
+                        onChange={(e) => setSelectedTechId(e.target.value)}
+                      >
+                        <option value="">Seleccionar técnico...</option>
+                        {techsQuery.data?.data.map((t) => (
+                          <option key={t.id} value={t.id}>
+                            {t.fullName}
+                          </option>
+                        ))}
+                      </Select>
+                    </div>
+                    <Button
+                      variant="secondary"
+                      onClick={() =>
+                        selectedTechId &&
+                        assignMutation.mutate({ id: detail.id, techId: selectedTechId })
+                      }
+                    >
+                      <UserCheck className="h-4 w-4" /> Asignar
+                    </Button>
+                    <Button
+                      onClick={() =>
+                        statusMutation.mutate({ id: detail.id, status: 'DIAGNOSTICO' })
+                      }
+                    >
+                      Pasar a Diagnóstico
+                    </Button>
+                  </div>
+                </FormField>
+              </div>
+            )}
+
+            {detail.status === 'DIAGNOSTICO' && user?.role !== 'CLIENTE' && (
+              <div className="space-y-3 rounded-sm border border-sky-500/30 bg-sky-500/5 p-3.5">
+                <FormField label="Diagnóstico técnico y trabajos requeridos" required>
                   <Textarea
                     value={diagnosisNotes}
                     onChange={(e) => setDiagnosisNotes(e.target.value)}
                     placeholder="Detalle del diagnóstico y trabajos requeridos..."
                   />
-                  <div className="flex gap-2">
-                    <Input
-                      type="number"
-                      min="0"
-                      step="0.01"
-                      value={quoteTotal}
-                      onChange={(e) => setQuoteTotal(e.target.value)}
-                      placeholder="Monto cotizado (S/)"
-                    />
+                </FormField>
+                <div className="flex flex-wrap items-end gap-2">
+                  <div className="flex-1">
+                    <FormField label="Monto cotizado (S/)" required>
+                      <Input
+                        type="number"
+                        min="0"
+                        step="0.01"
+                        value={quoteTotal}
+                        onChange={(e) => setQuoteTotal(e.target.value)}
+                        placeholder="Monto cotizado (S/)"
+                      />
+                    </FormField>
+                  </div>
+                  <Button
+                    onClick={() =>
+                      diagnosisMutation.mutate({
+                        id: detail.id,
+                        notes: diagnosisNotes,
+                        total: Number(quoteTotal),
+                      })
+                    }
+                  >
+                    Enviar Cotización
+                  </Button>
+                </div>
+              </div>
+            )}
+
+            {detail.status === 'PENDIENTE_APROBACION' &&
+              (user?.role === 'ADMIN' ||
+                user?.role === 'RECEPCION' ||
+                user?.role === 'CLIENTE') && (
+                <div className="space-y-3 rounded-sm border border-[#F5B400]/40 bg-[#F5B400]/5 p-3.5">
+                  <p className="text-xs font-bold uppercase tracking-wider text-[#F5B400]">
+                    Aprobación de Cotización (descuento atómico opcional de repuesto)
+                  </p>
+                  {user.role !== 'CLIENTE' && (
+                    <div className="flex flex-wrap items-end gap-2">
+                      <div className="flex-1">
+                        <FormField label="Repuesto a descontar" hint="Opcional">
+                          <Select
+                            value={selectedPartId}
+                            onChange={(e) => setSelectedPartId(e.target.value)}
+                          >
+                            <option value="">Sin repuestos (solo mano de obra)</option>
+                            {partsQuery.data?.data.map((p) => (
+                              <option key={p.id} value={p.id}>
+                                {p.sku} — {p.name} (Stock: {p.stockCurrent})
+                              </option>
+                            ))}
+                          </Select>
+                        </FormField>
+                      </div>
+                      {selectedPartId && (
+                        <div className="w-24">
+                          <FormField label="Cant.">
+                            <Input
+                              type="number"
+                              min="1"
+                              value={partQty}
+                              onChange={(e) => setPartQty(e.target.value)}
+                            />
+                          </FormField>
+                        </div>
+                      )}
+                    </div>
+                  )}
+                  <div className="flex flex-wrap gap-2">
                     <Button
                       onClick={() =>
-                        diagnosisMutation.mutate({
+                        approveMutation.mutate({
                           id: detail.id,
-                          notes: diagnosisNotes,
-                          total: Number(quoteTotal),
+                          parts: selectedPartId
+                            ? [{ partId: selectedPartId, quantity: Number(partQty) || 1 }]
+                            : [],
                         })
                       }
                     >
-                      Enviar Cotización
+                      <CheckCircle2 className="h-4 w-4" /> Aprobar e Iniciar Reparación
+                    </Button>
+                    <Button
+                      variant="destructive"
+                      onClick={() =>
+                        statusMutation.mutate({
+                          id: detail.id,
+                          status: 'CANCELADA_SIN_REPARACION',
+                          notes: 'Cotización rechazada',
+                        })
+                      }
+                    >
+                      Rechazar
                     </Button>
                   </div>
                 </div>
               )}
 
-              {detail.status === 'PENDIENTE_APROBACION' &&
-                (user?.role === 'ADMIN' ||
-                  user?.role === 'RECEPCION' ||
-                  user?.role === 'CLIENTE') && (
-                  <div className="space-y-2 rounded-sm border border-[#F5B400]/40 bg-[#F5B400]/5 p-3">
-                    <p className="text-xs font-bold uppercase tracking-wider text-[#F5B400]">
-                      Aprobación de Cotización (descuento atómico opcional de repuesto)
-                    </p>
-                    {user.role !== 'CLIENTE' && (
-                      <div className="flex gap-2">
-                        <select
-                          className="h-9 flex-1 rounded-sm border border-[#2D313B] bg-[#0E1014] px-2 text-sm text-zinc-100"
-                          value={selectedPartId}
-                          onChange={(e) => setSelectedPartId(e.target.value)}
-                        >
-                          <option value="">Sin repuestos (solo mano de obra)</option>
-                          {partsQuery.data?.data.map((p) => (
-                            <option key={p.id} value={p.id}>
-                              {p.sku} — {p.name} (Stock: {p.stockCurrent})
-                            </option>
-                          ))}
-                        </select>
-                        {selectedPartId && (
-                          <Input
-                            type="number"
-                            min="1"
-                            className="w-20"
-                            value={partQty}
-                            onChange={(e) => setPartQty(e.target.value)}
-                          />
-                        )}
-                      </div>
-                    )}
-                    <div className="flex gap-2">
-                      <Button
-                        onClick={() =>
-                          approveMutation.mutate({
-                            id: detail.id,
-                            parts: selectedPartId
-                              ? [{ partId: selectedPartId, quantity: Number(partQty) || 1 }]
-                              : [],
-                          })
-                        }
-                      >
-                        <CheckCircle2 className="h-4 w-4" /> Aprobar e Iniciar Reparación
-                      </Button>
-                      <Button
-                        variant="destructive"
-                        onClick={() =>
-                          statusMutation.mutate({
-                            id: detail.id,
-                            status: 'CANCELADA_SIN_REPARACION',
-                            notes: 'Cotización rechazada',
-                          })
-                        }
-                      >
-                        Rechazar
-                      </Button>
-                    </div>
-                  </div>
-                )}
-
-              {detail.status === 'EN_REPARACION' &&
-                (user?.role === 'ADMIN' || user?.role === 'TECNICO') && (
-                  <Button
-                    onClick={() =>
-                      statusMutation.mutate({ id: detail.id, status: 'LISTO_PARA_ENTREGA' })
-                    }
-                  >
-                    Marcar LISTO PARA ENTREGA (Notificar Cliente)
-                  </Button>
-                )}
-
-              {detail.status === 'LISTO_PARA_ENTREGA' && canCreate && (
+            {detail.status === 'EN_REPARACION' &&
+              (user?.role === 'ADMIN' || user?.role === 'TECNICO') && (
                 <Button
-                  onClick={() => statusMutation.mutate({ id: detail.id, status: 'ENTREGADO' })}
+                  className="w-full"
+                  onClick={() =>
+                    statusMutation.mutate({ id: detail.id, status: 'LISTO_PARA_ENTREGA' })
+                  }
                 >
-                  Confirmar ENTREGA y Cerrar Orden
+                  Marcar LISTO PARA ENTREGA (Notificar Cliente)
                 </Button>
               )}
 
-              {user?.role !== 'CLIENTE' && (
-                <div className="flex items-center justify-between rounded-sm border border-[#24272F] bg-[#0E1014] p-3">
-                  <div className="text-xs text-zinc-400">
-                    <span className="font-bold text-zinc-200">Fotos adjuntas (R2):</span>{' '}
-                    {detail.photos.length}
-                  </div>
-                  <label className="inline-flex cursor-pointer items-center gap-1.5 rounded-sm border border-[#2D313B] bg-[#1A1D24] px-3 py-1.5 text-xs font-bold uppercase tracking-wider text-zinc-200 hover:border-[#F5B400] hover:text-[#F5B400]">
-                    <Camera className="h-4 w-4" /> Adjuntar Foto
-                    <input
-                      type="file"
-                      accept="image/jpeg,image/png,image/webp"
-                      className="hidden"
-                      onChange={(e) => void handlePhotoUpload(e, detail.id)}
-                    />
-                  </label>
-                </div>
-              )}
+            {detail.status === 'LISTO_PARA_ENTREGA' && canCreate && (
+              <Button
+                className="w-full"
+                onClick={() => statusMutation.mutate({ id: detail.id, status: 'ENTREGADO' })}
+              >
+                Confirmar ENTREGA y Cerrar Orden
+              </Button>
+            )}
 
-              <div className="border-t border-[#24272F] pt-3">
-                <p className="mb-2 text-[11px] font-bold uppercase tracking-wider text-zinc-500">
-                  Historial Auditable de Estados
-                </p>
-                <div className="space-y-1.5">
-                  {detail.history.map((h) => (
-                    <div
-                      key={h.id}
-                      className="flex items-center justify-between rounded-sm border border-[#1E2128] bg-[#0E1014] px-2.5 py-1.5 text-xs text-zinc-300"
-                    >
-                      <span>
-                        <strong className="text-zinc-400">{h.previousStatus ?? 'INICIO'}</strong> →{' '}
-                        <strong className="text-[#F5B400]">{h.newStatus}</strong>
-                        {h.notes ? ` — ${h.notes}` : ''}
-                      </span>
-                      <span className="text-zinc-500">
-                        {new Date(h.changedAt).toLocaleString()}
-                      </span>
-                    </div>
-                  ))}
+            {user?.role !== 'CLIENTE' && (
+              <div className="flex items-center justify-between rounded-sm border border-[#24272F] bg-[#0B0D11] p-3">
+                <div className="text-xs text-zinc-400">
+                  <span className="font-bold text-zinc-200">Fotos adjuntas (R2):</span>{' '}
+                  {detail.photos.length}
                 </div>
+                <label className="inline-flex cursor-pointer items-center gap-1.5 rounded-sm border border-[#2D313B] bg-[#1A1D24] px-3 py-1.5 text-xs font-bold uppercase tracking-wider text-zinc-200 transition hover:border-[#F5B400] hover:text-[#F5B400]">
+                  <Camera className="h-4 w-4" /> Adjuntar Foto
+                  <input
+                    type="file"
+                    accept="image/jpeg,image/png,image/webp"
+                    className="hidden"
+                    onChange={(e) => void handlePhotoUpload(e, detail.id)}
+                  />
+                </label>
               </div>
-            </CardContent>
-          </Card>
-        </div>
-      )}
+            )}
+
+            <div className="border-t border-[#24272F] pt-3">
+              <p className="mb-2 text-[11px] font-bold uppercase tracking-wider text-zinc-500">
+                Historial Auditable de Estados
+              </p>
+              <div className="space-y-1.5">
+                {detail.history.map((h) => (
+                  <div
+                    key={h.id}
+                    className="flex items-center justify-between rounded-sm border border-[#1E2128] bg-[#0B0D11] px-3 py-2 text-xs text-zinc-300"
+                  >
+                    <span>
+                      <strong className="text-zinc-400">{h.previousStatus ?? 'INICIO'}</strong> →{' '}
+                      <strong className="text-[#F5B400]">{h.newStatus}</strong>
+                      {h.notes ? ` — ${h.notes}` : ''}
+                    </span>
+                    <span className="text-zinc-500">
+                      {new Date(h.changedAt).toLocaleString()}
+                    </span>
+                  </div>
+                ))}
+              </div>
+            </div>
+          </div>
+        )}
+      </Modal>
     </div>
   );
 }

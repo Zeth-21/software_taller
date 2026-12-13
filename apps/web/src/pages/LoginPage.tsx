@@ -4,23 +4,28 @@ import {
   ChevronRight,
   Cpu,
   Disc3,
+  Eye,
+  EyeOff,
   Flag,
   Gauge,
   MapPin,
+  Maximize2,
   PackageCheck,
   Phone,
+  Rotate3d,
   Search,
   ShieldCheck,
   Star,
   Truck,
   UserPlus,
   Wrench,
-  X,
 } from 'lucide-react';
 import { type FormEvent, useState } from 'react';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
+import { FormField, Input } from '@/components/ui/input';
+import { ImageLightbox360, type ShowcaseItem } from '@/components/ui/lightbox-360';
+import { Modal } from '@/components/ui/modal';
 import { useAuth } from '@/context/auth-context';
 import { apiClient, ApiProblemError } from '@/lib/api-client';
 
@@ -38,30 +43,38 @@ const SERVICES = [
   { icon: Activity, title: 'TELEMETRÍA KPI', desc: 'Tiempos de reparación, ingresos y productividad en vivo.' },
 ];
 
-const FEATURED_BUILDS = [
+const FEATURED_BUILDS: readonly ShowcaseItem[] = [
   {
     image: '/images/build-engine.jpg',
     title: 'AFINAMIENTO TURBO & MOTOR',
     specs: 'OVERHAUL COMPLETO · INYECCIÓN DIRECTA',
     tag: 'MOTOR',
+    description:
+      'Calibración de tren motriz, limpieza de inyectores, cambio de filtros sintéticos y verificación de presión de aceite con trazabilidad completa.',
   },
   {
     image: '/images/build-brakes.jpg',
     title: 'SISTEMA DE FRENOS BREMBO',
     specs: 'DISCOS RANURADOS · CALIBRACIÓN ABS',
     tag: 'FRENOS',
+    description:
+      'Instalación de pastillas cerámicas de alto desempeño, rectificado de discos, purgado de líquido DOT 4 y prueba dinámica de frenado.',
   },
   {
     image: '/images/build-ecu.jpg',
     title: 'DIAGNÓSTICO ECU & SENSORES',
     specs: 'TELEMETRÍA OBD-II · ESCANEO EN VIVO',
     tag: 'ELECTRÓNICA',
+    description:
+      'Lectura profunda de módulos de motor, transmisión y ABS con emisión de cotización digital y evidencia fotográfica antes de reparar.',
   },
   {
     image: '/images/build-sedan.jpg',
     title: 'MANTENIMIENTO INTEGRAL PRO',
     specs: 'SUSPENSIÓN · ALINEAMIENTO · ENTREGA VIP',
     tag: 'INTEGRAL',
+    description:
+      'Servicio completo por kilometraje, alineamiento computarizado, control de calidad de 40 puntos y entrega notificada automáticamente.',
   },
 ];
 
@@ -77,7 +90,6 @@ const REVIEWS = [
   {
     name: 'Carlos R.',
     vehicle: 'Toyota Corolla 2022',
-    initials: 'CR',
     photo: '/images/build-sedan.jpg',
     quote:
       '“Me llegó el diagnóstico con fotos y el precio exacto antes de tocar el carro. Aprobé desde mi celular y en la tarde ya estaba listo. Cero sorpresas.”',
@@ -85,7 +97,6 @@ const REVIEWS = [
   {
     name: 'Andrea M.',
     vehicle: 'Hyundai Tucson 2023',
-    initials: 'AM',
     photo: '/images/build-brakes.jpg',
     quote:
       '“Me quedé varada en Av. Javier Prado de noche, pedí auxilio vial con GPS y el técnico llegó en 20 minutos. Al llegar al taller ya tenía mi orden creada.”',
@@ -93,7 +104,6 @@ const REVIEWS = [
   {
     name: 'Diego V.',
     vehicle: 'BMW M340i',
-    initials: 'DV',
     photo: '/images/build-engine.jpg',
     quote:
       '“El nivel de orden y precisión es otro nivel. Pude ver el estado de mi vehículo en tiempo real con mi código OT y el acabado del motor quedó impecable.”',
@@ -106,11 +116,11 @@ export function LoginPage() {
   const { login, register } = useAuth();
   const [showAuthModal, setShowAuthModal] = useState(false);
   const [authTab, setAuthTab] = useState<AuthModalTab>('login');
+  const [showPassword, setShowPassword] = useState(false);
+  const [lightboxIndex, setLightboxIndex] = useState<number | null>(null);
 
-  // Login state
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
-  // Register state
   const [regName, setRegName] = useState('');
   const [regDoc, setRegDoc] = useState('');
   const [regPhone, setRegPhone] = useState('');
@@ -126,6 +136,7 @@ export function LoginPage() {
 
   const openAuthModal = (tab: AuthModalTab) => {
     setError(null);
+    setShowPassword(false);
     setAuthTab(tab);
     setShowAuthModal(true);
   };
@@ -177,7 +188,7 @@ export function LoginPage() {
 
   return (
     <div className="min-h-screen bg-[#0B0B0D] text-zinc-100">
-      {/* Top Navbar — estilo Motorsport */}
+      {/* Top Navbar */}
       <header className="sticky top-0 z-40 border-b border-[#24272F] bg-[#0B0B0D]/90 backdrop-blur">
         <div className="mx-auto flex max-w-7xl items-center justify-between px-4 py-3.5 sm:px-6">
           <div className="flex items-center gap-2.5">
@@ -199,7 +210,7 @@ export function LoginPage() {
               Servicios
             </a>
             <a href="#trabajos" className="hidden transition hover:text-[#F5B400] lg:inline">
-              Trabajos
+              Trabajos 360°
             </a>
             <a href="#proceso" className="hidden transition hover:text-[#F5B400] md:inline">
               Proceso
@@ -217,7 +228,7 @@ export function LoginPage() {
         </div>
       </header>
 
-      {/* Hero Section limpio a pantalla completa */}
+      {/* Hero Section */}
       <section className="relative overflow-hidden border-b border-[#24272F]">
         <div
           className="absolute inset-0 bg-cover bg-center bg-no-repeat"
@@ -252,12 +263,15 @@ export function LoginPage() {
                   Rastrear mi Vehículo <ChevronRight className="h-4 w-4" />
                 </Button>
               </a>
+              <Button size="lg" variant="secondary" onClick={() => setLightboxIndex(0)}>
+                <Rotate3d className="h-4 w-4 text-[#F5B400]" /> Galería 360°
+              </Button>
             </div>
           </div>
         </div>
       </section>
 
-      {/* Servicios del Taller — Strip de 6 íconos dorados */}
+      {/* Servicios */}
       <section id="servicios" className="border-b border-[#24272F] bg-[#0F1013] py-12">
         <div className="mx-auto max-w-7xl px-4 sm:px-6">
           <p className="mb-6 flex items-center gap-2 text-xs font-bold uppercase tracking-[0.2em] text-zinc-300">
@@ -284,7 +298,7 @@ export function LoginPage() {
         </div>
       </section>
 
-      {/* Dyno-Style Metrics Strip */}
+      {/* Métricas Dyno */}
       <section className="border-b border-[#24272F] bg-[#0B0B0D] py-10">
         <div className="mx-auto grid max-w-7xl items-center gap-8 px-4 sm:px-6 lg:grid-cols-12">
           <div className="lg:col-span-4">
@@ -318,14 +332,14 @@ export function LoginPage() {
         </div>
       </section>
 
-      {/* Trabajos Destacados — Galería 3D automotriz (4 tarjetas) */}
+      {/* Trabajos Destacados — Galería Expandible + Visor 360° */}
       <section id="trabajos" className="border-b border-[#24272F] bg-[#0F1013] py-14">
         <div className="mx-auto max-w-7xl px-4 sm:px-6">
           <div className="mb-8 flex flex-wrap items-end justify-between gap-4">
             <div>
               <p className="mb-2 flex items-center gap-2 text-xs font-bold uppercase tracking-[0.2em] text-zinc-300">
                 <span className="h-0.5 w-5 bg-[#F5B400]" />
-                TRABAJOS DESTACADOS
+                TRABAJOS DESTACADOS · HAZ CLIC PARA EXPANDIR EN 360°
               </p>
               <h2 className="font-display text-3xl font-extrabold uppercase tracking-wide text-white">
                 INGENIERÍA EN CADA <span className="text-[#F5B400]">VEHÍCULO</span>
@@ -339,10 +353,16 @@ export function LoginPage() {
           </div>
 
           <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
-            {FEATURED_BUILDS.map((item) => (
+            {FEATURED_BUILDS.map((item, idx) => (
               <div
                 key={item.title}
-                className="group overflow-hidden rounded-sm border border-[#24272F] bg-[#14161B] transition-all duration-300 hover:-translate-y-1.5 hover:border-[#F5B400]/70 hover:shadow-[0_18px_40px_rgba(245,180,0,0.12)]"
+                onClick={() => setLightboxIndex(idx)}
+                role="button"
+                tabIndex={0}
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter' || e.key === ' ') setLightboxIndex(idx);
+                }}
+                className="group cursor-pointer overflow-hidden rounded-sm border border-[#24272F] bg-[#14161B] transition-all duration-300 hover:-translate-y-1.5 hover:border-[#F5B400]/70 hover:shadow-[0_18px_40px_rgba(245,180,0,0.14)]"
               >
                 <div className="relative aspect-video overflow-hidden bg-black">
                   <img
@@ -355,6 +375,9 @@ export function LoginPage() {
                   <span className="absolute left-3 top-3 rounded-sm bg-[#0B0B0D]/85 px-2 py-0.5 text-[10px] font-bold uppercase tracking-widest text-[#F5B400] backdrop-blur">
                     {item.tag}
                   </span>
+                  <span className="absolute right-3 top-3 inline-flex items-center gap-1 rounded-sm border border-[#F5B400]/50 bg-black/75 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-white opacity-85 transition group-hover:bg-[#F5B400] group-hover:text-black">
+                    <Maximize2 className="h-3 w-3" /> 360°
+                  </span>
                 </div>
                 <div className="space-y-1.5 p-4">
                   <h3 className="font-display text-lg font-bold uppercase tracking-wide text-white">
@@ -363,13 +386,9 @@ export function LoginPage() {
                   <p className="text-[11px] font-medium uppercase tracking-wider text-zinc-400">
                     {item.specs}
                   </p>
-                  <button
-                    type="button"
-                    onClick={() => openAuthModal('register')}
-                    className="inline-flex items-center gap-1 pt-2 text-[11px] font-bold uppercase tracking-widest text-[#F5B400] transition group-hover:translate-x-1"
-                  >
-                    Solicitar Servicio <ChevronRight className="h-3.5 w-3.5" />
-                  </button>
+                  <span className="inline-flex items-center gap-1 pt-2 text-[11px] font-bold uppercase tracking-widest text-[#F5B400] transition group-hover:translate-x-1">
+                    <Rotate3d className="h-3.5 w-3.5" /> Expandir Vista 360°
+                  </span>
                 </div>
               </div>
             ))}
@@ -377,7 +396,7 @@ export function LoginPage() {
         </div>
       </section>
 
-      {/* Nuestro Proceso (5 pasos con badges numerados) */}
+      {/* Nuestro Proceso */}
       <section id="proceso" className="border-b border-[#24272F] bg-[#0B0B0D] py-12">
         <div className="mx-auto max-w-7xl px-4 sm:px-6">
           <p className="mb-8 flex items-center gap-2 text-xs font-bold uppercase tracking-[0.2em] text-zinc-300">
@@ -407,7 +426,7 @@ export function LoginPage() {
         </div>
       </section>
 
-      {/* Lo que dicen nuestros clientes — Reseñas con fotografía */}
+      {/* Reseñas */}
       <section id="resenas" className="border-b border-[#24272F] bg-[#0F1013] py-14">
         <div className="mx-auto max-w-7xl px-4 sm:px-6">
           <p className="mb-8 flex items-center gap-2 text-xs font-bold uppercase tracking-[0.2em] text-zinc-300">
@@ -415,7 +434,7 @@ export function LoginPage() {
             LO QUE DICEN NUESTROS CLIENTES
           </p>
           <div className="grid gap-5 md:grid-cols-3">
-            {REVIEWS.map((r) => (
+            {REVIEWS.map((r, idx) => (
               <div
                 key={r.name}
                 className="flex flex-col justify-between rounded-sm border border-[#24272F] bg-[#14161B] p-5 transition hover:border-[#F5B400]/50"
@@ -429,11 +448,14 @@ export function LoginPage() {
                   <p className="text-sm leading-relaxed text-zinc-300">{r.quote}</p>
                 </div>
                 <div className="mt-5 flex items-center gap-3 border-t border-[#24272F] pt-4">
-                  <img
-                    src={r.photo}
-                    alt={r.vehicle}
-                    className="h-11 w-11 rounded-full border border-[#F5B400]/60 object-cover"
-                  />
+                  <button
+                    type="button"
+                    onClick={() => setLightboxIndex(idx % FEATURED_BUILDS.length)}
+                    className="shrink-0 overflow-hidden rounded-full border border-[#F5B400]/60 transition hover:scale-110"
+                    title="Expandir foto del vehículo"
+                  >
+                    <img src={r.photo} alt={r.vehicle} className="h-11 w-11 object-cover" />
+                  </button>
                   <div>
                     <p className="font-display text-base font-bold uppercase tracking-wide text-white">
                       {r.name}
@@ -449,7 +471,7 @@ export function LoginPage() {
         </div>
       </section>
 
-      {/* Consulta Rápida de Orden Pública + Contacto Directo */}
+      {/* Contacto y Seguimiento en Vivo */}
       <section id="seguimiento" className="bg-[#0B0B0D] py-14">
         <div className="mx-auto grid max-w-7xl gap-8 px-4 sm:px-6 lg:grid-cols-12">
           <div className="space-y-4 lg:col-span-5">
@@ -563,151 +585,167 @@ export function LoginPage() {
         </span>
       </a>
 
-      {/* Modal de Acceso al Sistema (Iniciar Sesión / Crear Cuenta Cliente) */}
-      {showAuthModal && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 p-4 backdrop-blur-sm">
-          <div className="w-full max-w-md rounded-md border border-[#F5B400]/40 bg-[#121316] p-6 shadow-2xl shadow-black">
-            <div className="mb-4 flex items-center justify-between border-b border-[#24272F] pb-3">
-              <div className="flex items-center gap-2">
-                <ShieldCheck className="h-5 w-5 text-[#F5B400]" />
-                <h2 className="font-display text-2xl font-bold uppercase tracking-wider text-white">
-                  Acceso al Sistema
-                </h2>
+      {/* Visor Lightbox Expandible + Rotación 360° */}
+      <ImageLightbox360
+        items={FEATURED_BUILDS}
+        activeIndex={lightboxIndex}
+        onClose={() => setLightboxIndex(null)}
+        onChangeIndex={(idx) => setLightboxIndex(idx)}
+        onRequestService={() => openAuthModal('register')}
+      />
+
+      {/* Modal de Acceso al Sistema (UI/UX Mejorado con FormField + Ver Contraseña) */}
+      <Modal
+        open={showAuthModal}
+        onClose={() => setShowAuthModal(false)}
+        title="Acceso al Sistema"
+        subtitle="Portal seguro de clientes y equipo CarFix Pro"
+        icon={<ShieldCheck className="h-4 w-4" />}
+      >
+        <div className="mb-5 grid grid-cols-2 gap-1 rounded-sm border border-[#24272F] bg-[#0B0B0D] p-1">
+          <button
+            type="button"
+            onClick={() => {
+              setError(null);
+              setAuthTab('login');
+            }}
+            className={`rounded-sm py-2 text-xs font-bold uppercase tracking-wider transition ${
+              authTab === 'login'
+                ? 'bg-[#F5B400] text-black shadow-sm'
+                : 'text-zinc-400 hover:text-white'
+            }`}
+          >
+            Iniciar Sesión
+          </button>
+          <button
+            type="button"
+            onClick={() => {
+              setError(null);
+              setAuthTab('register');
+            }}
+            className={`rounded-sm py-2 text-xs font-bold uppercase tracking-wider transition ${
+              authTab === 'register'
+                ? 'bg-[#F5B400] text-black shadow-sm'
+                : 'text-zinc-400 hover:text-white'
+            }`}
+          >
+            Crear Cuenta
+          </button>
+        </div>
+
+        {authTab === 'login' ? (
+          <form onSubmit={handleLogin} className="space-y-4">
+            <FormField label="Correo electrónico" required>
+              <Input
+                type="email"
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
+                placeholder="usuario@carfixpro.pe"
+                autoFocus
+                required
+              />
+            </FormField>
+            <FormField label="Contraseña" required>
+              <div className="relative">
+                <Input
+                  type={showPassword ? 'text' : 'password'}
+                  value={password}
+                  onChange={(e) => setPassword(e.target.value)}
+                  placeholder="Ingresa tu contraseña"
+                  className="pr-10"
+                  required
+                />
+                <button
+                  type="button"
+                  onClick={() => setShowPassword((v) => !v)}
+                  className="absolute right-3 top-1/2 -translate-y-1/2 text-zinc-400 hover:text-[#F5B400]"
+                  aria-label="Mostrar u ocultar contraseña"
+                >
+                  {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+                </button>
               </div>
-              <button
-                type="button"
-                onClick={() => setShowAuthModal(false)}
-                className="text-zinc-400 transition hover:text-white"
-                aria-label="Cerrar"
-              >
-                <X className="h-5 w-5" />
-              </button>
-            </div>
-
-            {/* Pestañas Iniciar Sesión / Crear Cuenta */}
-            <div className="mb-5 grid grid-cols-2 gap-1 rounded-sm border border-[#24272F] bg-[#0B0B0D] p-1">
-              <button
-                type="button"
-                onClick={() => {
-                  setError(null);
-                  setAuthTab('login');
-                }}
-                className={`rounded-sm py-2 text-xs font-bold uppercase tracking-wider transition ${
-                  authTab === 'login'
-                    ? 'bg-[#F5B400] text-black'
-                    : 'text-zinc-400 hover:text-white'
-                }`}
-              >
-                Iniciar Sesión
-              </button>
-              <button
-                type="button"
-                onClick={() => {
-                  setError(null);
-                  setAuthTab('register');
-                }}
-                className={`rounded-sm py-2 text-xs font-bold uppercase tracking-wider transition ${
-                  authTab === 'register'
-                    ? 'bg-[#F5B400] text-black'
-                    : 'text-zinc-400 hover:text-white'
-                }`}
-              >
-                Crear Cuenta
-              </button>
-            </div>
-
-            {authTab === 'login' ? (
-              <form onSubmit={handleLogin} className="space-y-4">
-                <div>
-                  <label className="mb-1.5 block text-[11px] font-bold uppercase tracking-wider text-zinc-400">
-                    Correo electrónico
-                  </label>
-                  <Input
-                    type="email"
-                    value={email}
-                    onChange={(e) => setEmail(e.target.value)}
-                    placeholder="usuario@carfixpro.pe"
-                    autoFocus
-                    required
-                  />
-                </div>
-                <div>
-                  <label className="mb-1.5 block text-[11px] font-bold uppercase tracking-wider text-zinc-400">
-                    Contraseña
-                  </label>
-                  <Input
-                    type="password"
-                    value={password}
-                    onChange={(e) => setPassword(e.target.value)}
-                    placeholder="••••••••"
-                    required
-                  />
-                </div>
-                {error && (
-                  <p className="rounded-sm border border-red-500/40 bg-red-500/10 p-2.5 text-xs font-medium text-red-400">
-                    {error}
-                  </p>
-                )}
-                <Button type="submit" size="lg" className="w-full" disabled={submitting}>
-                  {submitting ? 'Ingresando...' : 'Iniciar Sesión'}
-                  <ChevronRight className="h-4 w-4" />
-                </Button>
-              </form>
-            ) : (
-              <form onSubmit={handleRegister} className="space-y-3">
-                <p className="text-xs text-zinc-400">
-                  Regístrate como cliente para ver tus órdenes, aprobar cotizaciones y solicitar
-                  auxilio vial 24/7.
-                </p>
+            </FormField>
+            {error && (
+              <p className="rounded-sm border border-red-500/40 bg-red-500/10 p-2.5 text-xs font-medium text-red-400">
+                {error}
+              </p>
+            )}
+            <Button type="submit" size="lg" className="w-full" disabled={submitting}>
+              {submitting ? 'Ingresando...' : 'Iniciar Sesión'}
+              <ChevronRight className="h-4 w-4" />
+            </Button>
+          </form>
+        ) : (
+          <form onSubmit={handleRegister} className="space-y-3.5">
+            <FormField label="Nombre completo" required>
+              <Input
+                placeholder="Ej: Juan Pérez"
+                value={regName}
+                onChange={(e) => setRegName(e.target.value)}
+                autoFocus
+                required
+              />
+            </FormField>
+            <div className="grid grid-cols-2 gap-3">
+              <FormField label="DNI / RUC" required>
                 <Input
-                  placeholder="Nombre completo"
-                  value={regName}
-                  onChange={(e) => setRegName(e.target.value)}
+                  placeholder="Ej: 45678912"
+                  value={regDoc}
+                  onChange={(e) => setRegDoc(e.target.value)}
                   required
                 />
-                <div className="grid grid-cols-2 gap-2">
-                  <Input
-                    placeholder="DNI / RUC"
-                    value={regDoc}
-                    onChange={(e) => setRegDoc(e.target.value)}
-                    required
-                  />
-                  <Input
-                    placeholder="Teléfono / WhatsApp"
-                    value={regPhone}
-                    onChange={(e) => setRegPhone(e.target.value)}
-                    required
-                  />
-                </div>
+              </FormField>
+              <FormField label="WhatsApp / Teléfono" required>
                 <Input
-                  type="email"
-                  placeholder="Correo electrónico"
-                  value={regEmail}
-                  onChange={(e) => setRegEmail(e.target.value)}
+                  placeholder="Ej: 916863361"
+                  value={regPhone}
+                  onChange={(e) => setRegPhone(e.target.value)}
                   required
                 />
+              </FormField>
+            </div>
+            <FormField label="Correo electrónico" required>
+              <Input
+                type="email"
+                placeholder="tu@correo.com"
+                value={regEmail}
+                onChange={(e) => setRegEmail(e.target.value)}
+                required
+              />
+            </FormField>
+            <FormField label="Contraseña" hint="Mínimo 8 caracteres" required>
+              <div className="relative">
                 <Input
-                  type="password"
-                  placeholder="Contraseña (mín. 8 caracteres)"
+                  type={showPassword ? 'text' : 'password'}
+                  placeholder="Crea una contraseña segura"
                   minLength={8}
                   value={regPassword}
                   onChange={(e) => setRegPassword(e.target.value)}
+                  className="pr-10"
                   required
                 />
-                {error && (
-                  <p className="rounded-sm border border-red-500/40 bg-red-500/10 p-2.5 text-xs font-medium text-red-400">
-                    {error}
-                  </p>
-                )}
-                <Button type="submit" size="lg" className="w-full" disabled={submitting}>
-                  {submitting ? 'Creando cuenta...' : 'Crear Cuenta de Cliente'}
-                  <ChevronRight className="h-4 w-4" />
-                </Button>
-              </form>
+                <button
+                  type="button"
+                  onClick={() => setShowPassword((v) => !v)}
+                  className="absolute right-3 top-1/2 -translate-y-1/2 text-zinc-400 hover:text-[#F5B400]"
+                  aria-label="Mostrar u ocultar contraseña"
+                >
+                  {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+                </button>
+              </div>
+            </FormField>
+            {error && (
+              <p className="rounded-sm border border-red-500/40 bg-red-500/10 p-2.5 text-xs font-medium text-red-400">
+                {error}
+              </p>
             )}
-          </div>
-        </div>
-      )}
+            <Button type="submit" size="lg" className="w-full" disabled={submitting}>
+              {submitting ? 'Creando cuenta...' : 'Crear Cuenta de Cliente'}
+              <ChevronRight className="h-4 w-4" />
+            </Button>
+          </form>
+        )}
+      </Modal>
     </div>
   );
 }

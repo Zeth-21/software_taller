@@ -6,12 +6,12 @@ import { type FormEvent, useEffect, useRef, useState } from 'react';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import { Input } from '@/components/ui/input';
+import { FormField, Input, Select } from '@/components/ui/input';
+import { Modal } from '@/components/ui/modal';
 import { useAuth } from '@/context/auth-context';
 import { apiClient, ApiProblemError } from '@/lib/api-client';
 
-const SELECT_CLS =
-  'h-10 w-full rounded-sm border border-[#2D313B] bg-[#0E1014] px-3 text-sm text-zinc-100 focus:border-[#F5B400] focus:outline-none';
+const ROADSIDE_STEPS = ['SOLICITADO', 'ASIGNADO', 'EN_CAMINO', 'TRASLADADO_A_TALLER'] as const;
 
 export function RoadsidePage() {
   const { user } = useAuth();
@@ -199,69 +199,85 @@ export function RoadsidePage() {
         </Card>
 
         <div className="space-y-3 lg:col-span-2">
-          {requests.map((req) => (
-            <Card key={req.id}>
-              <CardContent className="space-y-2 p-4">
-                <div className="flex items-center justify-between">
-                  <Badge
-                    variant={
-                      req.status === 'TRASLADADO_A_TALLER'
-                        ? 'success'
-                        : req.status === 'SOLICITADO'
-                          ? 'destructive'
-                          : 'warning'
-                    }
-                  >
-                    {req.status}
-                  </Badge>
-                  <a
-                    href={`https://www.google.com/maps/search/?api=1&query=${req.lat},${req.lng}`}
-                    target="_blank"
-                    rel="noreferrer"
-                    className="inline-flex items-center gap-1 text-xs font-semibold text-[#F5B400] hover:underline"
-                  >
-                    Google Maps <ExternalLink className="h-3 w-3" />
-                  </a>
-                </div>
-                <p className="text-sm font-semibold text-white">{req.addressRef}</p>
-                <p className="font-mono text-xs text-zinc-400">
-                  GPS: {req.lat.toFixed(5)}, {req.lng.toFixed(5)}
-                </p>
-
-                <div className="flex flex-wrap gap-2 pt-1">
-                  {req.status === 'SOLICITADO' &&
-                    (user?.role === 'ADMIN' || user?.role === 'RECEPCION') && (
-                      <Button size="sm" onClick={() => assignMutation.mutate(req.id)}>
-                        Asignar Técnico Auto
-                      </Button>
-                    )}
-                  {req.status === 'ASIGNADO' &&
-                    (user?.role === 'ADMIN' || user?.role === 'TECNICO') && (
-                      <Button
-                        size="sm"
-                        variant="secondary"
-                        onClick={() =>
-                          statusMutation.mutate({ id: req.id, status: 'EN_CAMINO' })
-                        }
-                      >
-                        <Navigation className="h-3.5 w-3.5" /> Marcar En Camino
-                      </Button>
-                    )}
-                  {req.status === 'EN_CAMINO' && user?.role !== 'CLIENTE' && (
-                    <Button
-                      size="sm"
-                      onClick={() =>
-                        statusMutation.mutate({ id: req.id, status: 'TRASLADADO_A_TALLER' })
+          {requests.map((req) => {
+            const stepIdx = ROADSIDE_STEPS.indexOf(req.status);
+            return (
+              <Card key={req.id}>
+                <CardContent className="space-y-2.5 p-4">
+                  <div className="flex items-center justify-between">
+                    <Badge
+                      variant={
+                        req.status === 'TRASLADADO_A_TALLER'
+                          ? 'success'
+                          : req.status === 'SOLICITADO'
+                            ? 'destructive'
+                            : 'warning'
                       }
                     >
-                      <Truck className="h-3.5 w-3.5" /> Trasladado (Crear Orden)
-                    </Button>
-                  )}
-                  {req.workOrderId && <Badge variant="purple">Orden vinculada generada</Badge>}
-                </div>
-              </CardContent>
-            </Card>
-          ))}
+                      {req.status}
+                    </Badge>
+                    <a
+                      href={`https://www.google.com/maps/search/?api=1&query=${req.lat},${req.lng}`}
+                      target="_blank"
+                      rel="noreferrer"
+                      className="inline-flex items-center gap-1 text-xs font-semibold text-[#F5B400] hover:underline"
+                    >
+                      Google Maps <ExternalLink className="h-3 w-3" />
+                    </a>
+                  </div>
+
+                  {/* Stepper de progreso del auxilio */}
+                  <div className="grid grid-cols-4 gap-1">
+                    {ROADSIDE_STEPS.map((st, i) => (
+                      <div
+                        key={st}
+                        className={`h-1 rounded-full ${
+                          i <= stepIdx ? 'bg-[#F5B400]' : 'bg-[#24272F]'
+                        }`}
+                      />
+                    ))}
+                  </div>
+
+                  <p className="text-sm font-semibold text-white">{req.addressRef}</p>
+                  <p className="font-mono text-xs text-zinc-400">
+                    GPS: {req.lat.toFixed(5)}, {req.lng.toFixed(5)}
+                  </p>
+
+                  <div className="flex flex-wrap gap-2 pt-1">
+                    {req.status === 'SOLICITADO' &&
+                      (user?.role === 'ADMIN' || user?.role === 'RECEPCION') && (
+                        <Button size="sm" onClick={() => assignMutation.mutate(req.id)}>
+                          Asignar Técnico Auto
+                        </Button>
+                      )}
+                    {req.status === 'ASIGNADO' &&
+                      (user?.role === 'ADMIN' || user?.role === 'TECNICO') && (
+                        <Button
+                          size="sm"
+                          variant="secondary"
+                          onClick={() =>
+                            statusMutation.mutate({ id: req.id, status: 'EN_CAMINO' })
+                          }
+                        >
+                          <Navigation className="h-3.5 w-3.5" /> Marcar En Camino
+                        </Button>
+                      )}
+                    {req.status === 'EN_CAMINO' && user?.role !== 'CLIENTE' && (
+                      <Button
+                        size="sm"
+                        onClick={() =>
+                          statusMutation.mutate({ id: req.id, status: 'TRASLADADO_A_TALLER' })
+                        }
+                      >
+                        <Truck className="h-3.5 w-3.5" /> Trasladado (Crear Orden)
+                      </Button>
+                    )}
+                    {req.workOrderId && <Badge variant="purple">Orden vinculada generada</Badge>}
+                  </div>
+                </CardContent>
+              </Card>
+            );
+          })}
           {requests.length === 0 && (
             <Card>
               <CardContent className="py-8 text-center text-sm text-zinc-500">
@@ -272,78 +288,83 @@ export function RoadsidePage() {
         </div>
       </div>
 
-      {showCreate && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-4 backdrop-blur-sm">
-          <Card className="w-full max-w-md border-[#F5B400]/40">
-            <CardHeader className="flex-row items-center justify-between border-b border-[#24272F]">
-              <CardTitle>Registrar Auxilio Vial</CardTitle>
-              <button onClick={() => setShowCreate(false)}>
-                <X className="h-5 w-5 text-zinc-400" />
-              </button>
-            </CardHeader>
-            <CardContent className="pt-4">
-              <form onSubmit={handleCreate} className="space-y-3">
-                <select
-                  className={SELECT_CLS}
-                  value={customerId}
-                  onChange={(e) => setCustomerId(e.target.value)}
-                  required
-                >
-                  <option value="">Seleccionar cliente...</option>
-                  {customersQuery.data?.data.map((c) => (
-                    <option key={c.id} value={c.id}>
-                      {c.fullName} ({c.documentNumber})
-                    </option>
-                  ))}
-                </select>
-                <select
-                  className={SELECT_CLS}
-                  value={vehicleId}
-                  onChange={(e) => setVehicleId(e.target.value)}
-                  required
-                >
-                  <option value="">Seleccionar vehículo...</option>
-                  {vehiclesQuery.data?.data.map((v) => (
-                    <option key={v.id} value={v.id}>
-                      {v.plate} — {v.brand} {v.model}
-                    </option>
-                  ))}
-                </select>
-                <div className="grid grid-cols-2 gap-2">
-                  <Input
-                    type="number"
-                    step="any"
-                    placeholder="Latitud"
-                    value={lat}
-                    onChange={(e) => setLat(e.target.value)}
-                    required
-                  />
-                  <Input
-                    type="number"
-                    step="any"
-                    placeholder="Longitud"
-                    value={lng}
-                    onChange={(e) => setLng(e.target.value)}
-                    required
-                  />
-                </div>
-                <Button type="button" variant="outline" size="sm" onClick={useMyLocation}>
-                  <LocateFixed className="h-4 w-4" /> Usar mi ubicación GPS
-                </Button>
-                <Input
-                  placeholder="Referencia de dirección (ej: Av. Javier Prado cdra 24)"
-                  value={addressRef}
-                  onChange={(e) => setAddressRef(e.target.value)}
-                  required
-                />
-                <Button type="submit" className="w-full" disabled={createMutation.isPending}>
-                  Enviar Solicitud de Auxilio
-                </Button>
-              </form>
-            </CardContent>
-          </Card>
-        </div>
-      )}
+      <Modal
+        open={showCreate}
+        onClose={() => setShowCreate(false)}
+        title="Registrar Auxilio Vial"
+        subtitle="Despacho de emergencia 24/7 con coordenadas GPS"
+        icon={<Truck className="h-4 w-4" />}
+      >
+        <form onSubmit={handleCreate} className="space-y-3.5">
+          <FormField label="Cliente" required>
+            <Select
+              value={customerId}
+              onChange={(e) => setCustomerId(e.target.value)}
+              required
+            >
+              <option value="">Seleccionar cliente...</option>
+              {customersQuery.data?.data.map((c) => (
+                <option key={c.id} value={c.id}>
+                  {c.fullName} ({c.documentNumber})
+                </option>
+              ))}
+            </Select>
+          </FormField>
+
+          <FormField label="Vehículo" required>
+            <Select
+              value={vehicleId}
+              onChange={(e) => setVehicleId(e.target.value)}
+              required
+            >
+              <option value="">Seleccionar vehículo...</option>
+              {vehiclesQuery.data?.data.map((v) => (
+                <option key={v.id} value={v.id}>
+                  {v.plate} — {v.brand} {v.model}
+                </option>
+              ))}
+            </Select>
+          </FormField>
+
+          <div className="grid grid-cols-2 gap-3">
+            <FormField label="Latitud" required>
+              <Input
+                type="number"
+                step="any"
+                value={lat}
+                onChange={(e) => setLat(e.target.value)}
+                required
+              />
+            </FormField>
+            <FormField label="Longitud" required>
+              <Input
+                type="number"
+                step="any"
+                value={lng}
+                onChange={(e) => setLng(e.target.value)}
+                required
+              />
+            </FormField>
+          </div>
+
+          <Button type="button" variant="outline" size="sm" onClick={useMyLocation}>
+            <LocateFixed className="h-4 w-4" /> Usar mi ubicación GPS
+          </Button>
+
+          <FormField label="Referencia de dirección" required>
+            <Input
+              placeholder="Ej: Av. Javier Prado cdra 24"
+              value={addressRef}
+              onChange={(e) => setAddressRef(e.target.value)}
+              required
+            />
+          </FormField>
+
+          <Button type="submit" size="lg" className="w-full" disabled={createMutation.isPending}>
+            {createMutation.isPending ? 'Registrando...' : 'Enviar Solicitud de Auxilio'}
+          </Button>
+        </form>
+      </Modal>
     </div>
   );
 }

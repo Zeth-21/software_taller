@@ -4,8 +4,9 @@ import { AlertTriangle, ArrowDownCircle, ArrowUpCircle, Package, Plus, X } from 
 import { type FormEvent, useState } from 'react';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import { Input } from '@/components/ui/input';
+import { Card, CardContent } from '@/components/ui/card';
+import { FormField, Input } from '@/components/ui/input';
+import { Modal } from '@/components/ui/modal';
 import { useAuth } from '@/context/auth-context';
 import { apiClient, ApiProblemError } from '@/lib/api-client';
 
@@ -40,6 +41,8 @@ export function InventoryPage() {
       setShowCreate(false);
       setSku('');
       setName('');
+      setBrand('');
+      setSupplier('');
       setFeedback('Repuesto creado en inventario');
       void queryClient.invalidateQueries({ queryKey: ['parts'] });
     },
@@ -149,7 +152,7 @@ export function InventoryPage() {
               <tr>
                 <th className="px-4 py-3">SKU</th>
                 <th className="px-4 py-3">Repuesto</th>
-                <th className="px-4 py-3">Stock</th>
+                <th className="px-4 py-3">Nivel de Stock</th>
                 <th className="px-4 py-3">Precio Unit.</th>
                 <th className="px-4 py-3">Proveedor</th>
                 <th className="px-4 py-3 text-right">Acciones</th>
@@ -158,6 +161,7 @@ export function InventoryPage() {
             <tbody className="divide-y divide-[#1E2128]">
               {parts.map((part) => {
                 const isLow = part.stockCurrent <= part.stockMin;
+                const pct = Math.min(100, Math.round((part.stockCurrent / Math.max(1, part.stockMin * 2)) * 100));
                 return (
                   <tr key={part.id} className="hover:bg-[#191C22]">
                     <td className="px-4 py-3 font-mono text-xs font-bold text-[#F5B400]">
@@ -168,9 +172,17 @@ export function InventoryPage() {
                       <p className="text-xs text-zinc-400">{part.brand}</p>
                     </td>
                     <td className="px-4 py-3">
-                      <Badge variant={isLow ? 'destructive' : 'success'}>
-                        {part.stockCurrent} / mín {part.stockMin}
-                      </Badge>
+                      <div className="space-y-1">
+                        <Badge variant={isLow ? 'destructive' : 'success'}>
+                          {part.stockCurrent} / mín {part.stockMin}
+                        </Badge>
+                        <div className="h-1.5 w-24 overflow-hidden rounded-full bg-[#24272F]">
+                          <div
+                            className={`h-full rounded-full ${isLow ? 'bg-red-500' : 'bg-emerald-500'}`}
+                            style={{ width: `${pct}%` }}
+                          />
+                        </div>
+                      </div>
                     </td>
                     <td className="px-4 py-3 font-mono font-bold text-zinc-100">
                       S/ {part.unitPrice.toFixed(2)}
@@ -220,73 +232,75 @@ export function InventoryPage() {
         </CardContent>
       </Card>
 
-      {showCreate && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-4 backdrop-blur-sm">
-          <Card className="w-full max-w-md border-[#F5B400]/40">
-            <CardHeader className="flex-row items-center justify-between border-b border-[#24272F]">
-              <CardTitle>Nuevo Repuesto</CardTitle>
-              <button onClick={() => setShowCreate(false)}>
-                <X className="h-5 w-5 text-zinc-400" />
-              </button>
-            </CardHeader>
-            <CardContent className="pt-4">
-              <form onSubmit={handleCreate} className="space-y-3">
-                <Input placeholder="SKU (ej: FLT-009)" value={sku} onChange={(e) => setSku(e.target.value)} required />
-                <Input placeholder="Nombre" value={name} onChange={(e) => setName(e.target.value)} required />
-                <Input placeholder="Marca" value={brand} onChange={(e) => setBrand(e.target.value)} required />
-                <div className="grid grid-cols-3 gap-2">
-                  <Input type="number" min="0" placeholder="Stock" value={stockCurrent} onChange={(e) => setStockCurrent(e.target.value)} required />
-                  <Input type="number" min="0" placeholder="Mínimo" value={stockMin} onChange={(e) => setStockMin(e.target.value)} required />
-                  <Input type="number" min="0" step="0.01" placeholder="Precio" value={unitPrice} onChange={(e) => setUnitPrice(e.target.value)} required />
-                </div>
-                <Input placeholder="Proveedor" value={supplier} onChange={(e) => setSupplier(e.target.value)} required />
-                <Button type="submit" className="w-full" disabled={createMutation.isPending}>
-                  Guardar Repuesto
-                </Button>
-              </form>
-            </CardContent>
-          </Card>
-        </div>
-      )}
+      <Modal
+        open={showCreate}
+        onClose={() => setShowCreate(false)}
+        title="Nuevo Repuesto"
+        subtitle="Alta en el catálogo maestro de inventario"
+        icon={<Package className="h-4 w-4" />}
+      >
+        <form onSubmit={handleCreate} className="space-y-3.5">
+          <div className="grid grid-cols-2 gap-3">
+            <FormField label="SKU" required>
+              <Input placeholder="Ej: FLT-009" value={sku} onChange={(e) => setSku(e.target.value)} required />
+            </FormField>
+            <FormField label="Marca" required>
+              <Input placeholder="Ej: Bosch" value={brand} onChange={(e) => setBrand(e.target.value)} required />
+            </FormField>
+          </div>
+          <FormField label="Nombre del repuesto" required>
+            <Input placeholder="Ej: Filtro de aceite sintético" value={name} onChange={(e) => setName(e.target.value)} required />
+          </FormField>
+          <div className="grid grid-cols-3 gap-2.5">
+            <FormField label="Stock inicial" required>
+              <Input type="number" min="0" value={stockCurrent} onChange={(e) => setStockCurrent(e.target.value)} required />
+            </FormField>
+            <FormField label="Stock mín." required>
+              <Input type="number" min="0" value={stockMin} onChange={(e) => setStockMin(e.target.value)} required />
+            </FormField>
+            <FormField label="Precio (S/)" required>
+              <Input type="number" min="0" step="0.01" value={unitPrice} onChange={(e) => setUnitPrice(e.target.value)} required />
+            </FormField>
+          </div>
+          <FormField label="Proveedor" required>
+            <Input placeholder="Ej: Autopartes Perú SAC" value={supplier} onChange={(e) => setSupplier(e.target.value)} required />
+          </FormField>
+          <Button type="submit" size="lg" className="w-full" disabled={createMutation.isPending}>
+            {createMutation.isPending ? 'Guardando...' : 'Guardar Repuesto'}
+          </Button>
+        </form>
+      </Modal>
 
-      {movPart && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-4 backdrop-blur-sm">
-          <Card className="w-full max-w-sm border-[#F5B400]/40">
-            <CardHeader className="flex-row items-center justify-between border-b border-[#24272F]">
-              <CardTitle>
-                Movimiento {movType} — {movPart.sku}
-              </CardTitle>
-              <button onClick={() => setMovPart(null)}>
-                <X className="h-5 w-5 text-zinc-400" />
-              </button>
-            </CardHeader>
-            <CardContent className="pt-4">
-              <form onSubmit={handleMovement} className="space-y-3">
-                <p className="text-xs text-zinc-400">
-                  {movPart.name} (Stock actual:{' '}
-                  <strong className="text-[#F5B400]">{movPart.stockCurrent}</strong>)
-                </p>
-                <Input
-                  type="number"
-                  min="1"
-                  value={movQty}
-                  onChange={(e) => setMovQty(e.target.value)}
-                  required
-                />
-                <Input
-                  placeholder="Motivo del movimiento..."
-                  value={movReason}
-                  onChange={(e) => setMovReason(e.target.value)}
-                  required
-                />
-                <Button type="submit" className="w-full" disabled={movMutation.isPending}>
-                  Confirmar {movType}
-                </Button>
-              </form>
-            </CardContent>
-          </Card>
-        </div>
-      )}
+      <Modal
+        open={Boolean(movPart)}
+        onClose={() => setMovPart(null)}
+        title={movPart ? `Movimiento ${movType} — ${movPart.sku}` : ''}
+        subtitle={movPart ? `${movPart.name} (Stock actual: ${movPart.stockCurrent})` : undefined}
+        maxWidthClass="max-w-sm"
+      >
+        <form onSubmit={handleMovement} className="space-y-3.5">
+          <FormField label="Cantidad" required>
+            <Input
+              type="number"
+              min="1"
+              value={movQty}
+              onChange={(e) => setMovQty(e.target.value)}
+              required
+            />
+          </FormField>
+          <FormField label="Motivo del movimiento" required>
+            <Input
+              placeholder="Ej: Reposición de proveedor / Ajuste"
+              value={movReason}
+              onChange={(e) => setMovReason(e.target.value)}
+              required
+            />
+          </FormField>
+          <Button type="submit" size="lg" className="w-full" disabled={movMutation.isPending}>
+            Confirmar {movType}
+          </Button>
+        </form>
+      </Modal>
     </div>
   );
 }

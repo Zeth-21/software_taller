@@ -5,7 +5,7 @@ import { type FormEvent, useState } from 'react';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import { Input } from '@/components/ui/input';
+import { FormField, Input, Select } from '@/components/ui/input';
 import { useAuth } from '@/context/auth-context';
 import { apiClient, ApiProblemError } from '@/lib/api-client';
 
@@ -14,7 +14,7 @@ export function DashboardKpisPage() {
   const queryClient = useQueryClient();
   const [newEmail, setNewEmail] = useState('');
   const [newName, setNewName] = useState('');
-  const [newPass, setNewPass] = useState('Taller2026!');
+  const [newPass, setNewPass] = useState('');
   const [newRole, setNewRole] = useState<UserRole>('TECNICO');
   const [feedback, setFeedback] = useState<string | null>(null);
 
@@ -34,6 +34,7 @@ export function DashboardKpisPage() {
     onSuccess: () => {
       setNewEmail('');
       setNewName('');
+      setNewPass('');
       setFeedback('Usuario creado exitosamente');
       void queryClient.invalidateQueries({ queryKey: ['staff-users'] });
     },
@@ -138,11 +139,11 @@ export function DashboardKpisPage() {
                 </CardTitle>
               </CardHeader>
               <CardContent>
-                <div className="space-y-2">
+                <div className="space-y-2.5">
                   {kpis.technicianProductivity.map((t) => (
                     <div
                       key={t.technicianId}
-                      className="flex items-center justify-between rounded-sm border border-[#1E2128] bg-[#0E1014] px-3 py-2.5 text-sm"
+                      className="flex items-center justify-between rounded-sm border border-[#1E2128] bg-[#0B0D11] px-3 py-2.5 text-sm"
                     >
                       <span className="font-semibold text-zinc-100">{t.fullName}</span>
                       <div className="flex items-center gap-2 text-xs">
@@ -161,11 +162,11 @@ export function DashboardKpisPage() {
                 <CardTitle className="text-base">Top Repuestos Consumidos</CardTitle>
               </CardHeader>
               <CardContent>
-                <div className="space-y-2">
+                <div className="space-y-2.5">
                   {kpis.topConsumedParts.map((p) => (
                     <div
                       key={p.partId}
-                      className="flex items-center justify-between rounded-sm border border-[#1E2128] bg-[#0E1014] px-3 py-2.5 text-sm"
+                      className="flex items-center justify-between rounded-sm border border-[#1E2128] bg-[#0B0D11] px-3 py-2.5 text-sm"
                     >
                       <span className="text-zinc-200">
                         <code className="mr-2 text-xs font-bold text-[#F5B400]">{p.sku}</code>
@@ -197,43 +198,51 @@ export function DashboardKpisPage() {
                 {feedback}
               </p>
             )}
-            <form onSubmit={handleCreateUser} className="grid gap-2 md:grid-cols-5">
-              <Input
-                placeholder="Nombre completo"
-                value={newName}
-                onChange={(e) => setNewName(e.target.value)}
-                required
-              />
-              <Input
-                type="email"
-                placeholder="Email"
-                value={newEmail}
-                onChange={(e) => setNewEmail(e.target.value)}
-                required
-              />
-              <Input
-                type="password"
-                placeholder="Contraseña"
-                value={newPass}
-                onChange={(e) => setNewPass(e.target.value)}
-                required
-              />
-              <select
-                className="h-10 rounded-sm border border-[#2D313B] bg-[#0E1014] px-3 text-sm text-zinc-100"
-                value={newRole}
-                onChange={(e) => setNewRole(e.target.value as UserRole)}
-              >
-                <option value="TECNICO">TECNICO</option>
-                <option value="RECEPCION">RECEPCION</option>
-                <option value="ADMIN">ADMIN</option>
-                <option value="CLIENTE">CLIENTE</option>
-              </select>
+            <form onSubmit={handleCreateUser} className="grid items-end gap-3 md:grid-cols-5">
+              <FormField label="Nombre completo" required>
+                <Input
+                  placeholder="Ej: Pedro Salas"
+                  value={newName}
+                  onChange={(e) => setNewName(e.target.value)}
+                  required
+                />
+              </FormField>
+              <FormField label="Correo" required>
+                <Input
+                  type="email"
+                  placeholder="usuario@carfixpro.pe"
+                  value={newEmail}
+                  onChange={(e) => setNewEmail(e.target.value)}
+                  required
+                />
+              </FormField>
+              <FormField label="Contraseña" required>
+                <Input
+                  type="password"
+                  placeholder="Mín. 8 caracteres"
+                  minLength={8}
+                  value={newPass}
+                  onChange={(e) => setNewPass(e.target.value)}
+                  required
+                />
+              </FormField>
+              <FormField label="Rol RBAC" required>
+                <Select
+                  value={newRole}
+                  onChange={(e) => setNewRole(e.target.value as UserRole)}
+                >
+                  <option value="TECNICO">TECNICO</option>
+                  <option value="RECEPCION">RECEPCION</option>
+                  <option value="ADMIN">ADMIN</option>
+                  <option value="CLIENTE">CLIENTE</option>
+                </Select>
+              </FormField>
               <Button type="submit" disabled={createUserMutation.isPending}>
                 Crear Usuario
               </Button>
             </form>
 
-            <div className="divide-y divide-[#1E2128] rounded-sm border border-[#24272F] bg-[#0E1014]">
+            <div className="divide-y divide-[#1E2128] rounded-sm border border-[#24272F] bg-[#0B0D11]">
               {usersQuery.data?.data.map((u) => (
                 <div key={u.id} className="flex items-center justify-between px-3 py-2.5 text-sm">
                   <div>
