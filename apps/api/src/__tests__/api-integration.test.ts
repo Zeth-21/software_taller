@@ -152,6 +152,28 @@ async function buildTestHarness() {
       const { passwordHash: _p, ...pub } = created;
       return pub;
     },
+    async registerClientUser(input) {
+      const created: StoredUser = {
+        id: crypto.randomUUID(),
+        email: input.email.toLowerCase(),
+        passwordHash: input.passwordHash,
+        fullName: input.fullName,
+        role: 'CLIENTE',
+        isActive: true,
+        createdAt: new Date().toISOString(),
+      };
+      usersList.push(created);
+      customersList.push({
+        id: crypto.randomUUID(),
+        userId: created.id,
+        fullName: input.fullName,
+        phone: input.phone,
+        email: created.email,
+        documentNumber: input.documentNumber,
+      });
+      const { passwordHash: _p, ...pub } = created;
+      return pub;
+    },
     async updateUser(id, patch) {
       const u = usersList.find((x) => x.id === id);
       if (!u) return null;
@@ -727,5 +749,37 @@ describe('API Integration — Flujo Completo, Concurrencia e Invariantes SDD', (
     expect(arrived.workOrder).not.toBeNull();
     expect(arrived.workOrder?.status).toBe('RECEPCION');
     expect(arrived.roadside.workOrderId).toBe(arrived.workOrder?.id);
+  });
+
+  it('permite auto-registro público de CLIENTE y rechaza correos duplicados con 409', async () => {
+    const { app } = await buildTestHarness();
+    const res = await app.request('/api/v1/auth/register', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        fullName: 'Luis Vargas',
+        documentNumber: '77889900',
+        phone: '916863361',
+        email: 'luis.vargas@demo.pe',
+        password: 'MiPassword2026!',
+      }),
+    });
+    expect(res.status).toBe(201);
+    const body = (await res.json()) as { accessToken: string; user: { role: string } };
+    expect(body.accessToken).toBeTruthy();
+    expect(body.user.role).toBe('CLIENTE');
+
+    const dupRes = await app.request('/api/v1/auth/register', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        fullName: 'Luis Duplicado',
+        documentNumber: '77889901',
+        phone: '916863361',
+        email: 'luis.vargas@demo.pe',
+        password: 'MiPassword2026!',
+      }),
+    });
+    expect(dupRes.status).toBe(409);
   });
 });

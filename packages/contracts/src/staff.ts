@@ -17,6 +17,15 @@ export const LoginRequestSchema = z.object({
 });
 export type LoginRequest = z.infer<typeof LoginRequestSchema>;
 
+export const RegisterClientRequestSchema = z.object({
+  fullName: z.string().trim().min(2).max(120),
+  documentNumber: z.string().trim().min(6).max(30),
+  phone: z.string().trim().min(6).max(30),
+  email: z.string().trim().toLowerCase().email(),
+  password: z.string().min(8),
+});
+export type RegisterClientRequest = z.infer<typeof RegisterClientRequestSchema>;
+
 export const LoginResponseSchema = z.object({
   accessToken: z.string(),
   tokenType: z.literal('Bearer'),

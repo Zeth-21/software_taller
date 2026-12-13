@@ -14,6 +14,13 @@ export interface StaffRepositoryPort {
     fullName: string;
     role: UserRole;
   }): Promise<User>;
+  registerClientUser(input: {
+    email: string;
+    passwordHash: string;
+    fullName: string;
+    documentNumber: string;
+    phone: string;
+  }): Promise<User>;
   updateUser(
     id: string,
     patch: { fullName?: string; role?: UserRole; isActive?: boolean },

@@ -7,6 +7,7 @@ import {
   LoginResponseSchema,
   OperationalKpisSchema,
   ProblemDetailsSchema,
+  RegisterClientRequestSchema,
   UpdateUserRequestSchema,
   UserSchema,
   UuidSchema,
@@ -46,6 +47,31 @@ export function createStaffRoutes(
     const body = c.req.valid('json');
     const result = await staffService.login(body);
     return c.json(result, 200);
+  });
+
+  const registerRoute = createRoute({
+    method: 'post',
+    path: '/auth/register',
+    tags: ['Auth'],
+    request: {
+      body: { content: { 'application/json': { schema: RegisterClientRequestSchema } } },
+    },
+    responses: {
+      201: {
+        description: 'Cliente registrado y autenticado',
+        content: { 'application/json': { schema: LoginResponseSchema } },
+      },
+      409: {
+        description: 'Correo o documento duplicado',
+        content: { 'application/problem+json': { schema: ProblemDetailsSchema } },
+      },
+    },
+  });
+
+  router.openapi(registerRoute, async (c) => {
+    const body = c.req.valid('json');
+    const result = await staffService.registerClient(body);
+    return c.json(result, 201);
   });
 
   router.use('/auth/me', authMiddleware);

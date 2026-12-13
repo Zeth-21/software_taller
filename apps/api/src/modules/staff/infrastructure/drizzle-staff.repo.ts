@@ -1,5 +1,6 @@
 import type { User, UserRole } from '@sgit/contracts';
-import { and, asc, type Database, eq, inArray, roadsideRequests, sql, users, workOrders } from '@sgit/db';
+import { and, asc, customers, type Database, eq, inArray, roadsideRequests, sql, users, workOrders } from '@sgit/db';
+import { Errors } from '../../../shared/errors/problem-details.js';
 import type {
   AvailableTechnician,
   StaffRepositoryPort,
@@ -73,6 +74,66 @@ export class DrizzleStaffRepository implements StaffRepositoryPort, TechnicianAv
       throw new Error('No se pudo insertar el usuario');
     }
     return mapUser(row);
+  }
+
+  public async registerClientUser(input: {
+    email: string;
+    passwordHash: string;
+    fullName: string;
+    documentNumber: string;
+    phone: string;
+  }): Promise<User> {
+    return this.db.transaction(async (tx) => {
+      const [existingCustomer] = await tx
+        .select()
+        .from(customers)
+        .where(eq(customers.documentNumber, input.documentNumber));
+
+      if (existingCustomer && existingCustomer.userId !== null) {
+        throw Errors.conflict(
+          '/errors/duplicate-document',
+          'Duplicate Document Number',
+          `El documento ${input.documentNumber} ya está asociado a una cuenta activa`,
+        );
+      }
+
+      const [newUser] = await tx
+        .insert(users)
+        .values({
+          email: input.email.toLowerCase(),
+          passwordHash: input.passwordHash,
+          fullName: input.fullName,
+          role: 'CLIENTE',
+          isActive: true,
+        })
+        .returning();
+
+      if (!newUser) {
+        throw new Error('No se pudo crear la cuenta de cliente');
+      }
+
+      if (existingCustomer) {
+        await tx
+          .update(customers)
+          .set({
+            userId: newUser.id,
+            fullName: input.fullName,
+            phone: input.phone,
+            email: input.email.toLowerCase(),
+          })
+          .where(eq(customers.id, existingCustomer.id));
+      } else {
+        await tx.insert(customers).values({
+          userId: newUser.id,
+          fullName: input.fullName,
+          phone: input.phone,
+          email: input.email.toLowerCase(),
+          documentNumber: input.documentNumber,
+        });
+      }
+
+      return mapUser(newUser);
+    });
   }
 
   public async updateUser(

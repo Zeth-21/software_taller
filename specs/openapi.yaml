@@ -75,6 +75,41 @@ paths:
         '401':
           $ref: '#/components/responses/ProblemError'
 
+  /api/v1/auth/register:
+    post:
+      tags: [Auth]
+      summary: Auto-registro público de nuevo cliente (siempre rol CLIENTE)
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [fullName, documentNumber, phone, email, password]
+              properties:
+                fullName:
+                  type: string
+                documentNumber:
+                  type: string
+                phone:
+                  type: string
+                email:
+                  type: string
+                  format: email
+                password:
+                  type: string
+                  minLength: 8
+      responses:
+        '201':
+          description: Cliente registrado y autenticado
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/LoginResponse'
+        '409':
+          $ref: '#/components/responses/ProblemError'
+
   /api/v1/auth/me:
     get:
       tags: [Auth]

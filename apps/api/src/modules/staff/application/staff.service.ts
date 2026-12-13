@@ -5,6 +5,7 @@ import type {
   LoginRequest,
   LoginResponse,
   OperationalKpis,
+  RegisterClientRequest,
   UpdateUserRequest,
   User,
 } from '@sgit/contracts';
@@ -70,6 +71,40 @@ export class StaffService {
       tokenType: 'Bearer',
       expiresIn,
       user,
+    };
+  }
+
+  public async registerClient(input: RegisterClientRequest): Promise<LoginResponse> {
+    const existing = await this.staffRepo.findByEmail(input.email);
+    if (existing) {
+      throw Errors.conflict(
+        '/errors/duplicate-email',
+        'Duplicate Email',
+        `Ya existe una cuenta registrada con el correo ${input.email}`,
+      );
+    }
+
+    const passwordHash = await hashPassword(input.password);
+    const created = await this.staffRepo.registerClientUser({
+      email: input.email,
+      passwordHash,
+      fullName: input.fullName,
+      documentNumber: input.documentNumber,
+      phone: input.phone,
+    });
+
+    const { token, expiresIn } = await this.jwtService.sign({
+      id: created.id,
+      email: created.email,
+      role: created.role,
+      fullName: created.fullName,
+    });
+
+    return {
+      accessToken: token,
+      tokenType: 'Bearer',
+      expiresIn,
+      user: created,
     };
   }
 

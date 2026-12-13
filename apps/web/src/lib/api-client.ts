@@ -18,6 +18,7 @@ import type {
   PresignPhotoRequest,
   PresignPhotoResponse,
   ProblemDetails,
+  RegisterClientRequest,
   RoadsideRequest,
   SubmitDiagnosisRequest,
   TransitionOrderStatusRequest,
@@ -94,6 +95,11 @@ export const apiClient = {
   // Auth
   login: (body: LoginRequest) =>
     request<LoginResponse>('/api/v1/auth/login', { method: 'POST', body: JSON.stringify(body) }),
+  register: (body: RegisterClientRequest) =>
+    request<LoginResponse>('/api/v1/auth/register', {
+      method: 'POST',
+      body: JSON.stringify(body),
+    }),
   me: () => request<User>('/api/v1/auth/me'),
 
   // Staff & KPIs

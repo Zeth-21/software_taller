@@ -6,10 +6,14 @@ import {
   Disc3,
   Flag,
   Gauge,
+  MapPin,
   PackageCheck,
+  Phone,
   Search,
   ShieldCheck,
+  Star,
   Truck,
+  UserPlus,
   Wrench,
   X,
 } from 'lucide-react';
@@ -20,6 +24,11 @@ import { Input } from '@/components/ui/input';
 import { useAuth } from '@/context/auth-context';
 import { apiClient, ApiProblemError } from '@/lib/api-client';
 
+const WHATSAPP_NUMBER = '51916863361';
+const WHATSAPP_URL = `https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent(
+  'Hola CarFix Pro, quisiera consultar por un servicio mecánico para mi vehículo.',
+)}`;
+
 const SERVICES = [
   { icon: Cpu, title: 'DIAGNÓSTICO ECU', desc: 'Escaneo computarizado y cotización digital transparente.' },
   { icon: Gauge, title: 'MOTOR & POTENCIA', desc: 'Reparación mayor, afinamiento y control por técnico.' },
@@ -27,6 +36,33 @@ const SERVICES = [
   { icon: PackageCheck, title: 'REPUESTOS ATÓMICOS', desc: 'Stock en tiempo real con alertas automáticas de reposición.' },
   { icon: Truck, title: 'AUXILIO VIAL 24/7', desc: 'Geolocalización GPS y traslado directo a recepción.' },
   { icon: Activity, title: 'TELEMETRÍA KPI', desc: 'Tiempos de reparación, ingresos y productividad en vivo.' },
+];
+
+const FEATURED_BUILDS = [
+  {
+    image: '/images/build-engine.jpg',
+    title: 'AFINAMIENTO TURBO & MOTOR',
+    specs: 'OVERHAUL COMPLETO · INYECCIÓN DIRECTA',
+    tag: 'MOTOR',
+  },
+  {
+    image: '/images/build-brakes.jpg',
+    title: 'SISTEMA DE FRENOS BREMBO',
+    specs: 'DISCOS RANURADOS · CALIBRACIÓN ABS',
+    tag: 'FRENOS',
+  },
+  {
+    image: '/images/build-ecu.jpg',
+    title: 'DIAGNÓSTICO ECU & SENSORES',
+    specs: 'TELEMETRÍA OBD-II · ESCANEO EN VIVO',
+    tag: 'ELECTRÓNICA',
+  },
+  {
+    image: '/images/build-sedan.jpg',
+    title: 'MANTENIMIENTO INTEGRAL PRO',
+    specs: 'SUSPENSIÓN · ALINEAMIENTO · ENTREGA VIP',
+    tag: 'INTEGRAL',
+  },
 ];
 
 const PROCESS_STEPS = [
@@ -37,17 +73,62 @@ const PROCESS_STEPS = [
   { num: '5', title: 'ENTREGA', desc: 'Control de calidad, notificación y cierre auditable.' },
 ];
 
+const REVIEWS = [
+  {
+    name: 'Carlos R.',
+    vehicle: 'Toyota Corolla 2022',
+    initials: 'CR',
+    photo: '/images/build-sedan.jpg',
+    quote:
+      '“Me llegó el diagnóstico con fotos y el precio exacto antes de tocar el carro. Aprobé desde mi celular y en la tarde ya estaba listo. Cero sorpresas.”',
+  },
+  {
+    name: 'Andrea M.',
+    vehicle: 'Hyundai Tucson 2023',
+    initials: 'AM',
+    photo: '/images/build-brakes.jpg',
+    quote:
+      '“Me quedé varada en Av. Javier Prado de noche, pedí auxilio vial con GPS y el técnico llegó en 20 minutos. Al llegar al taller ya tenía mi orden creada.”',
+  },
+  {
+    name: 'Diego V.',
+    vehicle: 'BMW M340i',
+    initials: 'DV',
+    photo: '/images/build-engine.jpg',
+    quote:
+      '“El nivel de orden y precisión es otro nivel. Pude ver el estado de mi vehículo en tiempo real con mi código OT y el acabado del motor quedó impecable.”',
+  },
+];
+
+type AuthModalTab = 'login' | 'register';
+
 export function LoginPage() {
-  const { login } = useAuth();
-  const [showLoginModal, setShowLoginModal] = useState(false);
+  const { login, register } = useAuth();
+  const [showAuthModal, setShowAuthModal] = useState(false);
+  const [authTab, setAuthTab] = useState<AuthModalTab>('login');
+
+  // Login state
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
+  // Register state
+  const [regName, setRegName] = useState('');
+  const [regDoc, setRegDoc] = useState('');
+  const [regPhone, setRegPhone] = useState('');
+  const [regEmail, setRegEmail] = useState('');
+  const [regPassword, setRegPassword] = useState('');
+
   const [error, setError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
 
   const [trackCode, setTrackCode] = useState('');
   const [tracking, setTracking] = useState<WorkOrderTracking | null>(null);
   const [trackError, setTrackError] = useState<string | null>(null);
+
+  const openAuthModal = (tab: AuthModalTab) => {
+    setError(null);
+    setAuthTab(tab);
+    setShowAuthModal(true);
+  };
 
   const handleLogin = async (e: FormEvent) => {
     e.preventDefault();
@@ -57,6 +138,25 @@ export function LoginPage() {
       await login(email, password);
     } catch (err) {
       setError(err instanceof ApiProblemError ? err.message : 'Error al iniciar sesión');
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
+  const handleRegister = async (e: FormEvent) => {
+    e.preventDefault();
+    setError(null);
+    setSubmitting(true);
+    try {
+      await register({
+        fullName: regName,
+        documentNumber: regDoc,
+        phone: regPhone,
+        email: regEmail,
+        password: regPassword,
+      });
+    } catch (err) {
+      setError(err instanceof ApiProblemError ? err.message : 'Error al crear la cuenta');
     } finally {
       setSubmitting(false);
     }
@@ -95,23 +195,29 @@ export function LoginPage() {
           </div>
 
           <nav className="flex items-center gap-6 text-xs font-semibold uppercase tracking-widest text-zinc-400">
-            <a href="#servicios" className="hidden transition hover:text-[#F5B400] md:inline">
+            <a href="#servicios" className="hidden transition hover:text-[#F5B400] lg:inline">
               Servicios
+            </a>
+            <a href="#trabajos" className="hidden transition hover:text-[#F5B400] lg:inline">
+              Trabajos
             </a>
             <a href="#proceso" className="hidden transition hover:text-[#F5B400] md:inline">
               Proceso
             </a>
+            <a href="#resenas" className="hidden transition hover:text-[#F5B400] md:inline">
+              Reseñas
+            </a>
             <a href="#seguimiento" className="hidden transition hover:text-[#F5B400] md:inline">
               Seguimiento
             </a>
-            <Button size="sm" onClick={() => setShowLoginModal(true)}>
+            <Button size="sm" onClick={() => openAuthModal('login')}>
               Acceder al Sistema <ChevronRight className="h-3.5 w-3.5" />
             </Button>
           </nav>
         </div>
       </header>
 
-      {/* Hero Section limpio a pantalla completa con auto deportivo */}
+      {/* Hero Section limpio a pantalla completa */}
       <section className="relative overflow-hidden border-b border-[#24272F]">
         <div
           className="absolute inset-0 bg-cover bg-center bg-no-repeat"
@@ -138,8 +244,8 @@ export function LoginPage() {
               mecánico vial 24/7 con GPS y métricas de productividad en tiempo real.
             </p>
             <div className="flex flex-wrap gap-3 pt-2">
-              <Button size="lg" onClick={() => setShowLoginModal(true)}>
-                Ingresar al Taller <ChevronRight className="h-4 w-4" />
+              <Button size="lg" onClick={() => openAuthModal('register')}>
+                Crear Cuenta Cliente <ChevronRight className="h-4 w-4" />
               </Button>
               <a href="#seguimiento">
                 <Button size="lg" variant="outline">
@@ -164,7 +270,7 @@ export function LoginPage() {
               return (
                 <div
                   key={s.title}
-                  className="group rounded-sm border border-[#24272F] bg-[#14161B] p-4 transition hover:border-[#F5B400]/60"
+                  className="group rounded-sm border border-[#24272F] bg-[#14161B] p-4 transition duration-300 hover:-translate-y-1 hover:border-[#F5B400]/60"
                 >
                   <Icon className="mb-3 h-7 w-7 text-[#F5B400] transition group-hover:scale-110" />
                   <h3 className="font-display text-base font-bold uppercase tracking-wide text-white">
@@ -212,8 +318,67 @@ export function LoginPage() {
         </div>
       </section>
 
+      {/* Trabajos Destacados — Galería 3D automotriz (4 tarjetas) */}
+      <section id="trabajos" className="border-b border-[#24272F] bg-[#0F1013] py-14">
+        <div className="mx-auto max-w-7xl px-4 sm:px-6">
+          <div className="mb-8 flex flex-wrap items-end justify-between gap-4">
+            <div>
+              <p className="mb-2 flex items-center gap-2 text-xs font-bold uppercase tracking-[0.2em] text-zinc-300">
+                <span className="h-0.5 w-5 bg-[#F5B400]" />
+                TRABAJOS DESTACADOS
+              </p>
+              <h2 className="font-display text-3xl font-extrabold uppercase tracking-wide text-white">
+                INGENIERÍA EN CADA <span className="text-[#F5B400]">VEHÍCULO</span>
+              </h2>
+            </div>
+            <a href={WHATSAPP_URL} target="_blank" rel="noreferrer">
+              <Button variant="outline" size="sm">
+                Cotizar por WhatsApp <ChevronRight className="h-3.5 w-3.5" />
+              </Button>
+            </a>
+          </div>
+
+          <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
+            {FEATURED_BUILDS.map((item) => (
+              <div
+                key={item.title}
+                className="group overflow-hidden rounded-sm border border-[#24272F] bg-[#14161B] transition-all duration-300 hover:-translate-y-1.5 hover:border-[#F5B400]/70 hover:shadow-[0_18px_40px_rgba(245,180,0,0.12)]"
+              >
+                <div className="relative aspect-video overflow-hidden bg-black">
+                  <img
+                    src={item.image}
+                    alt={item.title}
+                    loading="lazy"
+                    className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
+                  />
+                  <div className="absolute inset-0 bg-gradient-to-t from-[#14161B] via-transparent to-transparent" />
+                  <span className="absolute left-3 top-3 rounded-sm bg-[#0B0B0D]/85 px-2 py-0.5 text-[10px] font-bold uppercase tracking-widest text-[#F5B400] backdrop-blur">
+                    {item.tag}
+                  </span>
+                </div>
+                <div className="space-y-1.5 p-4">
+                  <h3 className="font-display text-lg font-bold uppercase tracking-wide text-white">
+                    {item.title}
+                  </h3>
+                  <p className="text-[11px] font-medium uppercase tracking-wider text-zinc-400">
+                    {item.specs}
+                  </p>
+                  <button
+                    type="button"
+                    onClick={() => openAuthModal('register')}
+                    className="inline-flex items-center gap-1 pt-2 text-[11px] font-bold uppercase tracking-widest text-[#F5B400] transition group-hover:translate-x-1"
+                  >
+                    Solicitar Servicio <ChevronRight className="h-3.5 w-3.5" />
+                  </button>
+                </div>
+              </div>
+            ))}
+          </div>
+        </div>
+      </section>
+
       {/* Nuestro Proceso (5 pasos con badges numerados) */}
-      <section id="proceso" className="border-b border-[#24272F] bg-[#0F1013] py-12">
+      <section id="proceso" className="border-b border-[#24272F] bg-[#0B0B0D] py-12">
         <div className="mx-auto max-w-7xl px-4 sm:px-6">
           <p className="mb-8 flex items-center gap-2 text-xs font-bold uppercase tracking-[0.2em] text-zinc-300">
             <span className="h-0.5 w-5 bg-[#F5B400]" />
@@ -242,60 +407,135 @@ export function LoginPage() {
         </div>
       </section>
 
-      {/* Consulta Rápida de Orden Pública (Clientes) */}
-      <section id="seguimiento" className="bg-[#0B0B0D] py-12">
-        <div className="mx-auto max-w-3xl px-4 sm:px-6">
-          <div className="rounded-md border border-[#24272F] bg-[#14161B] p-6">
-            <div className="mb-4 flex items-center gap-2">
-              <Search className="h-5 w-5 text-[#F5B400]" />
-              <h2 className="font-display text-2xl font-bold uppercase tracking-wide text-white">
-                Seguimiento de Vehículo en Vivo
-              </h2>
-            </div>
-            <p className="mb-4 text-xs text-zinc-400">
-              Ingresa tu código de orden (ej. <code className="text-[#F5B400]">OT-2026-000001</code>)
-              para consultar el estado de tu reparación sin iniciar sesión.
-            </p>
-            <form onSubmit={handleTrack} className="flex gap-2">
-              <Input
-                value={trackCode}
-                onChange={(e) => setTrackCode(e.target.value)}
-                placeholder="Ej: OT-2026-000001"
-              />
-              <Button type="submit">Buscar</Button>
-            </form>
-
-            {trackError && (
-              <p className="mt-3 rounded-sm border border-amber-500/40 bg-amber-500/10 p-2.5 text-xs text-amber-300">
-                {trackError}
-              </p>
-            )}
-
-            {tracking && (
-              <div className="mt-4 space-y-3 rounded-sm border border-[#2D313B] bg-[#0B0B0D] p-4">
-                <div className="flex items-center justify-between">
-                  <span className="font-mono text-sm font-bold text-[#F5B400]">
-                    {tracking.code}
-                  </span>
-                  <Badge>{tracking.status}</Badge>
+      {/* Lo que dicen nuestros clientes — Reseñas con fotografía */}
+      <section id="resenas" className="border-b border-[#24272F] bg-[#0F1013] py-14">
+        <div className="mx-auto max-w-7xl px-4 sm:px-6">
+          <p className="mb-8 flex items-center gap-2 text-xs font-bold uppercase tracking-[0.2em] text-zinc-300">
+            <span className="h-0.5 w-5 bg-[#F5B400]" />
+            LO QUE DICEN NUESTROS CLIENTES
+          </p>
+          <div className="grid gap-5 md:grid-cols-3">
+            {REVIEWS.map((r) => (
+              <div
+                key={r.name}
+                className="flex flex-col justify-between rounded-sm border border-[#24272F] bg-[#14161B] p-5 transition hover:border-[#F5B400]/50"
+              >
+                <div>
+                  <div className="mb-3 flex gap-1 text-[#F5B400]">
+                    {Array.from({ length: 5 }).map((_, i) => (
+                      <Star key={i} className="h-4 w-4 fill-[#F5B400]" />
+                    ))}
+                  </div>
+                  <p className="text-sm leading-relaxed text-zinc-300">{r.quote}</p>
                 </div>
-                <p className="text-sm text-zinc-300">
-                  Placa: <strong className="text-white">{tracking.plate}</strong> · Cotización:{' '}
-                  <strong className="text-[#F5B400]">S/ {tracking.quoteTotal.toFixed(2)}</strong>
-                </p>
-                <div className="space-y-1.5 border-t border-[#24272F] pt-2">
-                  <p className="text-[11px] font-bold uppercase tracking-wider text-zinc-500">
-                    Historial de estados
-                  </p>
-                  {tracking.history.map((h, idx) => (
-                    <div key={idx} className="flex justify-between text-xs text-zinc-400">
-                      <span className="font-medium text-zinc-200">{h.newStatus}</span>
-                      <span>{new Date(h.changedAt).toLocaleString()}</span>
-                    </div>
-                  ))}
+                <div className="mt-5 flex items-center gap-3 border-t border-[#24272F] pt-4">
+                  <img
+                    src={r.photo}
+                    alt={r.vehicle}
+                    className="h-11 w-11 rounded-full border border-[#F5B400]/60 object-cover"
+                  />
+                  <div>
+                    <p className="font-display text-base font-bold uppercase tracking-wide text-white">
+                      {r.name}
+                    </p>
+                    <p className="text-[11px] font-semibold uppercase tracking-wider text-[#F5B400]">
+                      {r.vehicle}
+                    </p>
+                  </div>
                 </div>
               </div>
-            )}
+            ))}
+          </div>
+        </div>
+      </section>
+
+      {/* Consulta Rápida de Orden Pública + Contacto Directo */}
+      <section id="seguimiento" className="bg-[#0B0B0D] py-14">
+        <div className="mx-auto grid max-w-7xl gap-8 px-4 sm:px-6 lg:grid-cols-12">
+          <div className="space-y-4 lg:col-span-5">
+            <h2 className="font-display text-4xl font-extrabold uppercase leading-none text-white">
+              ¿LISTO PARA DARLE A TU AUTO{' '}
+              <span className="text-[#F5B400]">ATENCIÓN DE PRECISIÓN?</span>
+            </h2>
+            <p className="text-sm text-zinc-400">
+              Crea tu cuenta de cliente para aprobar cotizaciones en línea, ver tu historial y pedir
+              auxilio vial 24/7, o escríbenos directo por WhatsApp.
+            </p>
+            <div className="space-y-2 pt-2 text-sm text-zinc-300">
+              <p className="flex items-center gap-2">
+                <Phone className="h-4 w-4 text-[#F5B400]" /> +51 916 863 361 (WhatsApp &amp; Auxilio
+                24/7)
+              </p>
+              <p className="flex items-center gap-2">
+                <MapPin className="h-4 w-4 text-[#F5B400]" /> Atención en Taller y Rescate Vial GPS
+              </p>
+            </div>
+            <div className="flex flex-wrap gap-3 pt-2">
+              <a href={WHATSAPP_URL} target="_blank" rel="noreferrer">
+                <Button size="lg" className="bg-[#25D366] text-black hover:bg-[#22c55e]">
+                  Escribir por WhatsApp <ChevronRight className="h-4 w-4" />
+                </Button>
+              </a>
+              <Button size="lg" variant="outline" onClick={() => openAuthModal('register')}>
+                <UserPlus className="h-4 w-4" /> Registrarme
+              </Button>
+            </div>
+          </div>
+
+          <div className="lg:col-span-7">
+            <div className="rounded-md border border-[#24272F] bg-[#14161B] p-6">
+              <div className="mb-3 flex items-center gap-2">
+                <Search className="h-5 w-5 text-[#F5B400]" />
+                <h3 className="font-display text-2xl font-bold uppercase tracking-wide text-white">
+                  Seguimiento de Vehículo en Vivo
+                </h3>
+              </div>
+              <p className="mb-4 text-xs text-zinc-400">
+                Ingresa tu código de orden (ej.{' '}
+                <code className="text-[#F5B400]">OT-2026-000001</code>) para consultar el estado de
+                tu reparación al instante sin iniciar sesión.
+              </p>
+              <form onSubmit={handleTrack} className="flex gap-2">
+                <Input
+                  value={trackCode}
+                  onChange={(e) => setTrackCode(e.target.value)}
+                  placeholder="Ej: OT-2026-000001"
+                />
+                <Button type="submit">Buscar</Button>
+              </form>
+
+              {trackError && (
+                <p className="mt-3 rounded-sm border border-amber-500/40 bg-amber-500/10 p-2.5 text-xs text-amber-300">
+                  {trackError}
+                </p>
+              )}
+
+              {tracking && (
+                <div className="mt-4 space-y-3 rounded-sm border border-[#2D313B] bg-[#0B0B0D] p-4">
+                  <div className="flex items-center justify-between">
+                    <span className="font-mono text-sm font-bold text-[#F5B400]">
+                      {tracking.code}
+                    </span>
+                    <Badge>{tracking.status}</Badge>
+                  </div>
+                  <p className="text-sm text-zinc-300">
+                    Placa: <strong className="text-white">{tracking.plate}</strong> · Cotización:{' '}
+                    <strong className="text-[#F5B400]">S/ {tracking.quoteTotal.toFixed(2)}</strong>
+                  </p>
+                  <div className="space-y-1.5 border-t border-[#24272F] pt-2">
+                    <p className="text-[11px] font-bold uppercase tracking-wider text-zinc-500">
+                      Historial de estados
+                    </p>
+                    {tracking.history.map((h, idx) => (
+                      <div key={idx} className="flex justify-between text-xs text-zinc-400">
+                        <span className="font-medium text-zinc-200">{h.newStatus}</span>
+                        <span>{new Date(h.changedAt).toLocaleString()}</span>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              )}
+            </div>
           </div>
         </div>
       </section>
@@ -304,14 +544,30 @@ export function LoginPage() {
         <span className="font-display text-sm font-bold uppercase tracking-widest text-zinc-300">
           CARFIX <span className="text-[#F5B400]">PRO</span>
         </span>{' '}
-        · Plataforma Automotriz en Cloudflare Edge · © {new Date().getFullYear()}
+        · WhatsApp: +51 916 863 361 · © {new Date().getFullYear()}
       </footer>
 
-      {/* Modal de Login — solo se abre al hacer clic en "Acceder al Sistema" */}
-      {showLoginModal && (
+      {/* Botón Flotante de WhatsApp (+51 916863361) */}
+      <a
+        href={WHATSAPP_URL}
+        target="_blank"
+        rel="noreferrer"
+        aria-label="Contactar por WhatsApp al 916863361"
+        className="group fixed bottom-5 right-5 z-40 flex items-center gap-2.5 rounded-full border border-[#25D366]/60 bg-[#25D366] px-4 py-3 text-black shadow-xl shadow-black/60 transition hover:scale-105 hover:bg-[#22c55e]"
+      >
+        <svg viewBox="0 0 32 32" className="h-5 w-5 fill-current" aria-hidden="true">
+          <path d="M16.01 3C8.84 3 3 8.83 3 16c0 2.54.73 4.92 1.99 6.93L3.67 29l6.24-1.64A12.94 12.94 0 0 0 16.01 29C23.18 29 29 23.17 29 16S23.18 3 16.01 3zm7.58 18.37c-.32.9-1.88 1.72-2.6 1.83-.67.1-1.52.14-2.45-.15-.57-.18-1.3-.42-2.23-.82-3.93-1.7-6.5-5.67-6.7-5.93-.2-.26-1.6-2.13-1.6-4.07 0-1.94 1.01-2.89 1.37-3.28.36-.39.78-.49 1.04-.49.26 0 .52.01.75.02.24.01.56-.09.88.67.32.78 1.1 2.7 1.2 2.9.1.2.16.43.03.69-.13.26-.2.42-.39.65-.2.23-.41.51-.59.68-.2.2-.4.41-.17.81.23.39 1.02 1.68 2.19 2.72 1.5 1.34 2.77 1.76 3.16 1.96.39.2.62.17.85-.1.23-.26.98-1.14 1.24-1.53.26-.39.52-.33.88-.2.36.13 2.28 1.07 2.67 1.27.39.2.65.29.75.46.1.16.1.94-.22 1.84z" />
+        </svg>
+        <span className="hidden text-xs font-extrabold uppercase tracking-wider sm:inline">
+          WhatsApp
+        </span>
+      </a>
+
+      {/* Modal de Acceso al Sistema (Iniciar Sesión / Crear Cuenta Cliente) */}
+      {showAuthModal && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 p-4 backdrop-blur-sm">
           <div className="w-full max-w-md rounded-md border border-[#F5B400]/40 bg-[#121316] p-6 shadow-2xl shadow-black">
-            <div className="mb-5 flex items-center justify-between border-b border-[#24272F] pb-3">
+            <div className="mb-4 flex items-center justify-between border-b border-[#24272F] pb-3">
               <div className="flex items-center gap-2">
                 <ShieldCheck className="h-5 w-5 text-[#F5B400]" />
                 <h2 className="font-display text-2xl font-bold uppercase tracking-wider text-white">
@@ -320,7 +576,7 @@ export function LoginPage() {
               </div>
               <button
                 type="button"
-                onClick={() => setShowLoginModal(false)}
+                onClick={() => setShowAuthModal(false)}
                 className="text-zinc-400 transition hover:text-white"
                 aria-label="Cerrar"
               >
@@ -328,42 +584,127 @@ export function LoginPage() {
               </button>
             </div>
 
-            <form onSubmit={handleLogin} className="space-y-4">
-              <div>
-                <label className="mb-1.5 block text-[11px] font-bold uppercase tracking-wider text-zinc-400">
-                  Correo electrónico
-                </label>
+            {/* Pestañas Iniciar Sesión / Crear Cuenta */}
+            <div className="mb-5 grid grid-cols-2 gap-1 rounded-sm border border-[#24272F] bg-[#0B0B0D] p-1">
+              <button
+                type="button"
+                onClick={() => {
+                  setError(null);
+                  setAuthTab('login');
+                }}
+                className={`rounded-sm py-2 text-xs font-bold uppercase tracking-wider transition ${
+                  authTab === 'login'
+                    ? 'bg-[#F5B400] text-black'
+                    : 'text-zinc-400 hover:text-white'
+                }`}
+              >
+                Iniciar Sesión
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setError(null);
+                  setAuthTab('register');
+                }}
+                className={`rounded-sm py-2 text-xs font-bold uppercase tracking-wider transition ${
+                  authTab === 'register'
+                    ? 'bg-[#F5B400] text-black'
+                    : 'text-zinc-400 hover:text-white'
+                }`}
+              >
+                Crear Cuenta
+              </button>
+            </div>
+
+            {authTab === 'login' ? (
+              <form onSubmit={handleLogin} className="space-y-4">
+                <div>
+                  <label className="mb-1.5 block text-[11px] font-bold uppercase tracking-wider text-zinc-400">
+                    Correo electrónico
+                  </label>
+                  <Input
+                    type="email"
+                    value={email}
+                    onChange={(e) => setEmail(e.target.value)}
+                    placeholder="usuario@carfixpro.pe"
+                    autoFocus
+                    required
+                  />
+                </div>
+                <div>
+                  <label className="mb-1.5 block text-[11px] font-bold uppercase tracking-wider text-zinc-400">
+                    Contraseña
+                  </label>
+                  <Input
+                    type="password"
+                    value={password}
+                    onChange={(e) => setPassword(e.target.value)}
+                    placeholder="••••••••"
+                    required
+                  />
+                </div>
+                {error && (
+                  <p className="rounded-sm border border-red-500/40 bg-red-500/10 p-2.5 text-xs font-medium text-red-400">
+                    {error}
+                  </p>
+                )}
+                <Button type="submit" size="lg" className="w-full" disabled={submitting}>
+                  {submitting ? 'Ingresando...' : 'Iniciar Sesión'}
+                  <ChevronRight className="h-4 w-4" />
+                </Button>
+              </form>
+            ) : (
+              <form onSubmit={handleRegister} className="space-y-3">
+                <p className="text-xs text-zinc-400">
+                  Regístrate como cliente para ver tus órdenes, aprobar cotizaciones y solicitar
+                  auxilio vial 24/7.
+                </p>
+                <Input
+                  placeholder="Nombre completo"
+                  value={regName}
+                  onChange={(e) => setRegName(e.target.value)}
+                  required
+                />
+                <div className="grid grid-cols-2 gap-2">
+                  <Input
+                    placeholder="DNI / RUC"
+                    value={regDoc}
+                    onChange={(e) => setRegDoc(e.target.value)}
+                    required
+                  />
+                  <Input
+                    placeholder="Teléfono / WhatsApp"
+                    value={regPhone}
+                    onChange={(e) => setRegPhone(e.target.value)}
+                    required
+                  />
+                </div>
                 <Input
                   type="email"
-                  value={email}
-                  onChange={(e) => setEmail(e.target.value)}
-                  placeholder="usuario@carfixpro.pe"
-                  autoFocus
+                  placeholder="Correo electrónico"
+                  value={regEmail}
+                  onChange={(e) => setRegEmail(e.target.value)}
                   required
                 />
-              </div>
-              <div>
-                <label className="mb-1.5 block text-[11px] font-bold uppercase tracking-wider text-zinc-400">
-                  Contraseña
-                </label>
                 <Input
                   type="password"
-                  value={password}
-                  onChange={(e) => setPassword(e.target.value)}
-                  placeholder="••••••••"
+                  placeholder="Contraseña (mín. 8 caracteres)"
+                  minLength={8}
+                  value={regPassword}
+                  onChange={(e) => setRegPassword(e.target.value)}
                   required
                 />
-              </div>
-              {error && (
-                <p className="rounded-sm border border-red-500/40 bg-red-500/10 p-2.5 text-xs font-medium text-red-400">
-                  {error}
-                </p>
-              )}
-              <Button type="submit" size="lg" className="w-full" disabled={submitting}>
-                {submitting ? 'Ingresando...' : 'Iniciar Sesión'}
-                <ChevronRight className="h-4 w-4" />
-              </Button>
-            </form>
+                {error && (
+                  <p className="rounded-sm border border-red-500/40 bg-red-500/10 p-2.5 text-xs font-medium text-red-400">
+                    {error}
+                  </p>
+                )}
+                <Button type="submit" size="lg" className="w-full" disabled={submitting}>
+                  {submitting ? 'Creando cuenta...' : 'Crear Cuenta de Cliente'}
+                  <ChevronRight className="h-4 w-4" />
+                </Button>
+              </form>
+            )}
           </div>
         </div>
       )}
