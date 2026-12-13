@@ -49,47 +49,57 @@ async function seed(): Promise<void> {
   try {
     console.log('[db:seed] Iniciando seed idempotente para SGIT AutoServicio Total...');
 
-    const defaultPasswordHash = await hashPassword('Taller2026!');
-
     const seedUsers = [
       {
         email: 'admin@autoservicio.pe',
-        fullName: 'Carlos Mendoza (Admin)',
+        fullName: 'Roberto Atau (PIGI)',
         role: 'ADMIN' as const,
+        password: 'PigiAdmin2026!',
       },
       {
         email: 'recepcion@autoservicio.pe',
         fullName: 'Lucía Paredes (Recepción)',
         role: 'RECEPCION' as const,
+        password: 'RecepCarFix2026!',
       },
       {
         email: 'tecnico1@autoservicio.pe',
-        fullName: 'Jorge Quispe (Técnico Senior)',
+        fullName: 'Ángel Rojas (Técnico)',
         role: 'TECNICO' as const,
+        password: 'AngelTech2026!',
       },
       {
         email: 'tecnico2@autoservicio.pe',
-        fullName: 'Miguel Torres (Técnico Electricista)',
+        fullName: 'Jordi Atau (Técnico)',
         role: 'TECNICO' as const,
+        password: 'JordiTech2026!',
       },
       {
         email: 'cliente@demo.pe',
         fullName: 'Ana Rojas (Cliente Demo)',
         role: 'CLIENTE' as const,
+        password: 'ClienteDemo2026!',
       },
     ];
 
     for (const u of seedUsers) {
+      const passwordHash = await hashPassword(u.password);
       await db
         .insert(users)
         .values({
           email: u.email,
-          passwordHash: defaultPasswordHash,
+          passwordHash,
           fullName: u.fullName,
           role: u.role,
           isActive: true,
         })
-        .onConflictDoNothing({ target: users.email });
+        .onConflictDoUpdate({
+          target: users.email,
+          set: {
+            fullName: u.fullName,
+            passwordHash,
+          },
+        });
     }
 
     const [adminUser] = await db.select().from(users).where(eq(users.email, 'admin@autoservicio.pe'));
@@ -253,7 +263,7 @@ async function seed(): Promise<void> {
       }
     }
 
-    console.log('[db:seed] Seed completado. Credenciales demo: admin@autoservicio.pe / Taller2026!');
+    console.log('[db:seed] Seed completado. Usuarios y contraseñas individuales actualizados.');
   } finally {
     await handle.close();
   }
