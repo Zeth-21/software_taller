@@ -782,4 +782,35 @@ describe('API Integration — Flujo Completo, Concurrencia e Invariantes SDD', (
     });
     expect(dupRes.status).toBe(409);
   });
+
+  it('soporta Chatbot público (/assistant/chat) y Copiloto administrativo (/assistant/copilot) con acciones reales', async () => {
+    const { app, partsMap } = await buildTestHarness();
+
+    // 1. Chat público sin auth
+    const chatRes = await app.request('/api/v1/assistant/chat', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ message: 'Necesito auxilio vial urgente' }),
+    });
+    expect(chatRes.status).toBe(200);
+    const chatBody = (await chatRes.json()) as { reply: string; suggestedAction: string | null };
+    expect(chatBody.reply.length).toBeGreaterThan(10);
+    expect(chatBody.suggestedAction).toBe('WHATSAPP');
+
+    // 2. Copiloto interno autenticado: ingreso real de stock por comando
+    const adminToken = await loginAs(app, 'admin@autoservicio.pe');
+    const copilotRes = await app.request('/api/v1/assistant/copilot', {
+      method: 'POST',
+      headers: { Authorization: `Bearer ${adminToken}`, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ message: 'Ingresa 4 unidades al repuesto FLT-001' }),
+    });
+    expect(copilotRes.status).toBe(200);
+    const copilotBody = (await copilotRes.json()) as {
+      actionExecuted: string | null;
+      navigateTo: string | null;
+    };
+    expect(copilotBody.actionExecuted).toBe('INVENTORY_IN');
+    expect(copilotBody.navigateTo).toBe('inventory');
+    expect(partsMap.get('66666666-6666-4666-8666-666666666666')?.stockCurrent).toBe(9);
+  });
 });

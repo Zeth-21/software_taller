@@ -2,6 +2,9 @@ import { swaggerUI } from '@hono/swagger-ui';
 import { createRoute, OpenAPIHono } from '@hono/zod-openapi';
 import { HealthResponseSchema } from '@sgit/contracts';
 import { cors } from 'hono/cors';
+import type { AiBinding } from './env.js';
+import { AssistantService } from './modules/assistant/application/assistant.service.js';
+import { createAssistantRoutes } from './modules/assistant/infrastructure/assistant.routes.js';
 import { InventoryService } from './modules/inventory/application/inventory.service.js';
 import type { InventoryRepositoryPort } from './modules/inventory/application/ports.js';
 import { createInventoryRoutes } from './modules/inventory/infrastructure/inventory.routes.js';
@@ -37,6 +40,7 @@ export interface AppDependencies {
   inventoryRepo: InventoryRepositoryPort;
   ordersRepo: OrderRepositoryPort;
   roadsideRepo: RoadsideRepositoryPort;
+  ai?: AiBinding;
 }
 
 export function createApp(deps: AppDependencies): OpenAPIHono<{ Variables: AppVariables }> {
@@ -126,6 +130,13 @@ export function createApp(deps: AppDependencies): OpenAPIHono<{ Variables: AppVa
     deps.techAvailability,
     ordersService,
   );
+  const assistantService = new AssistantService(
+    ordersService,
+    inventoryService,
+    roadsideService,
+    staffService,
+    deps.ai,
+  );
 
   const authMiddleware = createAuthMiddleware(deps.jwtSecret);
 
@@ -134,6 +145,7 @@ export function createApp(deps: AppDependencies): OpenAPIHono<{ Variables: AppVa
   apiV1.route('/', createInventoryRoutes(inventoryService, authMiddleware));
   apiV1.route('/', createOrdersRoutes(ordersService, authMiddleware));
   apiV1.route('/', createRoadsideRoutes(roadsideService, authMiddleware));
+  apiV1.route('/', createAssistantRoutes(assistantService, authMiddleware));
 
   app.route('/api/v1', apiV1);
 

@@ -1,4 +1,6 @@
 import type {
+  AdminCopilotRequest,
+  AdminCopilotResponse,
   ApproveQuoteRequest,
   CreateCustomerRequest,
   CreateInventoryMovementRequest,
@@ -18,6 +20,8 @@ import type {
   PresignPhotoRequest,
   PresignPhotoResponse,
   ProblemDetails,
+  PublicChatRequest,
+  PublicChatResponse,
   RegisterClientRequest,
   RoadsideRequest,
   SubmitDiagnosisRequest,
@@ -199,6 +203,18 @@ export const apiClient = {
   updateRoadsideStatus: (id: string, body: UpdateRoadsideStatusRequest) =>
     request<UpdateRoadsideStatusResponse>(`/api/v1/roadside/${id}/status`, {
       method: 'PATCH',
+      body: JSON.stringify(body),
+    }),
+
+  // Assistant (Cloudflare Workers AI)
+  publicChat: (body: PublicChatRequest) =>
+    request<PublicChatResponse>('/api/v1/assistant/chat', {
+      method: 'POST',
+      body: JSON.stringify(body),
+    }),
+  adminCopilot: (body: AdminCopilotRequest) =>
+    request<AdminCopilotResponse>('/api/v1/assistant/copilot', {
+      method: 'POST',
       body: JSON.stringify(body),
     }),
 };

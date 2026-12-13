@@ -71,6 +71,7 @@ export default {
       inventoryRepo,
       ordersRepo,
       roadsideRepo,
+      ai: env.AI,
     });
 
     try {

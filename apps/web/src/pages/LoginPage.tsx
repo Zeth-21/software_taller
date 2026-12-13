@@ -23,6 +23,7 @@ import {
 import { type FormEvent, useState } from 'react';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
+import { PublicChatWidget } from '@/components/chat/PublicChatWidget';
 import { FormField, Input } from '@/components/ui/input';
 import {
   InteractivePartsLightbox,
@@ -773,6 +774,10 @@ export function LoginPage() {
       </footer>
 
       {/* Botón Flotante de WhatsApp (+51 916863361) */}
+      <PublicChatWidget
+        whatsappUrl={WHATSAPP_URL}
+        onOpenRegister={() => openAuthModal('register')}
+      />
       <a
         href={WHATSAPP_URL}
         target="_blank"

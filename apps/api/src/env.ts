@@ -8,7 +8,18 @@ export interface QueueBinding<T = unknown> {
   send(message: T): Promise<void>;
 }
 
+export interface AiBinding {
+  run(
+    model: string,
+    inputs: {
+      messages: Array<{ role: 'system' | 'user' | 'assistant'; content: string }>;
+      max_tokens?: number;
+    },
+  ): Promise<{ response?: string }>;
+}
+
 export interface WorkerEnv {
+  AI?: AiBinding;
   HYPERDRIVE?: HyperdriveBinding;
   HYPERDRIVE_READ?: HyperdriveBinding;
   NOTIFICATIONS_QUEUE?: QueueBinding<NotificationQueueEvent>;

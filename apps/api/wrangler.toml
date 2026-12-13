@@ -3,6 +3,9 @@ main = "src/index.ts"
 compatibility_date = "2025-03-01"
 compatibility_flags = ["nodejs_compat"]
 
+[ai]
+binding = "AI"
+
 [vars]
 CORS_ORIGIN = "*"
 EMAIL_FROM = "onboarding@resend.dev"

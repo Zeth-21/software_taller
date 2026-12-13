@@ -9,6 +9,7 @@ import {
   Wrench,
 } from 'lucide-react';
 import { useEffect, useState } from 'react';
+import { AdminVoiceCopilot } from '@/components/chat/AdminVoiceCopilot';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { useAuth } from '@/context/auth-context';
@@ -148,6 +149,7 @@ export function App() {
       </main>
 
       {/* Bottom Nav Mobile PWA */}
+      <AdminVoiceCopilot onNavigate={(nextTab) => setTab(nextTab)} />
       <nav className="fixed inset-x-0 bottom-0 z-40 flex border-t border-[#24272F] bg-[#111216] md:hidden">
         {navItems.map((item) => {
           const Icon = item.icon;
