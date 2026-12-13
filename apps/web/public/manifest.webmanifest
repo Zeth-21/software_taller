@@ -1,11 +1,11 @@
 {
-  "name": "AutoServicio Total — SGIT",
-  "short_name": "AutoServicio",
-  "description": "Sistema de Gestión Integral del Taller Mecánico (Órdenes, Inventario, Auxilio Vial 24/7 y KPIs)",
+  "name": "CarFix Pro — Taller Mecánico Inteligente",
+  "short_name": "CarFix Pro",
+  "description": "Plataforma automotriz de órdenes Kanban, inventario atómico, auxilio vial 24/7 y telemetría KPI",
   "start_url": "/",
   "display": "standalone",
-  "background_color": "#f8fafc",
-  "theme_color": "#1d4ed8",
+  "background_color": "#0B0B0D",
+  "theme_color": "#F5B400",
   "orientation": "portrait-primary",
   "icons": [
     {

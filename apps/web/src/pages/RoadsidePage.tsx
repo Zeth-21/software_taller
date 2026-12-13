@@ -10,6 +10,9 @@ import { Input } from '@/components/ui/input';
 import { useAuth } from '@/context/auth-context';
 import { apiClient, ApiProblemError } from '@/lib/api-client';
 
+const SELECT_CLS =
+  'h-10 w-full rounded-sm border border-[#2D313B] bg-[#0E1014] px-3 text-sm text-zinc-100 focus:border-[#F5B400] focus:outline-none';
+
 export function RoadsidePage() {
   const { user } = useAuth();
   const queryClient = useQueryClient();
@@ -43,12 +46,12 @@ export function RoadsidePage() {
     enabled: showCreate,
   });
 
-  // Inicializar mapa Leaflet (fallback automático y gratuito frente a Google Maps)
   useEffect(() => {
     if (!mapContainerRef.current || mapRef.current) return;
     const map = L.map(mapContainerRef.current).setView([-12.046374, -77.042793], 12);
     L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
       attribution: '&copy; OpenStreetMap contributors',
+      className: 'dark-map-tiles',
     }).addTo(map);
     const layer = L.layerGroup().addTo(map);
     mapRef.current = map;
@@ -70,8 +73,8 @@ export function RoadsidePage() {
     for (const req of list) {
       L.circleMarker([req.lat, req.lng], {
         radius: 9,
-        color: req.status === 'TRASLADADO_A_TALLER' ? '#059669' : '#dc2626',
-        fillOpacity: 0.75,
+        color: req.status === 'TRASLADADO_A_TALLER' ? '#10b981' : '#F5B400',
+        fillOpacity: 0.85,
       })
         .bindPopup(`<strong>${req.status}</strong><br/>${req.addressRef}`)
         .addTo(layer);
@@ -155,10 +158,12 @@ export function RoadsidePage() {
 
   return (
     <div className="space-y-4">
-      <div className="flex flex-wrap items-center justify-between gap-3">
+      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#24272F] pb-4">
         <div>
-          <h2 className="text-xl font-bold text-slate-900">Auxilio Mecánico Vial 24/7</h2>
-          <p className="text-sm text-slate-500">
+          <h2 className="font-display text-2xl font-extrabold uppercase tracking-wider text-white">
+            Auxilio Mecánico Vial 24/7
+          </h2>
+          <p className="text-xs text-zinc-400">
             Geolocalización, asignación por carga y conversión automática a Orden de Trabajo
           </p>
         </div>
@@ -170,7 +175,7 @@ export function RoadsidePage() {
       </div>
 
       {feedback && (
-        <div className="flex items-center justify-between rounded-lg border border-blue-200 bg-blue-50 px-4 py-2.5 text-sm text-blue-900">
+        <div className="flex items-center justify-between rounded-sm border border-[#F5B400]/40 bg-[#F5B400]/10 px-4 py-2.5 text-xs font-medium text-[#F5B400]">
           <span>{feedback}</span>
           <button onClick={() => setFeedback(null)}>
             <X className="h-4 w-4" />
@@ -181,12 +186,15 @@ export function RoadsidePage() {
       <div className="grid gap-4 lg:grid-cols-5">
         <Card className="lg:col-span-3">
           <CardHeader>
-            <CardTitle className="flex items-center gap-2 text-sm">
-              <MapPin className="h-4 w-4 text-red-600" /> Mapa de Emergencias Activas
+            <CardTitle className="flex items-center gap-2 text-base">
+              <MapPin className="h-4 w-4 text-[#F5B400]" /> Mapa de Emergencias Activas
             </CardTitle>
           </CardHeader>
           <CardContent>
-            <div ref={mapContainerRef} className="h-[360px] w-full rounded-lg border border-slate-200" />
+            <div
+              ref={mapContainerRef}
+              className="h-[380px] w-full rounded-sm border border-[#24272F]"
+            />
           </CardContent>
         </Card>
 
@@ -210,13 +218,13 @@ export function RoadsidePage() {
                     href={`https://www.google.com/maps/search/?api=1&query=${req.lat},${req.lng}`}
                     target="_blank"
                     rel="noreferrer"
-                    className="inline-flex items-center gap-1 text-xs font-medium text-blue-700 hover:underline"
+                    className="inline-flex items-center gap-1 text-xs font-semibold text-[#F5B400] hover:underline"
                   >
                     Google Maps <ExternalLink className="h-3 w-3" />
                   </a>
                 </div>
-                <p className="text-sm font-medium text-slate-900">{req.addressRef}</p>
-                <p className="font-mono text-xs text-slate-500">
+                <p className="text-sm font-semibold text-white">{req.addressRef}</p>
+                <p className="font-mono text-xs text-zinc-400">
                   GPS: {req.lat.toFixed(5)}, {req.lng.toFixed(5)}
                 </p>
 
@@ -249,16 +257,14 @@ export function RoadsidePage() {
                       <Truck className="h-3.5 w-3.5" /> Trasladado (Crear Orden)
                     </Button>
                   )}
-                  {req.workOrderId && (
-                    <Badge variant="purple">Orden vinculada generada</Badge>
-                  )}
+                  {req.workOrderId && <Badge variant="purple">Orden vinculada generada</Badge>}
                 </div>
               </CardContent>
             </Card>
           ))}
           {requests.length === 0 && (
             <Card>
-              <CardContent className="py-8 text-center text-sm text-slate-400">
+              <CardContent className="py-8 text-center text-sm text-zinc-500">
                 No hay solicitudes de auxilio registradas
               </CardContent>
             </Card>
@@ -267,18 +273,18 @@ export function RoadsidePage() {
       </div>
 
       {showCreate && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 p-4">
-          <Card className="w-full max-w-md">
-            <CardHeader className="flex-row items-center justify-between">
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-4 backdrop-blur-sm">
+          <Card className="w-full max-w-md border-[#F5B400]/40">
+            <CardHeader className="flex-row items-center justify-between border-b border-[#24272F]">
               <CardTitle>Registrar Auxilio Vial</CardTitle>
               <button onClick={() => setShowCreate(false)}>
-                <X className="h-5 w-5 text-slate-500" />
+                <X className="h-5 w-5 text-zinc-400" />
               </button>
             </CardHeader>
-            <CardContent>
+            <CardContent className="pt-4">
               <form onSubmit={handleCreate} className="space-y-3">
                 <select
-                  className="h-10 w-full rounded-lg border border-slate-300 bg-white px-3 text-sm"
+                  className={SELECT_CLS}
                   value={customerId}
                   onChange={(e) => setCustomerId(e.target.value)}
                   required
@@ -291,7 +297,7 @@ export function RoadsidePage() {
                   ))}
                 </select>
                 <select
-                  className="h-10 w-full rounded-lg border border-slate-300 bg-white px-3 text-sm"
+                  className={SELECT_CLS}
                   value={vehicleId}
                   onChange={(e) => setVehicleId(e.target.value)}
                   required

@@ -1,23 +1,24 @@
 /** @type {import('tailwindcss').Config} */
 export default {
+  darkMode: 'class',
   content: ['./index.html', './src/**/*.{ts,tsx}'],
   theme: {
     extend: {
+      fontFamily: {
+        display: ['"Barlow Condensed"', 'Impact', 'sans-serif'],
+        sans: ['Inter', 'system-ui', '-apple-system', 'sans-serif'],
+      },
       colors: {
-        border: 'hsl(214 32% 91%)',
-        background: 'hsl(210 40% 98%)',
-        foreground: 'hsl(222 47% 11%)',
-        primary: {
-          DEFAULT: 'hsl(221 83% 53%)',
-          foreground: '#ffffff',
+        carbon: {
+          950: '#0B0B0D',
+          900: '#121316',
+          800: '#181A1F',
+          700: '#24272F',
         },
-        destructive: {
-          DEFAULT: 'hsl(0 84% 60%)',
-          foreground: '#ffffff',
-        },
-        muted: {
-          DEFAULT: 'hsl(210 40% 96%)',
-          foreground: 'hsl(215 16% 47%)',
+        gold: {
+          400: '#FFC524',
+          500: '#F5B400',
+          600: '#D99B00',
         },
       },
     },

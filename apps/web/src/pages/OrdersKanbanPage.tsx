@@ -10,13 +10,16 @@ import { useAuth } from '@/context/auth-context';
 import { apiClient, ApiProblemError } from '@/lib/api-client';
 
 const KANBAN_COLUMNS: { status: WorkOrderStatus; label: string; color: string }[] = [
-  { status: 'RECEPCION', label: 'Recepción', color: 'border-t-slate-500' },
-  { status: 'DIAGNOSTICO', label: 'Diagnóstico', color: 'border-t-blue-500' },
-  { status: 'PENDIENTE_APROBACION', label: 'Pend. Aprobación', color: 'border-t-amber-500' },
+  { status: 'RECEPCION', label: 'Recepción', color: 'border-t-zinc-500' },
+  { status: 'DIAGNOSTICO', label: 'Diagnóstico', color: 'border-t-sky-500' },
+  { status: 'PENDIENTE_APROBACION', label: 'Pend. Aprobación', color: 'border-t-[#F5B400]' },
   { status: 'EN_REPARACION', label: 'En Reparación', color: 'border-t-purple-500' },
   { status: 'LISTO_PARA_ENTREGA', label: 'Listo Entrega', color: 'border-t-emerald-500' },
-  { status: 'ENTREGADO', label: 'Entregado', color: 'border-t-teal-600' },
+  { status: 'ENTREGADO', label: 'Entregado', color: 'border-t-teal-400' },
 ];
+
+const SELECT_CLS =
+  'h-10 w-full rounded-sm border border-[#2D313B] bg-[#0E1014] px-3 text-sm text-zinc-100 focus:border-[#F5B400] focus:outline-none';
 
 export function OrdersKanbanPage() {
   const { user } = useAuth();
@@ -25,7 +28,6 @@ export function OrdersKanbanPage() {
   const [showNewModal, setShowNewModal] = useState(false);
   const [feedback, setFeedback] = useState<string | null>(null);
 
-  // Form states
   const [vehicleId, setVehicleId] = useState('');
   const [problemDescription, setProblemDescription] = useState('');
   const [diagnosisNotes, setDiagnosisNotes] = useState('');
@@ -177,10 +179,12 @@ export function OrdersKanbanPage() {
 
   return (
     <div className="space-y-4">
-      <div className="flex flex-wrap items-center justify-between gap-3">
+      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#24272F] pb-4">
         <div>
-          <h2 className="text-xl font-bold text-slate-900">Tablero Kanban de Órdenes</h2>
-          <p className="text-sm text-slate-500">
+          <h2 className="font-display text-2xl font-extrabold uppercase tracking-wider text-white">
+            Tablero Kanban de Órdenes
+          </h2>
+          <p className="text-xs text-zinc-400">
             Trazabilidad completa desde Recepción hasta Entrega
           </p>
         </div>
@@ -192,9 +196,9 @@ export function OrdersKanbanPage() {
       </div>
 
       {feedback && (
-        <div className="flex items-center justify-between rounded-lg border border-blue-200 bg-blue-50 px-4 py-2.5 text-sm text-blue-900">
+        <div className="flex items-center justify-between rounded-sm border border-[#F5B400]/40 bg-[#F5B400]/10 px-4 py-2.5 text-xs font-medium text-[#F5B400]">
           <span>{feedback}</span>
-          <button onClick={() => setFeedback(null)} className="text-blue-700">
+          <button onClick={() => setFeedback(null)} className="text-[#F5B400]">
             <X className="h-4 w-4" />
           </button>
         </div>
@@ -206,10 +210,10 @@ export function OrdersKanbanPage() {
           return (
             <div
               key={col.status}
-              className={`flex min-h-[320px] flex-col rounded-xl border border-slate-200 border-t-4 bg-slate-100/70 p-3 ${col.color}`}
+              className={`flex min-h-[340px] flex-col rounded-sm border border-[#24272F] border-t-4 bg-[#111216] p-3 ${col.color}`}
             >
               <div className="mb-3 flex items-center justify-between">
-                <span className="text-xs font-bold uppercase tracking-wide text-slate-700">
+                <span className="font-display text-sm font-bold uppercase tracking-wider text-zinc-200">
                   {col.label}
                 </span>
                 <Badge variant="secondary">{colOrders.length}</Badge>
@@ -219,21 +223,21 @@ export function OrdersKanbanPage() {
                   <Card
                     key={order.id}
                     onClick={() => setSelectedOrderId(order.id)}
-                    className="cursor-pointer transition hover:border-blue-400 hover:shadow-md"
+                    className="cursor-pointer transition hover:border-[#F5B400]/70 hover:bg-[#191C22]"
                   >
-                    <CardContent className="space-y-1.5 p-3">
-                      <div className="flex items-center justify-between">
-                        <span className="font-mono text-xs font-bold text-blue-800">
+                    <CardContent className="space-y-2 p-3">
+                      <div className="flex items-center justify-between gap-1">
+                        <span className="font-mono text-xs font-bold text-[#F5B400]">
                           {order.code}
                         </span>
                         <Badge variant="default">{order.vehiclePlate}</Badge>
                       </div>
-                      <p className="line-clamp-2 text-xs text-slate-700">
+                      <p className="line-clamp-2 text-xs text-zinc-300">
                         {order.problemDescription}
                       </p>
-                      <div className="flex items-center justify-between pt-1 text-[11px] text-slate-500">
-                        <span>{order.technicianName ?? 'Sin técnico'}</span>
-                        <span className="font-semibold text-slate-800">
+                      <div className="flex items-center justify-between border-t border-[#24272F] pt-2 text-[11px] text-zinc-400">
+                        <span className="truncate">{order.technicianName ?? 'Sin técnico'}</span>
+                        <span className="font-mono font-bold text-white">
                           S/ {order.quoteTotal.toFixed(2)}
                         </span>
                       </div>
@@ -248,20 +252,22 @@ export function OrdersKanbanPage() {
 
       {/* Modal Nueva Orden */}
       {showNewModal && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 p-4">
-          <Card className="w-full max-w-md">
-            <CardHeader className="flex-row items-center justify-between">
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-4 backdrop-blur-sm">
+          <Card className="w-full max-w-md border-[#F5B400]/40">
+            <CardHeader className="flex-row items-center justify-between border-b border-[#24272F]">
               <CardTitle>Nueva Orden de Trabajo</CardTitle>
               <button onClick={() => setShowNewModal(false)}>
-                <X className="h-5 w-5 text-slate-500" />
+                <X className="h-5 w-5 text-zinc-400 hover:text-white" />
               </button>
             </CardHeader>
-            <CardContent>
+            <CardContent className="pt-4">
               <form onSubmit={handleCreateSubmit} className="space-y-3">
                 <div>
-                  <label className="mb-1 block text-xs font-medium text-slate-600">Vehículo</label>
+                  <label className="mb-1 block text-[11px] font-bold uppercase tracking-wider text-zinc-400">
+                    Vehículo
+                  </label>
                   <select
-                    className="h-10 w-full rounded-lg border border-slate-300 bg-white px-3 text-sm"
+                    className={SELECT_CLS}
                     value={vehicleId}
                     onChange={(e) => setVehicleId(e.target.value)}
                     required
@@ -275,11 +281,11 @@ export function OrdersKanbanPage() {
                   </select>
                 </div>
                 <div>
-                  <label className="mb-1 block text-xs font-medium text-slate-600">
+                  <label className="mb-1 block text-[11px] font-bold uppercase tracking-wider text-zinc-400">
                     Técnico responsable (opcional)
                   </label>
                   <select
-                    className="h-10 w-full rounded-lg border border-slate-300 bg-white px-3 text-sm"
+                    className={SELECT_CLS}
                     value={selectedTechId}
                     onChange={(e) => setSelectedTechId(e.target.value)}
                   >
@@ -292,7 +298,7 @@ export function OrdersKanbanPage() {
                   </select>
                 </div>
                 <div>
-                  <label className="mb-1 block text-xs font-medium text-slate-600">
+                  <label className="mb-1 block text-[11px] font-bold uppercase tracking-wider text-zinc-400">
                     Problema reportado
                   </label>
                   <Textarea
@@ -313,18 +319,18 @@ export function OrdersKanbanPage() {
 
       {/* Modal Detalle de Orden */}
       {selectedOrderId && detail && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 p-4">
-          <Card className="max-h-[90vh] w-full max-w-2xl overflow-y-auto">
-            <CardHeader className="flex-row items-center justify-between border-b border-slate-100">
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-4 backdrop-blur-sm">
+          <Card className="max-h-[90vh] w-full max-w-2xl overflow-y-auto border-[#F5B400]/40">
+            <CardHeader className="flex-row items-center justify-between border-b border-[#24272F]">
               <div>
                 <CardTitle className="flex items-center gap-2">
-                  <ClipboardList className="h-5 w-5 text-blue-700" />
+                  <ClipboardList className="h-5 w-5 text-[#F5B400]" />
                   {detail.code} — {detail.vehiclePlate}
                 </CardTitle>
-                <p className="text-xs text-slate-500">Cliente: {detail.customerName}</p>
+                <p className="text-xs text-zinc-400">Cliente: {detail.customerName}</p>
               </div>
               <button onClick={() => setSelectedOrderId(null)}>
-                <X className="h-5 w-5 text-slate-500" />
+                <X className="h-5 w-5 text-zinc-400 hover:text-white" />
               </button>
             </CardHeader>
 
@@ -334,27 +340,30 @@ export function OrdersKanbanPage() {
                 <Badge variant={detail.quoteApproved ? 'success' : 'warning'}>
                   {detail.quoteApproved ? 'Cotización Aprobada' : 'Pendiente Aprobación'}
                 </Badge>
-                <span className="ml-auto text-sm font-bold text-slate-900">
+                <span className="ml-auto font-mono text-base font-bold text-[#F5B400]">
                   Total: S/ {detail.quoteTotal.toFixed(2)}
                 </span>
               </div>
 
-              <div className="rounded-lg bg-slate-50 p-3 text-sm text-slate-700">
-                <p className="text-xs font-semibold text-slate-500">Problema reportado</p>
-                <p>{detail.problemDescription}</p>
+              <div className="rounded-sm border border-[#24272F] bg-[#0E1014] p-3 text-sm text-zinc-200">
+                <p className="text-[11px] font-bold uppercase tracking-wider text-zinc-500">
+                  Problema reportado
+                </p>
+                <p className="mt-1">{detail.problemDescription}</p>
                 {detail.diagnosisNotes && (
                   <>
-                    <p className="mt-2 text-xs font-semibold text-slate-500">Diagnóstico técnico</p>
-                    <p>{detail.diagnosisNotes}</p>
+                    <p className="mt-3 text-[11px] font-bold uppercase tracking-wider text-[#F5B400]">
+                      Diagnóstico técnico
+                    </p>
+                    <p className="mt-1">{detail.diagnosisNotes}</p>
                   </>
                 )}
               </div>
 
-              {/* Asignar técnico */}
               {canCreate && detail.status === 'RECEPCION' && (
-                <div className="flex flex-wrap items-center gap-2 rounded-lg border border-slate-200 p-3">
+                <div className="flex flex-wrap items-center gap-2 rounded-sm border border-[#24272F] bg-[#0E1014] p-3">
                   <select
-                    className="h-9 flex-1 rounded-lg border border-slate-300 px-2 text-sm"
+                    className="h-9 flex-1 rounded-sm border border-[#2D313B] bg-[#14161B] px-2 text-sm text-zinc-100"
                     value={selectedTechId || detail.technicianId || ''}
                     onChange={(e) => setSelectedTechId(e.target.value)}
                   >
@@ -386,10 +395,9 @@ export function OrdersKanbanPage() {
                 </div>
               )}
 
-              {/* Registrar Diagnóstico y Cotización */}
               {detail.status === 'DIAGNOSTICO' && user?.role !== 'CLIENTE' && (
-                <div className="space-y-2 rounded-lg border border-blue-200 bg-blue-50/50 p-3">
-                  <p className="text-xs font-bold text-blue-900">
+                <div className="space-y-2 rounded-sm border border-sky-500/30 bg-sky-500/5 p-3">
+                  <p className="text-xs font-bold uppercase tracking-wider text-sky-400">
                     Registrar Diagnóstico y Cotización
                   </p>
                   <Textarea
@@ -421,19 +429,18 @@ export function OrdersKanbanPage() {
                 </div>
               )}
 
-              {/* Aprobar Cotización (con o sin repuestos) */}
               {detail.status === 'PENDIENTE_APROBACION' &&
                 (user?.role === 'ADMIN' ||
                   user?.role === 'RECEPCION' ||
                   user?.role === 'CLIENTE') && (
-                  <div className="space-y-2 rounded-lg border border-amber-200 bg-amber-50/60 p-3">
-                    <p className="text-xs font-bold text-amber-900">
+                  <div className="space-y-2 rounded-sm border border-[#F5B400]/40 bg-[#F5B400]/5 p-3">
+                    <p className="text-xs font-bold uppercase tracking-wider text-[#F5B400]">
                       Aprobación de Cotización (descuento atómico opcional de repuesto)
                     </p>
                     {user.role !== 'CLIENTE' && (
                       <div className="flex gap-2">
                         <select
-                          className="h-9 flex-1 rounded-lg border border-slate-300 bg-white px-2 text-sm"
+                          className="h-9 flex-1 rounded-sm border border-[#2D313B] bg-[#0E1014] px-2 text-sm text-zinc-100"
                           value={selectedPartId}
                           onChange={(e) => setSelectedPartId(e.target.value)}
                         >
@@ -484,7 +491,6 @@ export function OrdersKanbanPage() {
                   </div>
                 )}
 
-              {/* Avanzar Reparación / Entrega */}
               {detail.status === 'EN_REPARACION' &&
                 (user?.role === 'ADMIN' || user?.role === 'TECNICO') && (
                   <Button
@@ -504,14 +510,13 @@ export function OrdersKanbanPage() {
                 </Button>
               )}
 
-              {/* Fotos R2 */}
               {user?.role !== 'CLIENTE' && (
-                <div className="flex items-center justify-between rounded-lg border border-slate-200 p-3">
-                  <div className="text-xs text-slate-600">
-                    <span className="font-semibold">Fotos adjuntas (R2):</span>{' '}
+                <div className="flex items-center justify-between rounded-sm border border-[#24272F] bg-[#0E1014] p-3">
+                  <div className="text-xs text-zinc-400">
+                    <span className="font-bold text-zinc-200">Fotos adjuntas (R2):</span>{' '}
                     {detail.photos.length}
                   </div>
-                  <label className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg bg-slate-100 px-3 py-1.5 text-xs font-medium text-slate-800 hover:bg-slate-200">
+                  <label className="inline-flex cursor-pointer items-center gap-1.5 rounded-sm border border-[#2D313B] bg-[#1A1D24] px-3 py-1.5 text-xs font-bold uppercase tracking-wider text-zinc-200 hover:border-[#F5B400] hover:text-[#F5B400]">
                     <Camera className="h-4 w-4" /> Adjuntar Foto
                     <input
                       type="file"
@@ -523,23 +528,22 @@ export function OrdersKanbanPage() {
                 </div>
               )}
 
-              {/* Historial auditable */}
-              <div className="border-t border-slate-100 pt-3">
-                <p className="mb-2 text-xs font-bold uppercase text-slate-500">
+              <div className="border-t border-[#24272F] pt-3">
+                <p className="mb-2 text-[11px] font-bold uppercase tracking-wider text-zinc-500">
                   Historial Auditable de Estados
                 </p>
                 <div className="space-y-1.5">
                   {detail.history.map((h) => (
                     <div
                       key={h.id}
-                      className="flex items-center justify-between rounded bg-slate-50 px-2.5 py-1.5 text-xs"
+                      className="flex items-center justify-between rounded-sm border border-[#1E2128] bg-[#0E1014] px-2.5 py-1.5 text-xs text-zinc-300"
                     >
                       <span>
-                        <strong>{h.previousStatus ?? 'INICIO'}</strong> →{' '}
-                        <strong>{h.newStatus}</strong>
+                        <strong className="text-zinc-400">{h.previousStatus ?? 'INICIO'}</strong> →{' '}
+                        <strong className="text-[#F5B400]">{h.newStatus}</strong>
                         {h.notes ? ` — ${h.notes}` : ''}
                       </span>
-                      <span className="text-slate-400">
+                      <span className="text-zinc-500">
                         {new Date(h.changedAt).toLocaleString()}
                       </span>
                     </div>

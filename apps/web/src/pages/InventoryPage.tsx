@@ -21,7 +21,6 @@ export function InventoryPage() {
   const [movReason, setMovReason] = useState('');
   const [feedback, setFeedback] = useState<string | null>(null);
 
-  // Create form
   const [sku, setSku] = useState('');
   const [name, setName] = useState('');
   const [brand, setBrand] = useState('');
@@ -102,10 +101,12 @@ export function InventoryPage() {
 
   return (
     <div className="space-y-4">
-      <div className="flex flex-wrap items-center justify-between gap-3">
+      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#24272F] pb-4">
         <div>
-          <h2 className="text-xl font-bold text-slate-900">Inventario de Repuestos</h2>
-          <p className="text-sm text-slate-500">
+          <h2 className="font-display text-2xl font-extrabold uppercase tracking-wider text-white">
+            Inventario de Repuestos
+          </h2>
+          <p className="text-xs text-zinc-400">
             Control atómico de stock (cero race conditions) y alertas mínimas
           </p>
         </div>
@@ -117,7 +118,7 @@ export function InventoryPage() {
       </div>
 
       {feedback && (
-        <div className="flex items-center justify-between rounded-lg border border-blue-200 bg-blue-50 px-4 py-2.5 text-sm text-blue-900">
+        <div className="flex items-center justify-between rounded-sm border border-[#F5B400]/40 bg-[#F5B400]/10 px-4 py-2.5 text-xs font-medium text-[#F5B400]">
           <span>{feedback}</span>
           <button onClick={() => setFeedback(null)}>
             <X className="h-4 w-4" />
@@ -133,7 +134,7 @@ export function InventoryPage() {
           onChange={(e) => setSearch(e.target.value)}
         />
         <Button
-          variant={lowStockOnly ? 'destructive' : 'outline'}
+          variant={lowStockOnly ? 'destructive' : 'secondary'}
           size="sm"
           onClick={() => setLowStockOnly((v) => !v)}
         >
@@ -144,7 +145,7 @@ export function InventoryPage() {
       <Card>
         <CardContent className="overflow-x-auto p-0">
           <table className="w-full text-left text-sm">
-            <thead className="border-b border-slate-200 bg-slate-50 text-xs uppercase text-slate-500">
+            <thead className="border-b border-[#24272F] bg-[#0E1014] text-[11px] font-bold uppercase tracking-wider text-zinc-400">
               <tr>
                 <th className="px-4 py-3">SKU</th>
                 <th className="px-4 py-3">Repuesto</th>
@@ -154,46 +155,50 @@ export function InventoryPage() {
                 <th className="px-4 py-3 text-right">Acciones</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-slate-100">
+            <tbody className="divide-y divide-[#1E2128]">
               {parts.map((part) => {
                 const isLow = part.stockCurrent <= part.stockMin;
                 return (
-                  <tr key={part.id} className="hover:bg-slate-50">
-                    <td className="px-4 py-3 font-mono text-xs font-bold">{part.sku}</td>
+                  <tr key={part.id} className="hover:bg-[#191C22]">
+                    <td className="px-4 py-3 font-mono text-xs font-bold text-[#F5B400]">
+                      {part.sku}
+                    </td>
                     <td className="px-4 py-3">
-                      <p className="font-medium text-slate-900">{part.name}</p>
-                      <p className="text-xs text-slate-500">{part.brand}</p>
+                      <p className="font-semibold text-white">{part.name}</p>
+                      <p className="text-xs text-zinc-400">{part.brand}</p>
                     </td>
                     <td className="px-4 py-3">
                       <Badge variant={isLow ? 'destructive' : 'success'}>
                         {part.stockCurrent} / mín {part.stockMin}
                       </Badge>
                     </td>
-                    <td className="px-4 py-3 font-medium">S/ {part.unitPrice.toFixed(2)}</td>
-                    <td className="px-4 py-3 text-slate-600">{part.supplier}</td>
+                    <td className="px-4 py-3 font-mono font-bold text-zinc-100">
+                      S/ {part.unitPrice.toFixed(2)}
+                    </td>
+                    <td className="px-4 py-3 text-zinc-400">{part.supplier}</td>
                     <td className="px-4 py-3 text-right">
                       {(user?.role === 'ADMIN' || user?.role === 'RECEPCION') && (
                         <div className="inline-flex gap-1.5">
                           <Button
                             size="sm"
-                            variant="outline"
+                            variant="secondary"
                             onClick={() => {
                               setMovPart(part);
                               setMovType('IN');
                             }}
                           >
-                            <ArrowUpCircle className="h-3.5 w-3.5 text-emerald-600" /> Ingreso
+                            <ArrowUpCircle className="h-3.5 w-3.5 text-emerald-400" /> Ingreso
                           </Button>
                           {user.role === 'ADMIN' && (
                             <Button
                               size="sm"
-                              variant="outline"
+                              variant="secondary"
                               onClick={() => {
                                 setMovPart(part);
                                 setMovType('OUT');
                               }}
                             >
-                              <ArrowDownCircle className="h-3.5 w-3.5 text-red-600" /> Salida
+                              <ArrowDownCircle className="h-3.5 w-3.5 text-red-400" /> Salida
                             </Button>
                           )}
                         </div>
@@ -204,7 +209,7 @@ export function InventoryPage() {
               })}
               {parts.length === 0 && (
                 <tr>
-                  <td colSpan={6} className="px-4 py-8 text-center text-slate-400">
+                  <td colSpan={6} className="px-4 py-8 text-center text-zinc-500">
                     <Package className="mx-auto mb-2 h-6 w-6" />
                     No se encontraron repuestos
                   </td>
@@ -216,15 +221,15 @@ export function InventoryPage() {
       </Card>
 
       {showCreate && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 p-4">
-          <Card className="w-full max-w-md">
-            <CardHeader className="flex-row items-center justify-between">
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-4 backdrop-blur-sm">
+          <Card className="w-full max-w-md border-[#F5B400]/40">
+            <CardHeader className="flex-row items-center justify-between border-b border-[#24272F]">
               <CardTitle>Nuevo Repuesto</CardTitle>
               <button onClick={() => setShowCreate(false)}>
-                <X className="h-5 w-5 text-slate-500" />
+                <X className="h-5 w-5 text-zinc-400" />
               </button>
             </CardHeader>
-            <CardContent>
+            <CardContent className="pt-4">
               <form onSubmit={handleCreate} className="space-y-3">
                 <Input placeholder="SKU (ej: FLT-009)" value={sku} onChange={(e) => setSku(e.target.value)} required />
                 <Input placeholder="Nombre" value={name} onChange={(e) => setName(e.target.value)} required />
@@ -245,20 +250,21 @@ export function InventoryPage() {
       )}
 
       {movPart && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 p-4">
-          <Card className="w-full max-w-sm">
-            <CardHeader className="flex-row items-center justify-between">
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-4 backdrop-blur-sm">
+          <Card className="w-full max-w-sm border-[#F5B400]/40">
+            <CardHeader className="flex-row items-center justify-between border-b border-[#24272F]">
               <CardTitle>
                 Movimiento {movType} — {movPart.sku}
               </CardTitle>
               <button onClick={() => setMovPart(null)}>
-                <X className="h-5 w-5 text-slate-500" />
+                <X className="h-5 w-5 text-zinc-400" />
               </button>
             </CardHeader>
-            <CardContent>
+            <CardContent className="pt-4">
               <form onSubmit={handleMovement} className="space-y-3">
-                <p className="text-xs text-slate-500">
-                  {movPart.name} (Stock actual: <strong>{movPart.stockCurrent}</strong>)
+                <p className="text-xs text-zinc-400">
+                  {movPart.name} (Stock actual:{' '}
+                  <strong className="text-[#F5B400]">{movPart.stockCurrent}</strong>)
                 </p>
                 <Input
                   type="number"
