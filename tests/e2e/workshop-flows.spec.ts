@@ -13,7 +13,7 @@ test.describe('SGIT AutoServicio Total — Flujos Críticos E2E', () => {
     await page.getByRole('button', { name: /acceder al sistema/i }).click();
     await page.locator('input[type="email"]').fill(ADMIN_EMAIL);
     await page.locator('input[type="password"]').fill(ADMIN_PASSWORD);
-    await page.getByRole('button', { name: /iniciar sesión/i }).click();
+    await page.locator('button[type="submit"]').filter({ hasText: /iniciar sesión/i }).click();
 
     await expect(page.getByText('Tablero Kanban de Órdenes')).toBeVisible();
 
@@ -73,7 +73,7 @@ test.describe('SGIT AutoServicio Total — Flujos Críticos E2E', () => {
     await page.getByRole('button', { name: /acceder al sistema/i }).click();
     await page.locator('input[type="email"]').fill(ADMIN_EMAIL);
     await page.locator('input[type="password"]').fill(ADMIN_PASSWORD);
-    await page.getByRole('button', { name: /iniciar sesión/i }).click();
+    await page.locator('button[type="submit"]').filter({ hasText: /iniciar sesión/i }).click();
 
     // Ir al módulo de Auxilio 24/7
     await page.getByRole('button', { name: /auxilio 24\/7/i }).first().click();
@@ -90,7 +90,7 @@ test.describe('SGIT AutoServicio Total — Flujos Críticos E2E', () => {
     if (vehVal) await vehSelect.selectOption(vehVal);
 
     const addressRef = `Av. Arequipa E2E ${Date.now()}`;
-    await page.getByPlaceholder(/referencia de dirección/i).fill(addressRef);
+    await page.getByPlaceholder(/javier prado/i).fill(addressRef);
     await page.getByRole('button', { name: /enviar solicitud de auxilio/i }).click();
 
     await expect(page.getByText(addressRef)).toBeVisible();
