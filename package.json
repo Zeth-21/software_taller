@@ -19,6 +19,7 @@
     "docker:down": "docker compose down"
   },
   "devDependencies": {
+    "@playwright/test": "^1.66.0",
     "turbo": "^2.5.4",
     "typescript": "^5.8.3"
   }
