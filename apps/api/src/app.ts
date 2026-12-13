@@ -14,6 +14,12 @@ import { createOrdersRoutes } from './modules/orders/infrastructure/orders.route
 import type { RoadsideRepositoryPort } from './modules/roadside/application/ports.js';
 import { RoadsideService } from './modules/roadside/application/roadside.service.js';
 import { createRoadsideRoutes } from './modules/roadside/infrastructure/roadside.routes.js';
+import { HoneypotService } from './modules/security/application/honeypot.service.js';
+import { createHoneypotGuardMiddleware } from './modules/security/infrastructure/honeypot.middleware.js';
+import {
+  createSecurityAdminRoutes,
+  registerHoneypotDecoyRoutes,
+} from './modules/security/infrastructure/honeypot.routes.js';
 import type {
   KpiRepositoryPort,
   StaffRepositoryPort,
@@ -31,6 +37,7 @@ import type { ObjectStoragePort } from './shared/storage/r2-presigner.js';
 export interface AppDependencies {
   jwtSecret: string;
   corsOrigin?: string;
+  loadTestKey?: string;
   cache: CachePort;
   queue: NotificationQueuePort;
   storage: ObjectStoragePort;
@@ -81,6 +88,10 @@ export function createApp(deps: AppDependencies): OpenAPIHono<{ Variables: AppVa
   );
 
   app.onError(problemDetailsErrorHandler);
+
+  // Defensa activa Honeypot (Capa 1, 2 y 3)
+  const honeypotService = new HoneypotService(deps.cache, deps.loadTestKey);
+  app.use('*', createHoneypotGuardMiddleware(honeypotService));
 
   // Healthcheck
   const healthRoute = createRoute({
@@ -140,12 +151,16 @@ export function createApp(deps: AppDependencies): OpenAPIHono<{ Variables: AppVa
 
   const authMiddleware = createAuthMiddleware(deps.jwtSecret);
 
+  // Capa 2: Rutas señuelo anti-escáneres y auto-ban en Redis
+  registerHoneypotDecoyRoutes(app, honeypotService);
+
   const apiV1 = new OpenAPIHono<{ Variables: AppVariables }>();
-  apiV1.route('/', createStaffRoutes(staffService, authMiddleware));
+  apiV1.route('/', createStaffRoutes(staffService, authMiddleware, honeypotService));
   apiV1.route('/', createInventoryRoutes(inventoryService, authMiddleware));
   apiV1.route('/', createOrdersRoutes(ordersService, authMiddleware));
-  apiV1.route('/', createRoadsideRoutes(roadsideService, authMiddleware));
+  apiV1.route('/', createRoadsideRoutes(roadsideService, authMiddleware, honeypotService));
   apiV1.route('/', createAssistantRoutes(assistantService, authMiddleware));
+  apiV1.route('/', createSecurityAdminRoutes(honeypotService, authMiddleware));
 
   app.route('/api/v1', apiV1);
 

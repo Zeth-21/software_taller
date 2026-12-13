@@ -3,6 +3,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { AlertTriangle, BarChart3, Clock, DollarSign, Users, Wrench } from 'lucide-react';
 import { type FormEvent, useState } from 'react';
 import { Badge } from '@/components/ui/badge';
+import { HoneypotRadarPanel } from '@/components/security/HoneypotRadarPanel';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { FormField, Input, Select } from '@/components/ui/input';
@@ -186,7 +187,9 @@ export function DashboardKpisPage() {
       )}
 
       {user?.role === 'ADMIN' && (
-        <Card>
+        <>
+          <HoneypotRadarPanel />
+          <Card>
           <CardHeader>
             <CardTitle className="flex items-center gap-2 text-base">
               <Users className="h-4 w-4 text-[#F5B400]" /> Gestión de Personal (RBAC)
@@ -255,6 +258,7 @@ export function DashboardKpisPage() {
             </div>
           </CardContent>
         </Card>
+        </>
       )}
     </div>
   );

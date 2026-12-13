@@ -22,6 +22,8 @@ export const CreateRoadsideRequestSchema = z.object({
   lat: z.number().min(-90).max(90),
   lng: z.number().min(-180).max(180),
   addressRef: z.string().trim().min(5).max(500),
+  /** Campo trampa invisible anti-bot (Capa 1 Honeypot). Humanos lo dejan vacío. */
+  website: z.string().max(200).optional(),
 });
 export type CreateRoadsideRequest = z.infer<typeof CreateRoadsideRequestSchema>;
 

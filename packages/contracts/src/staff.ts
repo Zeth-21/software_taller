@@ -14,6 +14,8 @@ export type User = z.infer<typeof UserSchema>;
 export const LoginRequestSchema = z.object({
   email: z.string().trim().toLowerCase().email(),
   password: z.string().min(8),
+  /** Campo trampa invisible anti-bot (Capa 1 Honeypot). Humanos lo dejan vacío. */
+  website: z.string().max(200).optional(),
 });
 export type LoginRequest = z.infer<typeof LoginRequestSchema>;
 
@@ -23,6 +25,8 @@ export const RegisterClientRequestSchema = z.object({
   phone: z.string().trim().min(6).max(30),
   email: z.string().trim().toLowerCase().email(),
   password: z.string().min(8),
+  /** Campo trampa invisible anti-bot (Capa 1 Honeypot). Humanos lo dejan vacío. */
+  website: z.string().max(200).optional(),
 });
 export type RegisterClientRequest = z.infer<typeof RegisterClientRequestSchema>;
 

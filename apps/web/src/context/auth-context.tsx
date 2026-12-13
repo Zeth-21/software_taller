@@ -5,7 +5,7 @@ import { apiClient } from '@/lib/api-client';
 interface AuthContextValue {
   user: User | null;
   isLoading: boolean;
-  login: (email: string, password: string) => Promise<void>;
+  login: (email: string, password: string, website?: string) => Promise<void>;
   register: (input: RegisterClientRequest) => Promise<void>;
   logout: () => void;
 }
@@ -32,8 +32,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       .finally(() => setIsLoading(false));
   }, []);
 
-  const login = async (email: string, password: string) => {
-    const res = await apiClient.login({ email, password });
+  const login = async (email: string, password: string, website?: string) => {
+    const res = await apiClient.login({
+      email,
+      password,
+      ...(website ? { website } : {}),
+    });
     localStorage.setItem('sgit_access_token', res.accessToken);
     setUser(res.user);
   };

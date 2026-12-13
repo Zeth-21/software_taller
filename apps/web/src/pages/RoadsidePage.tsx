@@ -4,6 +4,7 @@ import 'leaflet/dist/leaflet.css';
 import { ExternalLink, LocateFixed, MapPin, Navigation, Plus, Truck, X } from 'lucide-react';
 import { type FormEvent, useEffect, useRef, useState } from 'react';
 import { Badge } from '@/components/ui/badge';
+import { HoneypotField } from '@/components/security/HoneypotField';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { FormField, Input, Select } from '@/components/ui/input';
@@ -26,6 +27,7 @@ export function RoadsidePage() {
   const [lat, setLat] = useState('-12.046374');
   const [lng, setLng] = useState('-77.042793');
   const [addressRef, setAddressRef] = useState('');
+  const [roadsideWebsite, setRoadsideWebsite] = useState('');
   const [feedback, setFeedback] = useState<string | null>(null);
 
   const roadsideQuery = useQuery({
@@ -94,6 +96,7 @@ export function RoadsidePage() {
     onSuccess: () => {
       setShowCreate(false);
       setAddressRef('');
+      setRoadsideWebsite('');
       setFeedback('Emergencia vial registrada en estado SOLICITADO');
       refresh();
     },
@@ -150,6 +153,7 @@ export function RoadsidePage() {
       lat: Number(lat),
       lng: Number(lng),
       addressRef,
+      ...(roadsideWebsite ? { website: roadsideWebsite } : {}),
     });
   };
 
@@ -295,7 +299,12 @@ export function RoadsidePage() {
         subtitle="Despacho de emergencia 24/7 con coordenadas GPS"
         icon={<Truck className="h-4 w-4" />}
       >
-        <form onSubmit={handleCreate} className="space-y-3.5">
+        <form onSubmit={handleCreate} className="relative space-y-3.5">
+          <HoneypotField
+            id="roadside-website"
+            value={roadsideWebsite}
+            onChange={setRoadsideWebsite}
+          />
           <FormField label="Cliente" required>
             <Select
               value={customerId}

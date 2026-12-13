@@ -28,6 +28,8 @@ tags:
     description: Auxilio mecánico vial 24/7
   - name: Reports
     description: Dashboard operativo y KPIs
+  - name: Security
+    description: Defensa activa Honeypot (3 capas), telemetría y gestión de bloqueos (solo ADMIN)
 
 security:
   - bearerAuth: []
@@ -100,6 +102,9 @@ paths:
                 password:
                   type: string
                   minLength: 8
+                website:
+                  type: string
+                  description: Campo trampa invisible anti-bot (Capa 1 Honeypot). Debe permanecer vacío.
       responses:
         '201':
           description: Cliente registrado y autenticado
@@ -792,6 +797,40 @@ paths:
               schema:
                 $ref: '#/components/schemas/OperationalKpis'
 
+  /api/v1/security/honeypot/summary:
+    get:
+      tags: [Security]
+      summary: Resumen del Radar Honeypot (eventos, IPs bloqueadas y trampas activas) — Solo ADMIN
+      responses:
+        '200':
+          description: Telemetría del sistema Honeypot
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HoneypotSummary'
+        '403':
+          $ref: '#/components/responses/ProblemError'
+
+  /api/v1/security/honeypot/bans/{ip}:
+    delete:
+      tags: [Security]
+      summary: Desbloquear una IP baneada por el sistema Honeypot — Solo ADMIN
+      parameters:
+        - name: ip
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Resultado del desbloqueo de IP
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UnbanIpResponse'
+        '403':
+          $ref: '#/components/responses/ProblemError'
+
 components:
   securitySchemes:
     bearerAuth:
@@ -879,6 +918,9 @@ components:
         password:
           type: string
           minLength: 8
+        website:
+          type: string
+          description: Campo trampa invisible anti-bot (Capa 1 Honeypot). Debe permanecer vacío.
 
     LoginResponse:
       type: object
@@ -1410,6 +1452,9 @@ components:
         addressRef:
           type: string
           minLength: 5
+        website:
+          type: string
+          description: Campo trampa invisible anti-bot (Capa 1 Honeypot). Debe permanecer vacío.
 
     OperationalKpis:
       type: object
@@ -1483,3 +1528,110 @@ components:
                 type: integer
               avgRepairHours:
                 type: number
+
+    HoneypotLayer:
+      type: string
+      enum: [LAYER_1_FORM_TRAP, LAYER_2_DECOY_ROUTE, LAYER_3_CANARY_CREDENTIAL]
+
+    HoneypotSeverity:
+      type: string
+      enum: [MEDIUM, HIGH, CRITICAL]
+
+    HoneypotEvent:
+      type: object
+      required: [id, timestamp, ip, layer, severity, method, path, userAgent, detail, banned, exempt]
+      properties:
+        id:
+          type: string
+        timestamp:
+          type: string
+          format: date-time
+        ip:
+          type: string
+        layer:
+          $ref: '#/components/schemas/HoneypotLayer'
+        severity:
+          $ref: '#/components/schemas/HoneypotSeverity'
+        method:
+          type: string
+        path:
+          type: string
+        userAgent:
+          type: string
+        detail:
+          type: string
+        banned:
+          type: boolean
+        exempt:
+          type: boolean
+
+    HoneypotBan:
+      type: object
+      required: [ip, layer, reason, path, bannedAt, expiresAt, ttlSeconds, hitCount]
+      properties:
+        ip:
+          type: string
+        layer:
+          $ref: '#/components/schemas/HoneypotLayer'
+        reason:
+          type: string
+        path:
+          type: string
+        bannedAt:
+          type: string
+          format: date-time
+        expiresAt:
+          type: string
+          format: date-time
+        ttlSeconds:
+          type: integer
+        hitCount:
+          type: integer
+
+    HoneypotSummary:
+      type: object
+      required: [stats, activeBans, recentEvents, canaryAccounts, decoyRoutes]
+      properties:
+        stats:
+          type: object
+          required: [totalEvents, activeBansCount, byLayer]
+          properties:
+            totalEvents:
+              type: integer
+            activeBansCount:
+              type: integer
+            byLayer:
+              type: object
+              required: [LAYER_1_FORM_TRAP, LAYER_2_DECOY_ROUTE, LAYER_3_CANARY_CREDENTIAL]
+              properties:
+                LAYER_1_FORM_TRAP:
+                  type: integer
+                LAYER_2_DECOY_ROUTE:
+                  type: integer
+                LAYER_3_CANARY_CREDENTIAL:
+                  type: integer
+        activeBans:
+          type: array
+          items:
+            $ref: '#/components/schemas/HoneypotBan'
+        recentEvents:
+          type: array
+          items:
+            $ref: '#/components/schemas/HoneypotEvent'
+        canaryAccounts:
+          type: array
+          items:
+            type: string
+        decoyRoutes:
+          type: array
+          items:
+            type: string
+
+    UnbanIpResponse:
+      type: object
+      required: [ip, unbanned]
+      properties:
+        ip:
+          type: string
+        unbanned:
+          type: boolean

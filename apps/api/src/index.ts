@@ -62,6 +62,7 @@ export default {
     const app = createApp({
       jwtSecret: env.JWT_SECRET ?? 'dev-super-secret-change-in-production-min-32-chars',
       corsOrigin: env.CORS_ORIGIN,
+      loadTestKey: env.LOAD_TEST_KEY,
       cache,
       queue,
       storage,

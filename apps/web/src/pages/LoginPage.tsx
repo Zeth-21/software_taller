@@ -24,6 +24,7 @@ import { type FormEvent, useState } from 'react';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { PublicChatWidget } from '@/components/chat/PublicChatWidget';
+import { HoneypotField } from '@/components/security/HoneypotField';
 import { FormField, Input } from '@/components/ui/input';
 import {
   InteractivePartsLightbox,
@@ -280,11 +281,13 @@ export function LoginPage() {
 
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
+  const [loginWebsite, setLoginWebsite] = useState('');
   const [regName, setRegName] = useState('');
   const [regDoc, setRegDoc] = useState('');
   const [regPhone, setRegPhone] = useState('');
   const [regEmail, setRegEmail] = useState('');
   const [regPassword, setRegPassword] = useState('');
+  const [regWebsite, setRegWebsite] = useState('');
 
   const [error, setError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
@@ -310,7 +313,7 @@ export function LoginPage() {
     setError(null);
     setSubmitting(true);
     try {
-      await login(email, password);
+      await login(email, password, loginWebsite || undefined);
     } catch (err) {
       setError(err instanceof ApiProblemError ? err.message : 'Error al iniciar sesión');
     } finally {
@@ -329,6 +332,7 @@ export function LoginPage() {
         phone: regPhone,
         email: regEmail,
         password: regPassword,
+        ...(regWebsite ? { website: regWebsite } : {}),
       });
     } catch (err) {
       setError(err instanceof ApiProblemError ? err.message : 'Error al crear la cuenta');
@@ -860,7 +864,8 @@ export function LoginPage() {
         </div>
 
         {authTab === 'login' ? (
-          <form onSubmit={handleLogin} className="space-y-4">
+          <form onSubmit={handleLogin} className="relative space-y-4">
+            <HoneypotField id="login-website" value={loginWebsite} onChange={setLoginWebsite} />
             <FormField label="Correo electrónico" required>
               <Input
                 type="email"
@@ -902,7 +907,8 @@ export function LoginPage() {
             </Button>
           </form>
         ) : (
-          <form onSubmit={handleRegister} className="space-y-3.5">
+          <form onSubmit={handleRegister} className="relative space-y-3.5">
+            <HoneypotField id="register-website" value={regWebsite} onChange={setRegWebsite} />
             <FormField label="Nombre completo" required>
               <Input
                 placeholder="Ej: Juan Pérez"

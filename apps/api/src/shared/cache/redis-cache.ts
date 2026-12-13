@@ -80,6 +80,50 @@ export class NoopCache implements CachePort {
   }
 }
 
+interface MemoryEntry {
+  value: unknown;
+  expiresAt: number;
+}
+
+/**
+ * Caché en memoria con soporte de TTL para pruebas automatizadas (Vitest)
+ * y desarrollo local sin credenciales de Upstash Redis.
+ */
+export class InMemoryCache implements CachePort {
+  private readonly store = new Map<string, MemoryEntry>();
+
+  public async get<T>(key: string): Promise<T | null> {
+    const entry = this.store.get(key);
+    if (!entry) return null;
+    if (Date.now() >= entry.expiresAt) {
+      this.store.delete(key);
+      return null;
+    }
+    return structuredClone(entry.value) as T;
+  }
+
+  public async set<T>(key: string, value: T, ttlSeconds: number): Promise<void> {
+    this.store.set(key, {
+      value: structuredClone(value),
+      expiresAt: Date.now() + ttlSeconds * 1000,
+    });
+  }
+
+  public async del(...keys: string[]): Promise<void> {
+    for (const key of keys) {
+      this.store.delete(key);
+    }
+  }
+
+  public async delByPrefix(prefix: string): Promise<void> {
+    for (const key of this.store.keys()) {
+      if (key.startsWith(prefix)) {
+        this.store.delete(key);
+      }
+    }
+  }
+}
+
 export function createCache(url?: string, token?: string): CachePort {
   if (url && token) {
     return new UpstashRedisCache(url, token);

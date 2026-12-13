@@ -13,14 +13,21 @@ import {
   UuidSchema,
 } from '@sgit/contracts';
 import type { MiddlewareHandler } from 'hono';
-import { Errors } from '../../../shared/errors/problem-details.js';
+import { AppError, Errors } from '../../../shared/errors/problem-details.js';
 import { type AppVariables, requireRoles } from '../../../shared/middleware/auth.js';
+import type { HoneypotService } from '../../security/application/honeypot.service.js';
+import {
+  extractClientIp,
+  isCanaryEmail,
+  isHoneypotFieldTriggered,
+} from '../../security/domain/honeypot-policy.js';
 import type { StaffService } from '../application/staff.service.js';
 import { RBAC } from '../domain/rbac.js';
 
 export function createStaffRoutes(
   staffService: StaffService,
   authMiddleware: MiddlewareHandler<{ Variables: AppVariables }>,
+  honeypotService: HoneypotService,
 ): OpenAPIHono<{ Variables: AppVariables }> {
   const router = new OpenAPIHono<{ Variables: AppVariables }>();
 
@@ -45,6 +52,46 @@ export function createStaffRoutes(
 
   router.openapi(loginRoute, async (c) => {
     const body = c.req.valid('json');
+    const ip = extractClientIp((name) => c.req.header(name));
+    const userAgent = c.req.header('user-agent') ?? 'unknown';
+    const loadTestHeader = c.req.header('x-load-test-key');
+    const requestId = c.get('requestId');
+
+    if (isHoneypotFieldTriggered(body.website)) {
+      await honeypotService.recordTrigger({
+        ip,
+        layer: 'LAYER_1_FORM_TRAP',
+        severity: 'MEDIUM',
+        method: c.req.method,
+        path: c.req.path,
+        userAgent,
+        detail: 'Campo trampa "website" completado en formulario de Login',
+        requestId,
+        loadTestHeader,
+      });
+      throw new AppError({
+        type: '/errors/honeypot-triggered',
+        title: 'Forbidden',
+        status: 403,
+        detail: 'Solicitud rechazada por política de seguridad.',
+      });
+    }
+
+    if (isCanaryEmail(body.email)) {
+      await honeypotService.recordTrigger({
+        ip,
+        layer: 'LAYER_3_CANARY_CREDENTIAL',
+        severity: 'CRITICAL',
+        method: c.req.method,
+        path: c.req.path,
+        userAgent,
+        detail: `Intento de acceso con credencial canario (${body.email})`,
+        requestId,
+        loadTestHeader,
+      });
+      throw Errors.invalidCredentials();
+    }
+
     const result = await staffService.login(body);
     return c.json(result, 200);
   });
@@ -70,6 +117,26 @@ export function createStaffRoutes(
 
   router.openapi(registerRoute, async (c) => {
     const body = c.req.valid('json');
+    if (isHoneypotFieldTriggered(body.website)) {
+      await honeypotService.recordTrigger({
+        ip: extractClientIp((name) => c.req.header(name)),
+        layer: 'LAYER_1_FORM_TRAP',
+        severity: 'MEDIUM',
+        method: c.req.method,
+        path: c.req.path,
+        userAgent: c.req.header('user-agent') ?? 'unknown',
+        detail: 'Campo trampa "website" completado en formulario de Registro',
+        requestId: c.get('requestId'),
+        loadTestHeader: c.req.header('x-load-test-key'),
+      });
+      throw new AppError({
+        type: '/errors/honeypot-triggered',
+        title: 'Forbidden',
+        status: 403,
+        detail: 'Solicitud rechazada por política de seguridad.',
+      });
+    }
+
     const result = await staffService.registerClient(body);
     return c.json(result, 201);
   });

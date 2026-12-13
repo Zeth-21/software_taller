@@ -9,14 +9,20 @@ import {
   UuidSchema,
 } from '@sgit/contracts';
 import type { MiddlewareHandler } from 'hono';
-import { Errors } from '../../../shared/errors/problem-details.js';
+import { AppError, Errors } from '../../../shared/errors/problem-details.js';
 import { type AppVariables, requireRoles } from '../../../shared/middleware/auth.js';
+import type { HoneypotService } from '../../security/application/honeypot.service.js';
+import {
+  extractClientIp,
+  isHoneypotFieldTriggered,
+} from '../../security/domain/honeypot-policy.js';
 import { RBAC } from '../../staff/domain/rbac.js';
 import type { RoadsideService } from '../application/roadside.service.js';
 
 export function createRoadsideRoutes(
   roadsideService: RoadsideService,
   authMiddleware: MiddlewareHandler<{ Variables: AppVariables }>,
+  honeypotService: HoneypotService,
 ): OpenAPIHono<{ Variables: AppVariables }> {
   const router = new OpenAPIHono<{ Variables: AppVariables }>();
   router.use('/roadside', authMiddleware);
@@ -66,6 +72,27 @@ export function createRoadsideRoutes(
     const authUser = c.get('authUser');
     if (!authUser) throw Errors.unauthorized();
     const body = c.req.valid('json');
+
+    if (isHoneypotFieldTriggered(body.website)) {
+      await honeypotService.recordTrigger({
+        ip: extractClientIp((name) => c.req.header(name)),
+        layer: 'LAYER_1_FORM_TRAP',
+        severity: 'MEDIUM',
+        method: c.req.method,
+        path: c.req.path,
+        userAgent: c.req.header('user-agent') ?? 'unknown',
+        detail: 'Campo trampa "website" completado en formulario de Auxilio Vial 24/7',
+        requestId: c.get('requestId'),
+        loadTestHeader: c.req.header('x-load-test-key'),
+      });
+      throw new AppError({
+        type: '/errors/honeypot-triggered',
+        title: 'Forbidden',
+        status: 403,
+        detail: 'Solicitud rechazada por política de seguridad.',
+      });
+    }
+
     const created = await roadsideService.create(body, { id: authUser.sub, role: authUser.role });
     return c.json(created, 201);
   });

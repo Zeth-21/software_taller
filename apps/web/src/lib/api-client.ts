@@ -10,6 +10,7 @@ import type {
   CreateVehicleRequest,
   CreateWorkOrderRequest,
   Customer,
+  HoneypotSummary,
   InventoryMovement,
   LoginRequest,
   LoginResponse,
@@ -26,6 +27,7 @@ import type {
   RoadsideRequest,
   SubmitDiagnosisRequest,
   TransitionOrderStatusRequest,
+  UnbanIpResponse,
   UpdateRoadsideStatusRequest,
   UpdateRoadsideStatusResponse,
   User,
@@ -216,5 +218,12 @@ export const apiClient = {
     request<AdminCopilotResponse>('/api/v1/assistant/copilot', {
       method: 'POST',
       body: JSON.stringify(body),
+    }),
+
+  // Security / Radar Honeypot (solo ADMIN)
+  getHoneypotSummary: () => request<HoneypotSummary>('/api/v1/security/honeypot/summary'),
+  unbanHoneypotIp: (ip: string) =>
+    request<UnbanIpResponse>(`/api/v1/security/honeypot/bans/${encodeURIComponent(ip)}`, {
+      method: 'DELETE',
     }),
 };
