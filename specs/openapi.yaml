@@ -6,7 +6,7 @@ info:
     Contrato formal OpenAPI 3.0 del Sistema de Gestión Integral del Taller (SGIT)
     "AutoServicio Total". Arquitectura Monolito Modular Hexagonal sobre Cloudflare Workers.
 servers:
-  - url: https://api.tudominio.com
+  - url: https://api.carfixpro.dev
     description: Producción (Cloudflare Edge)
   - url: http://localhost:8787
     description: Desarrollo local (Wrangler / Node)

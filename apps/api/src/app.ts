@@ -76,11 +76,20 @@ export function createApp(deps: AppDependencies): OpenAPIHono<{ Variables: AppVa
     },
   });
 
+  const rawCorsOrigin = deps.corsOrigin?.trim();
+  const allowedOrigins =
+    !rawCorsOrigin || rawCorsOrigin === '*'
+      ? '*'
+      : rawCorsOrigin
+          .split(',')
+          .map((o) => o.trim())
+          .filter(Boolean);
+
   app.use('*', requestContextMiddleware);
   app.use(
     '*',
     cors({
-      origin: deps.corsOrigin ?? '*',
+      origin: allowedOrigins,
       allowMethods: ['GET', 'POST', 'PATCH', 'PUT', 'DELETE', 'OPTIONS'],
       allowHeaders: ['Content-Type', 'Authorization', 'X-Request-Id', 'X-Load-Test-Key'],
       maxAge: 86400,
