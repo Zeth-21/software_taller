@@ -53,6 +53,7 @@ export function createOrdersRoutes(
   router.openapi(trackOrderRoute, async (c) => {
     const { code } = c.req.valid('param');
     const tracking = await ordersService.trackOrderByCode(code);
+    c.header('Cache-Control', 'public, max-age=15, s-maxage=30, stale-while-revalidate=60');
     return c.json(tracking, 200);
   });
 

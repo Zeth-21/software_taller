@@ -21,6 +21,8 @@ import {
 const EVENTS_KEY = 'honeypot:events';
 const BANS_INDEX_KEY = 'honeypot:bans:index';
 const banKey = (ip: string): string => `honeypot:ban:${ip}`;
+const CLEAN_IP_LOCAL_TTL_MS = 5000;
+const CLEAN_IP_MAX_ENTRIES = 2000;
 
 export interface RecordHoneypotTriggerInput {
   ip: string;
@@ -36,6 +38,8 @@ export interface RecordHoneypotTriggerInput {
 }
 
 export class HoneypotService {
+  private readonly cleanIpLocalCache = new Map<string, number>();
+
   constructor(
     private readonly cache: CachePort,
     private readonly loadTestKey?: string,
@@ -52,9 +56,21 @@ export class HoneypotService {
 
   public async isIpBanned(ip: string): Promise<HoneypotBan | null> {
     if (!ip) return null;
+    const now = Date.now();
+    const cleanUntil = this.cleanIpLocalCache.get(ip);
+    if (cleanUntil !== undefined && now < cleanUntil) {
+      return null;
+    }
+
     const ban = await this.cache.get<HoneypotBan>(banKey(ip));
-    if (!ban) return null;
-    if (Date.parse(ban.expiresAt) <= Date.now()) {
+    if (!ban) {
+      if (this.cleanIpLocalCache.size >= CLEAN_IP_MAX_ENTRIES) {
+        this.cleanIpLocalCache.clear();
+      }
+      this.cleanIpLocalCache.set(ip, now + CLEAN_IP_LOCAL_TTL_MS);
+      return null;
+    }
+    if (Date.parse(ban.expiresAt) <= now) {
       await this.cache.del(banKey(ip));
       return null;
     }
@@ -73,6 +89,7 @@ export class HoneypotService {
     let banned = false;
 
     if (!exempt && input.ip) {
+      this.cleanIpLocalCache.delete(input.ip);
       const existingBan = await this.cache.get<HoneypotBan>(banKey(input.ip));
       const ban: HoneypotBan = {
         ip: input.ip,

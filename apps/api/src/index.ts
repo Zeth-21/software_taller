@@ -12,7 +12,8 @@ import { logJson } from './shared/logging/logger.js';
 import { processNotificationEvent } from './shared/queue/email-consumer.js';
 import {
   CloudflareNotificationQueue,
-  WaitUntilNotificationQueue,
+  processPendingNotificationRetries,
+  ResilientWaitUntilQueue,
 } from './shared/queue/notification-queue.js';
 import { CloudflareR2Presigner } from './shared/storage/r2-presigner.js';
 
@@ -47,9 +48,10 @@ export default {
     const cache = createCache(env.UPSTASH_REDIS_REST_URL, env.UPSTASH_REDIS_REST_TOKEN);
     const queue = env.NOTIFICATIONS_QUEUE
       ? new CloudflareNotificationQueue(env.NOTIFICATIONS_QUEUE)
-      : new WaitUntilNotificationQueue(
+      : new ResilientWaitUntilQueue(
           (promise) => ctx.waitUntil(promise),
           (event) => processNotificationEvent(event, env),
+          cache,
         );
     const storage = new CloudflareR2Presigner({
       accountId: env.R2_ACCOUNT_ID,
@@ -100,5 +102,18 @@ export default {
         message.retry();
       }
     }
+  },
+
+  async scheduled(_controller: ScheduledController, env: WorkerEnv, ctx: ExecutionContext): Promise<void> {
+    const cache = createCache(env.UPSTASH_REDIS_REST_URL, env.UPSTASH_REDIS_REST_TOKEN);
+    ctx.waitUntil(
+      processPendingNotificationRetries(cache, (event) => processNotificationEvent(event, env)).then(
+        (report) => {
+          if (report.processed > 0 || report.retried > 0 || report.movedToDlq > 0) {
+            logJson('info', 'cron_retry_queue_completed', { ...report });
+          }
+        },
+      ),
+    );
   },
 };

@@ -16,6 +16,7 @@ import { RoadsideService } from './modules/roadside/application/roadside.service
 import { createRoadsideRoutes } from './modules/roadside/infrastructure/roadside.routes.js';
 import { HoneypotService } from './modules/security/application/honeypot.service.js';
 import { createHoneypotGuardMiddleware } from './modules/security/infrastructure/honeypot.middleware.js';
+import { createRateLimitMiddleware } from './modules/security/infrastructure/rate-limit.middleware.js';
 import {
   createSecurityAdminRoutes,
   registerHoneypotDecoyRoutes,
@@ -98,9 +99,10 @@ export function createApp(deps: AppDependencies): OpenAPIHono<{ Variables: AppVa
 
   app.onError(problemDetailsErrorHandler);
 
-  // Defensa activa Honeypot (Capa 1, 2 y 3)
+  // Defensa activa Honeypot (Capa 1, 2 y 3) + Rate Limiting distribuido (Plan Free)
   const honeypotService = new HoneypotService(deps.cache, deps.loadTestKey);
   app.use('*', createHoneypotGuardMiddleware(honeypotService));
+  app.use('*', createRateLimitMiddleware(deps.cache, honeypotService));
 
   // Healthcheck
   const healthRoute = createRoute({
