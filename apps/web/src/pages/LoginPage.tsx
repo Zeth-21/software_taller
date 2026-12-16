@@ -29,6 +29,12 @@ import { type FormEvent, type KeyboardEvent, useState } from 'react';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { PublicChatWidget } from '@/components/chat/PublicChatWidget';
+import {
+  COOKIE_CONSENT_STORAGE_KEY,
+  CookieConsentBanner,
+  type CookieConsentChoice,
+} from '@/components/legal/CookieConsentBanner';
+import { type LegalDocType, LegalModal } from '@/components/legal/LegalModal';
 import { HoneypotField } from '@/components/security/HoneypotField';
 import { FormField, Input } from '@/components/ui/input';
 import {
@@ -56,9 +62,9 @@ const SERVICES = [
   { icon: Cpu, title: 'DIAGNÓSTICO ECU', desc: 'Escaneo computarizado y cotización digital transparente.' },
   { icon: Gauge, title: 'MOTOR & POTENCIA', desc: 'Reparación mayor, afinamiento y control por técnico.' },
   { icon: Disc3, title: 'FRENOS & SEGURIDAD', desc: 'Cambio de pastillas, discos y sistemas ABS certificados.' },
-  { icon: PackageCheck, title: 'REPUESTOS ATÓMICOS', desc: 'Stock en tiempo real con alertas automáticas de reposición.' },
+  { icon: PackageCheck, title: 'REPUESTOS ORIGINALES', desc: 'Piezas certificadas con disponibilidad inmediata y garantía.' },
   { icon: Truck, title: 'AUXILIO VIAL 24/7', desc: 'Geolocalización GPS y traslado directo a recepción.' },
-  { icon: Activity, title: 'TELEMETRÍA KPI', desc: 'Tiempos de reparación, ingresos y productividad en vivo.' },
+  { icon: Activity, title: 'SEGUIMIENTO EN VIVO', desc: 'Consulta el avance de tu reparación paso a paso desde tu celular.' },
 ];
 
 const FEATURED_BUILDS: readonly ShowcaseItem[] = [
@@ -286,6 +292,14 @@ export function LoginPage() {
   const { login, register } = useAuth();
   const [showAuthModal, setShowAuthModal] = useState(false);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const [legalDoc, setLegalDoc] = useState<LegalDocType | null>(null);
+  const [showCookieBanner, setShowCookieBanner] = useState<boolean>(() => {
+    try {
+      return !localStorage.getItem(COOKIE_CONSENT_STORAGE_KEY);
+    } catch {
+      return true;
+    }
+  });
   const [authTab, setAuthTab] = useState<AuthModalTab>('login');
   const [showPassword, setShowPassword] = useState(false);
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
@@ -347,6 +361,15 @@ export function LoginPage() {
     setMobileMenuOpen(false);
     setAuthTab(tab);
     setShowAuthModal(true);
+  };
+
+  const handleCookieChoice = (choice: CookieConsentChoice) => {
+    try {
+      localStorage.setItem(COOKIE_CONSENT_STORAGE_KEY, choice);
+    } catch {
+      // almacenamiento bloqueado
+    }
+    setShowCookieBanner(false);
   };
 
   const openInspector = (buildIdx: number, hotspotId?: string) => {
@@ -537,8 +560,8 @@ export function LoginPage() {
               <span className="text-[#F5B400]">REPARACIÓN.</span>
             </h1>
             <p className="max-w-xl text-sm leading-relaxed text-zinc-300 sm:text-base">
-              Control total de órdenes de trabajo Kanban, inventario atómico de repuestos, auxilio
-              mecánico vial 24/7 con GPS y métricas de productividad en tiempo real.
+              Diagnóstico computarizado con evidencia fotográfica, repuestos certificados, auxilio
+              mecánico vial 24/7 con GPS y seguimiento en vivo desde tu celular.
             </p>
             <div className="flex flex-wrap gap-3 pt-2">
               <Button size="lg" onClick={() => openAuthModal('register')}>
@@ -581,7 +604,7 @@ export function LoginPage() {
         </div>
       </section>
 
-      {/* Métricas Dyno */}
+      {/* Métricas de Negocio */}
       <section className="border-b border-[#24272F] bg-[#0B0B0D] py-10">
         <div className="mx-auto grid max-w-7xl items-center gap-8 px-4 sm:px-6 lg:grid-cols-12">
           <div className="lg:col-span-4">
@@ -591,15 +614,16 @@ export function LoginPage() {
               <span className="text-[#F5B400]">RESULTADOS REALES.</span>
             </h2>
             <p className="mt-1 text-xs text-zinc-400">
-              Arquitectura Edge de alta concurrencia verificada en pruebas de estrés reales.
+              Diagnóstico transparente, repuestos garantizados y seguimiento en vivo para tu
+              vehículo.
             </p>
           </div>
           <div className="grid grid-cols-2 gap-4 sm:grid-cols-4 lg:col-span-8">
             {[
               { value: '24/7', label: 'AUXILIO VIAL GPS' },
-              { value: '237ms', label: 'LATENCIA MEDIANA' },
-              { value: '100%', label: 'TRAZABILIDAD KANBAN' },
-              { value: '0%', label: 'ERRORES DE STOCK' },
+              { value: '+1,500', label: 'VEHÍCULOS ATENDIDOS' },
+              { value: '100%', label: 'PRESUPUESTO PREVIO' },
+              { value: '6 MESES', label: 'GARANTÍA DE TALLER' },
             ].map((stat) => (
               <div
                 key={stat.label}
@@ -891,7 +915,7 @@ export function LoginPage() {
       </main>
 
       <footer className="border-t border-[#24272F] bg-[#08090B] py-10 text-xs text-zinc-400">
-        <div className="mx-auto grid max-w-7xl gap-8 px-4 sm:grid-cols-3 sm:px-6">
+        <div className="mx-auto grid max-w-7xl gap-8 px-4 sm:grid-cols-2 lg:grid-cols-4 sm:px-6">
           <div className="space-y-2.5">
             <img
               src="/images/carfix-logo-transparent.png"
@@ -899,8 +923,8 @@ export function LoginPage() {
               className="h-11 w-auto object-contain"
             />
             <p className="max-w-xs leading-relaxed text-zinc-500">
-              Sistema de Gestión Integral de Taller Automotriz con diagnóstico ECU, inventario
-              atómico y auxilio vial 24/7.
+              Taller mecánico automotriz de precisión con diagnóstico ECU, repuestos certificados y
+              auxilio vial 24/7.
             </p>
           </div>
           <div className="space-y-2">
@@ -920,6 +944,41 @@ export function LoginPage() {
               <a href="#seguimiento" className="transition hover:text-[#F5B400]">
                 Seguimiento en Vivo
               </a>
+            </div>
+          </div>
+          <div className="space-y-2">
+            <p className="font-display text-sm font-bold uppercase tracking-wider text-white">
+              Legal &amp; Privacidad
+            </p>
+            <div className="flex flex-col items-start gap-1.5">
+              <button
+                type="button"
+                onClick={() => setLegalDoc('privacy')}
+                className="transition hover:text-[#F5B400]"
+              >
+                Política de Privacidad
+              </button>
+              <button
+                type="button"
+                onClick={() => setLegalDoc('terms')}
+                className="transition hover:text-[#F5B400]"
+              >
+                Términos y Condiciones
+              </button>
+              <button
+                type="button"
+                onClick={() => setLegalDoc('cookies')}
+                className="transition hover:text-[#F5B400]"
+              >
+                Política de Cookies
+              </button>
+              <button
+                type="button"
+                onClick={() => setShowCookieBanner(true)}
+                className="text-[11px] text-zinc-500 underline-offset-2 transition hover:text-[#F5B400] hover:underline"
+              >
+                Preferencias de Cookies
+              </button>
             </div>
           </div>
           <div className="space-y-2">
@@ -1396,9 +1455,36 @@ export function LoginPage() {
               {submitting ? 'Creando cuenta...' : 'Crear Cuenta de Cliente'}
               <ChevronRight className="h-4 w-4" />
             </Button>
+            <p className="text-center text-[10.5px] leading-snug text-zinc-500">
+              Al registrarte aceptas nuestros{' '}
+              <button
+                type="button"
+                onClick={() => setLegalDoc('terms')}
+                className="text-zinc-300 underline-offset-2 hover:text-[#F5B400] hover:underline"
+              >
+                Términos y Condiciones
+              </button>{' '}
+              y la{' '}
+              <button
+                type="button"
+                onClick={() => setLegalDoc('privacy')}
+                className="text-zinc-300 underline-offset-2 hover:text-[#F5B400] hover:underline"
+              >
+                Política de Privacidad
+              </button>
+              .
+            </p>
           </form>
         )}
       </Modal>
+
+      {/* Banner de Consentimiento de Cookies y Modales Legales */}
+      <CookieConsentBanner
+        visible={showCookieBanner}
+        onAccept={handleCookieChoice}
+        onOpenLegal={setLegalDoc}
+      />
+      <LegalModal doc={legalDoc} onClose={() => setLegalDoc(null)} />
     </div>
   );
 }
