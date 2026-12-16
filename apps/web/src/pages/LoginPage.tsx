@@ -29,6 +29,7 @@ import { type FormEvent, type KeyboardEvent, useState } from 'react';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { PublicChatWidget } from '@/components/chat/PublicChatWidget';
+import { WorkshopLocationMap } from '@/components/landing/WorkshopLocationMap';
 import {
   COOKIE_CONSENT_STORAGE_KEY,
   CookieConsentBanner,
@@ -493,6 +494,9 @@ export function LoginPage() {
             <a href="#seguimiento" className="hidden transition hover:text-[#F5B400] md:inline">
               Seguimiento
             </a>
+            <a href="#ubicacion" className="hidden transition hover:text-[#F5B400] xl:inline">
+              Ubicación
+            </a>
             <Button size="sm" onClick={() => openAuthModal('login')}>
               Acceder al Sistema <ChevronRight className="h-3.5 w-3.5" />
             </Button>
@@ -521,6 +525,7 @@ export function LoginPage() {
                 { href: '#proceso', label: 'Proceso' },
                 { href: '#resenas', label: 'Reseñas' },
                 { href: '#seguimiento', label: 'Seguimiento en Vivo' },
+                { href: '#ubicacion', label: 'Ubicación (Ayacucho)' },
               ].map((link) => (
                 <a
                   key={link.href}
@@ -839,7 +844,8 @@ export function LoginPage() {
                 24/7)
               </p>
               <p className="flex items-center gap-2">
-                <MapPin className="h-4 w-4 text-[#F5B400]" /> Atención en Taller y Rescate Vial GPS
+                <MapPin className="h-4 w-4 text-[#F5B400]" /> Huamanga, Ayacucho · Taller y Rescate
+                Vial GPS
               </p>
             </div>
             <div className="flex flex-wrap gap-3 pt-2">
@@ -912,6 +918,9 @@ export function LoginPage() {
           </div>
         </div>
       </section>
+
+      {/* Ubicación del Taller — Huamanga, Ayacucho */}
+      <WorkshopLocationMap whatsappUrl={WHATSAPP_URL} />
       </main>
 
       <footer className="border-t border-[#24272F] bg-[#08090B] py-10 text-xs text-zinc-400">
@@ -943,6 +952,9 @@ export function LoginPage() {
               </a>
               <a href="#seguimiento" className="transition hover:text-[#F5B400]">
                 Seguimiento en Vivo
+              </a>
+              <a href="#ubicacion" className="transition hover:text-[#F5B400]">
+                Ubicación (Huamanga, Ayacucho)
               </a>
             </div>
           </div>
@@ -989,7 +1001,8 @@ export function LoginPage() {
               <Phone className="h-3.5 w-3.5 text-[#F5B400]" /> +51 916 863 361
             </p>
             <p className="flex items-center gap-2 text-zinc-400">
-              <MapPin className="h-3.5 w-3.5 text-[#F5B400]" /> Lima, Perú · Taller y Rescate GPS
+              <MapPin className="h-3.5 w-3.5 text-[#F5B400]" /> Huamanga, Ayacucho, Perú · Rescate
+              GPS
             </p>
             <p className="pt-2 text-[11px] text-zinc-500">
               © {new Date().getFullYear()} CarFix Pro · carfixpro.dev

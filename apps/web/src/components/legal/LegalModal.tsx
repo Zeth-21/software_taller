@@ -164,9 +164,9 @@ export function LegalModal({ doc, onClose }: LegalModalProps) {
               </h3>
               <p>
                 El servicio de auxilio vial con GPS está sujeto a disponibilidad de unidades y
-                cobertura en Lima Metropolitana. El usuario se compromete a proporcionar datos
-                veraces (DNI, teléfono y placa) y a no realizar usos indebidos o automatizados sobre
-                la plataforma.
+                cobertura en Huamanga, Ayacucho y alrededores. El usuario se compromete a
+                proporcionar datos veraces (DNI, teléfono y placa) y a no realizar usos indebidos o
+                automatizados sobre la plataforma.
               </p>
             </div>
           </>
