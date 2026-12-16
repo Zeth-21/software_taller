@@ -15,6 +15,7 @@ import {
   Lock,
   MapPin,
   Maximize2,
+  Menu,
   PackageCheck,
   Phone,
   Search,
@@ -22,6 +23,7 @@ import {
   Star,
   Truck,
   UserPlus,
+  X,
 } from 'lucide-react';
 import { type FormEvent, type KeyboardEvent, useState } from 'react';
 import { Badge } from '@/components/ui/badge';
@@ -283,9 +285,11 @@ type AuthModalTab = 'login' | 'register';
 export function LoginPage() {
   const { login, register } = useAuth();
   const [showAuthModal, setShowAuthModal] = useState(false);
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [authTab, setAuthTab] = useState<AuthModalTab>('login');
   const [showPassword, setShowPassword] = useState(false);
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
+  const [regPasswordFocused, setRegPasswordFocused] = useState(false);
   const [capsLockOn, setCapsLockOn] = useState(false);
 
   const [lightboxIndex, setLightboxIndex] = useState<number | null>(null);
@@ -314,6 +318,9 @@ export function LoginPage() {
   const regPhoneValid = isValidPeruvianPhone(regPhone);
   const regEmailValid = isValidEmail(regEmail);
   const passwordStrength = evaluatePasswordStrength(regPassword);
+  const missingPasswordRules = passwordStrength.rules.filter((r) => !r.met);
+  const showPasswordHints =
+    regPasswordFocused || (regPassword.length > 0 && !passwordStrength.isValid);
   const passwordsMatch = regConfirmPassword.length > 0 && regPassword === regConfirmPassword;
   const canSubmitRegister =
     regName.trim().length >= 2 &&
@@ -335,7 +342,9 @@ export function LoginPage() {
     setError(null);
     setShowPassword(false);
     setShowConfirmPassword(false);
+    setRegPasswordFocused(false);
     setCapsLockOn(false);
+    setMobileMenuOpen(false);
     setAuthTab(tab);
     setShowAuthModal(true);
   };
@@ -442,7 +451,10 @@ export function LoginPage() {
             </div>
           </a>
 
-          <nav className="flex items-center gap-6 text-xs font-semibold uppercase tracking-widest text-zinc-400">
+          <nav
+            aria-label="Navegación principal"
+            className="flex items-center gap-3 text-xs font-semibold uppercase tracking-widest text-zinc-400 sm:gap-6"
+          >
             <a href="#servicios" className="hidden transition hover:text-[#F5B400] lg:inline">
               Servicios
             </a>
@@ -461,10 +473,47 @@ export function LoginPage() {
             <Button size="sm" onClick={() => openAuthModal('login')}>
               Acceder al Sistema <ChevronRight className="h-3.5 w-3.5" />
             </Button>
+            <button
+              type="button"
+              onClick={() => setMobileMenuOpen((v) => !v)}
+              aria-label={mobileMenuOpen ? 'Cerrar menú de navegación' : 'Abrir menú de navegación'}
+              aria-expanded={mobileMenuOpen}
+              className="inline-flex h-9 w-9 items-center justify-center rounded-sm border border-[#24272F] bg-[#14161B] text-zinc-200 transition hover:border-[#F5B400] hover:text-[#F5B400] lg:hidden"
+            >
+              {mobileMenuOpen ? <X className="h-4 w-4" /> : <Menu className="h-4 w-4" />}
+            </button>
           </nav>
         </div>
+
+        {/* Menú desplegable móvil */}
+        {mobileMenuOpen && (
+          <nav
+            aria-label="Navegación móvil"
+            className="border-t border-[#24272F] bg-[#0F1013] px-4 py-3 lg:hidden"
+          >
+            <div className="flex flex-col gap-2 text-xs font-semibold uppercase tracking-widest text-zinc-300">
+              {[
+                { href: '#servicios', label: 'Servicios' },
+                { href: '#trabajos', label: 'Trabajos' },
+                { href: '#proceso', label: 'Proceso' },
+                { href: '#resenas', label: 'Reseñas' },
+                { href: '#seguimiento', label: 'Seguimiento en Vivo' },
+              ].map((link) => (
+                <a
+                  key={link.href}
+                  href={link.href}
+                  onClick={() => setMobileMenuOpen(false)}
+                  className="rounded-sm px-2 py-2 transition hover:bg-[#14161B] hover:text-[#F5B400]"
+                >
+                  {link.label}
+                </a>
+              ))}
+            </div>
+          </nav>
+        )}
       </header>
 
+      <main>
       {/* Hero Section */}
       <section className="relative overflow-hidden border-b border-[#24272F]">
         <div
@@ -506,7 +555,7 @@ export function LoginPage() {
       </section>
 
       {/* Servicios */}
-      <section id="servicios" className="border-b border-[#24272F] bg-[#0F1013] py-12">
+      <section id="servicios" className="scroll-mt-20 border-b border-[#24272F] bg-[#0F1013] py-12">
         <div className="mx-auto max-w-7xl px-4 sm:px-6">
           <p className="mb-6 flex items-center gap-2 text-xs font-bold uppercase tracking-[0.2em] text-zinc-300">
             <span className="h-0.5 w-5 bg-[#F5B400]" />
@@ -567,7 +616,7 @@ export function LoginPage() {
       </section>
 
       {/* Trabajos Destacados — Imágenes Interactivas con Hotspots de Piezas */}
-      <section id="trabajos" className="border-b border-[#24272F] bg-[#0F1013] py-14">
+      <section id="trabajos" className="scroll-mt-20 border-b border-[#24272F] bg-[#0F1013] py-14">
         <div className="mx-auto max-w-7xl px-4 sm:px-6">
           <div className="mb-8 flex flex-wrap items-end justify-between gap-4">
             <div>
@@ -674,7 +723,7 @@ export function LoginPage() {
       </section>
 
       {/* Nuestro Proceso */}
-      <section id="proceso" className="border-b border-[#24272F] bg-[#0B0B0D] py-12">
+      <section id="proceso" className="scroll-mt-20 border-b border-[#24272F] bg-[#0B0B0D] py-12">
         <div className="mx-auto max-w-7xl px-4 sm:px-6">
           <p className="mb-8 flex items-center gap-2 text-xs font-bold uppercase tracking-[0.2em] text-zinc-300">
             <span className="h-0.5 w-5 bg-[#F5B400]" />
@@ -704,7 +753,7 @@ export function LoginPage() {
       </section>
 
       {/* Reseñas */}
-      <section id="resenas" className="border-b border-[#24272F] bg-[#0F1013] py-14">
+      <section id="resenas" className="scroll-mt-20 border-b border-[#24272F] bg-[#0F1013] py-14">
         <div className="mx-auto max-w-7xl px-4 sm:px-6">
           <p className="mb-8 flex items-center gap-2 text-xs font-bold uppercase tracking-[0.2em] text-zinc-300">
             <span className="h-0.5 w-5 bg-[#F5B400]" />
@@ -749,7 +798,7 @@ export function LoginPage() {
       </section>
 
       {/* Contacto y Seguimiento en Vivo */}
-      <section id="seguimiento" className="bg-[#0B0B0D] py-14">
+      <section id="seguimiento" className="scroll-mt-20 bg-[#0B0B0D] py-14">
         <div className="mx-auto grid max-w-7xl gap-8 px-4 sm:px-6 lg:grid-cols-12">
           <div className="space-y-4 lg:col-span-5">
             <h2 className="font-display text-4xl font-extrabold uppercase leading-none text-white">
@@ -839,15 +888,54 @@ export function LoginPage() {
           </div>
         </div>
       </section>
+      </main>
 
-      <footer className="border-t border-[#24272F] bg-[#08090B] py-7 text-center text-xs text-zinc-500">
-        <div className="flex flex-col items-center justify-center gap-2">
-          <img
-            src="/images/carfix-logo-transparent.png"
-            alt="CarFix Pro"
-            className="h-12 w-auto object-contain"
-          />
-          <p>WhatsApp: +51 916 863 361 · © {new Date().getFullYear()} CarFix Pro</p>
+      <footer className="border-t border-[#24272F] bg-[#08090B] py-10 text-xs text-zinc-400">
+        <div className="mx-auto grid max-w-7xl gap-8 px-4 sm:grid-cols-3 sm:px-6">
+          <div className="space-y-2.5">
+            <img
+              src="/images/carfix-logo-transparent.png"
+              alt="CarFix Pro"
+              className="h-11 w-auto object-contain"
+            />
+            <p className="max-w-xs leading-relaxed text-zinc-500">
+              Sistema de Gestión Integral de Taller Automotriz con diagnóstico ECU, inventario
+              atómico y auxilio vial 24/7.
+            </p>
+          </div>
+          <div className="space-y-2">
+            <p className="font-display text-sm font-bold uppercase tracking-wider text-white">
+              Navegación Rápida
+            </p>
+            <div className="flex flex-col gap-1.5">
+              <a href="#servicios" className="transition hover:text-[#F5B400]">
+                Servicios &amp; Capacidades
+              </a>
+              <a href="#trabajos" className="transition hover:text-[#F5B400]">
+                Trabajos Destacados
+              </a>
+              <a href="#proceso" className="transition hover:text-[#F5B400]">
+                Proceso de Reparación
+              </a>
+              <a href="#seguimiento" className="transition hover:text-[#F5B400]">
+                Seguimiento en Vivo
+              </a>
+            </div>
+          </div>
+          <div className="space-y-2">
+            <p className="font-display text-sm font-bold uppercase tracking-wider text-white">
+              Atención &amp; Auxilio 24/7
+            </p>
+            <p className="flex items-center gap-2 text-zinc-300">
+              <Phone className="h-3.5 w-3.5 text-[#F5B400]" /> +51 916 863 361
+            </p>
+            <p className="flex items-center gap-2 text-zinc-400">
+              <MapPin className="h-3.5 w-3.5 text-[#F5B400]" /> Lima, Perú · Taller y Rescate GPS
+            </p>
+            <p className="pt-2 text-[11px] text-zinc-500">
+              © {new Date().getFullYear()} CarFix Pro · carfixpro.dev
+            </p>
+          </div>
         </div>
       </footer>
 
@@ -891,19 +979,14 @@ export function LoginPage() {
         title="Acceso al Sistema"
         subtitle="Portal seguro de clientes y equipo CarFix Pro"
         icon={<ShieldCheck className="h-4 w-4" />}
+        maxWidthClass={authTab === 'register' ? 'max-w-lg' : 'max-w-md'}
       >
-        <div className="mb-4 flex justify-center">
-          <img
-            src="/images/carfix-logo-transparent.png"
-            alt="CarFix Pro"
-            className="h-14 w-auto object-contain"
-          />
-        </div>
-        <div className="mb-5 grid grid-cols-2 gap-1 rounded-sm border border-[#24272F] bg-[#0B0B0D] p-1">
+        <div className="mb-4 grid grid-cols-2 gap-1 rounded-sm border border-[#24272F] bg-[#0B0B0D] p-1">
           <button
             type="button"
             onClick={() => {
               setError(null);
+              setRegPasswordFocused(false);
               setAuthTab('login');
             }}
             className={`rounded-sm py-2 text-xs font-bold uppercase tracking-wider transition ${
@@ -918,6 +1001,7 @@ export function LoginPage() {
             type="button"
             onClick={() => {
               setError(null);
+              setRegPasswordFocused(false);
               setAuthTab('register');
             }}
             className={`rounded-sm py-2 text-xs font-bold uppercase tracking-wider transition ${
@@ -1018,17 +1102,47 @@ export function LoginPage() {
             </Button>
           </form>
         ) : (
-          <form onSubmit={handleRegister} className="relative space-y-3.5">
+          <form onSubmit={handleRegister} className="relative space-y-3">
             <HoneypotField id="register-website" value={regWebsite} onChange={setRegWebsite} />
-            <FormField label="Nombre completo" required>
-              <Input
-                placeholder="Ej: Juan Pérez"
-                value={regName}
-                onChange={(e) => setRegName(e.target.value)}
-                autoFocus
-                required
-              />
-            </FormField>
+            <div className="grid gap-3 sm:grid-cols-2">
+              <FormField label="Nombre completo" required>
+                <Input
+                  placeholder="Ej: Juan Pérez"
+                  value={regName}
+                  onChange={(e) => setRegName(e.target.value)}
+                  autoFocus
+                  required
+                />
+              </FormField>
+              <FormField label="Correo electrónico" required>
+                <div className="relative">
+                  <Input
+                    type="email"
+                    placeholder="tu@correo.com"
+                    value={regEmail}
+                    onChange={(e) => setRegEmail(e.target.value)}
+                    className={
+                      regEmail.length > 0
+                        ? regEmailValid
+                          ? 'border-emerald-500/60 pr-9'
+                          : 'border-amber-500/60 pr-9'
+                        : ''
+                    }
+                    required
+                  />
+                  {regEmail.length > 0 && (
+                    <span className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2">
+                      {regEmailValid ? (
+                        <CheckCircle2 className="h-4 w-4 text-emerald-400" />
+                      ) : (
+                        <AlertCircle className="h-4 w-4 text-amber-400" />
+                      )}
+                    </span>
+                  )}
+                </div>
+              </FormField>
+            </div>
+
             <div className="grid grid-cols-2 gap-3">
               <FormField label="DNI (8 dígitos)" required>
                 <Input
@@ -1049,7 +1163,7 @@ export function LoginPage() {
                 />
                 <div className="mt-1 flex items-center justify-between text-[11px]">
                   <span className={regDniValid ? 'text-emerald-400' : 'text-zinc-400'}>
-                    {regDniValid ? 'DNI válido' : 'Solo 8 números'}
+                    {regDniValid ? 'DNI válido' : 'Obligatorio 8 dígitos'}
                   </span>
                   <span
                     className={`font-mono font-semibold ${
@@ -1103,60 +1217,109 @@ export function LoginPage() {
                 </div>
               </FormField>
             </div>
-            <FormField label="Correo electrónico" required>
-              <div className="relative">
-                <Input
-                  type="email"
-                  placeholder="tu@correo.com"
-                  value={regEmail}
-                  onChange={(e) => setRegEmail(e.target.value)}
-                  className={
-                    regEmail.length > 0
-                      ? regEmailValid
-                        ? 'border-emerald-500/60 pr-9'
-                        : 'border-amber-500/60 pr-9'
-                      : ''
-                  }
-                  required
-                />
-                {regEmail.length > 0 && (
-                  <span className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2">
-                    {regEmailValid ? (
-                      <CheckCircle2 className="h-4 w-4 text-emerald-400" />
-                    ) : (
-                      <AlertCircle className="h-4 w-4 text-amber-400" />
-                    )}
-                  </span>
-                )}
-              </div>
-            </FormField>
-            <FormField label="Contraseña segura" required>
-              <div className="relative">
-                <Input
-                  type={showPassword ? 'text' : 'password'}
-                  placeholder="Ej: Taller2026!"
-                  minLength={8}
-                  value={regPassword}
-                  onChange={(e) => setRegPassword(e.target.value)}
-                  onKeyUp={handlePasswordKeyEvent}
-                  onKeyDown={handlePasswordKeyEvent}
-                  className="pr-10"
-                  required
-                />
-                <button
-                  type="button"
-                  onClick={() => setShowPassword((v) => !v)}
-                  className="absolute right-3 top-1/2 -translate-y-1/2 text-zinc-400 hover:text-[#F5B400]"
-                  aria-label="Mostrar u ocultar contraseña"
-                >
-                  {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
-                </button>
-              </div>
 
-              {/* Medidor de fortaleza y sugerencias en tiempo real */}
-              <div className="mt-2 space-y-2 rounded-sm border border-[#24272F] bg-[#0B0D11] p-2.5">
+            <div className="grid gap-3 sm:grid-cols-2">
+              <FormField label="Contraseña segura" required>
+                <div className="relative">
+                  <Input
+                    type={showPassword ? 'text' : 'password'}
+                    placeholder="Ej: Taller2026!"
+                    minLength={8}
+                    value={regPassword}
+                    onFocus={() => setRegPasswordFocused(true)}
+                    onBlur={() => setRegPasswordFocused(false)}
+                    onChange={(e) => setRegPassword(e.target.value)}
+                    onKeyUp={handlePasswordKeyEvent}
+                    onKeyDown={handlePasswordKeyEvent}
+                    className={
+                      regPassword.length > 0
+                        ? passwordStrength.isValid
+                          ? 'border-emerald-500/60 pr-10'
+                          : 'border-amber-500/60 pr-10'
+                        : 'pr-10'
+                    }
+                    required
+                  />
+                  <button
+                    type="button"
+                    onClick={() => setShowPassword((v) => !v)}
+                    className="absolute right-3 top-1/2 -translate-y-1/2 text-zinc-400 hover:text-[#F5B400]"
+                    aria-label="Mostrar u ocultar contraseña"
+                  >
+                    {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+                  </button>
+                </div>
+                {!showPasswordHints && passwordStrength.isValid && (
+                  <p className="mt-1 flex items-center gap-1 text-[11px] font-medium text-emerald-400">
+                    <CheckCircle2 className="h-3.5 w-3.5" /> Contraseña segura
+                  </p>
+                )}
+              </FormField>
+
+              <FormField label="Confirmar contraseña" required>
+                <div className="relative">
+                  <Input
+                    type={showConfirmPassword ? 'text' : 'password'}
+                    placeholder="Repite tu contraseña"
+                    minLength={8}
+                    value={regConfirmPassword}
+                    onChange={(e) => setRegConfirmPassword(e.target.value)}
+                    className={
+                      regConfirmPassword.length > 0
+                        ? passwordsMatch && passwordStrength.isValid
+                          ? 'border-emerald-500/60 pr-10'
+                          : 'border-red-500/60 pr-10'
+                        : 'pr-10'
+                    }
+                    required
+                  />
+                  <button
+                    type="button"
+                    onClick={() => setShowConfirmPassword((v) => !v)}
+                    className="absolute right-3 top-1/2 -translate-y-1/2 text-zinc-400 hover:text-[#F5B400]"
+                    aria-label="Mostrar u ocultar confirmación de contraseña"
+                  >
+                    {showConfirmPassword ? (
+                      <EyeOff className="h-4 w-4" />
+                    ) : (
+                      <Eye className="h-4 w-4" />
+                    )}
+                  </button>
+                </div>
+                {regConfirmPassword.length > 0 && !passwordStrength.isValid && (
+                  <p className="mt-1 flex items-start gap-1 text-[11px] font-medium text-amber-400">
+                    <AlertCircle className="mt-0.5 h-3.5 w-3.5 shrink-0" />
+                    <span>
+                      La contraseña aún no cumple:{' '}
+                      {missingPasswordRules.map((r) => r.label.toLowerCase()).join(', ')}.
+                    </span>
+                  </p>
+                )}
+                {regConfirmPassword.length > 0 && passwordStrength.isValid && (
+                  <p
+                    className={`mt-1 flex items-center gap-1 text-[11px] font-medium ${
+                      passwordsMatch ? 'text-emerald-400' : 'text-red-400'
+                    }`}
+                  >
+                    {passwordsMatch ? (
+                      <>
+                        <CheckCircle2 className="h-3.5 w-3.5" /> Las contraseñas coinciden
+                      </>
+                    ) : (
+                      <>
+                        <AlertCircle className="h-3.5 w-3.5" /> Las contraseñas no coinciden
+                      </>
+                    )}
+                  </p>
+                )}
+              </FormField>
+            </div>
+
+            {/* Sugerencias de contraseña: SOLO visibles al interactuar o mientras falten requisitos */}
+            {showPasswordHints && (
+              <div className="space-y-1.5 rounded-sm border border-[#24272F] bg-[#0B0D11] p-2.5">
                 <div className="flex items-center justify-between text-[11px]">
-                  <span className="font-semibold text-zinc-400">Fortaleza de contraseña:</span>
+                  <span className="font-semibold text-zinc-400">Sugerencia de seguridad:</span>
                   <span
                     className={
                       passwordStrength.level === 'strong'
@@ -1187,25 +1350,25 @@ export function LoginPage() {
                     return (
                       <div
                         key={step}
-                        className={`h-1.5 rounded-full transition-colors ${
+                        className={`h-1 rounded-full transition-colors ${
                           active ? barColor : 'bg-[#24272F]'
                         }`}
                       />
                     );
                   })}
                 </div>
-                <div className="grid grid-cols-2 gap-x-2 gap-y-1 pt-0.5">
+                <div className="grid grid-cols-2 gap-x-2 gap-y-0.5 pt-0.5 sm:grid-cols-3">
                   {passwordStrength.rules.map((rule) => (
                     <div
                       key={rule.id}
-                      className={`flex items-center gap-1.5 text-[11px] ${
+                      className={`flex items-center gap-1 text-[10.5px] ${
                         rule.met ? 'text-emerald-400' : 'text-zinc-400'
                       }`}
                     >
                       {rule.met ? (
-                        <CheckCircle2 className="h-3.5 w-3.5 shrink-0 text-emerald-400" />
+                        <CheckCircle2 className="h-3 w-3 shrink-0 text-emerald-400" />
                       ) : (
-                        <Circle className="h-3.5 w-3.5 shrink-0 text-zinc-600" />
+                        <Circle className="h-3 w-3 shrink-0 text-zinc-600" />
                       )}
                       <span>{rule.label}</span>
                     </div>
@@ -1217,59 +1380,10 @@ export function LoginPage() {
                   </p>
                 )}
               </div>
-            </FormField>
-
-            <FormField label="Confirmar contraseña" required>
-              <div className="relative">
-                <Input
-                  type={showConfirmPassword ? 'text' : 'password'}
-                  placeholder="Repite tu contraseña"
-                  minLength={8}
-                  value={regConfirmPassword}
-                  onChange={(e) => setRegConfirmPassword(e.target.value)}
-                  className={
-                    regConfirmPassword.length > 0
-                      ? passwordsMatch
-                        ? 'border-emerald-500/60 pr-10'
-                        : 'border-red-500/60 pr-10'
-                      : 'pr-10'
-                  }
-                  required
-                />
-                <button
-                  type="button"
-                  onClick={() => setShowConfirmPassword((v) => !v)}
-                  className="absolute right-3 top-1/2 -translate-y-1/2 text-zinc-400 hover:text-[#F5B400]"
-                  aria-label="Mostrar u ocultar confirmación de contraseña"
-                >
-                  {showConfirmPassword ? (
-                    <EyeOff className="h-4 w-4" />
-                  ) : (
-                    <Eye className="h-4 w-4" />
-                  )}
-                </button>
-              </div>
-              {regConfirmPassword.length > 0 && (
-                <p
-                  className={`mt-1 flex items-center gap-1 text-[11px] font-medium ${
-                    passwordsMatch ? 'text-emerald-400' : 'text-red-400'
-                  }`}
-                >
-                  {passwordsMatch ? (
-                    <>
-                      <CheckCircle2 className="h-3.5 w-3.5" /> Las contraseñas coinciden
-                    </>
-                  ) : (
-                    <>
-                      <AlertCircle className="h-3.5 w-3.5" /> Las contraseñas no coinciden
-                    </>
-                  )}
-                </p>
-              )}
-            </FormField>
+            )}
 
             {error && (
-              <p className="rounded-sm border border-red-500/40 bg-red-500/10 p-2.5 text-xs font-medium text-red-400">
+              <p className="rounded-sm border border-red-500/40 bg-red-500/10 p-2 text-xs font-medium text-red-400">
                 {error}
               </p>
             )}
