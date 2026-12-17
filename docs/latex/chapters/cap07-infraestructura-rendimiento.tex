@@ -1,0 +1,78 @@
+\chapter{Infraestructura, Dominio, Caché Multinivel, Colas y CI/CD (Plan Free)}
+
+\section{Configuración de Dominio Propio, DNS, CDN y SSL}
+El dominio \textbf{\texttt{carfixpro.dev}} fue adquirido en \textbf{Name.com} y delegado íntegramente a la red autoritativa de \textbf{Cloudflare} mediante el siguiente procedimiento ejecutado y verificado en producción:
+\begin{enumerate}[leftmargin=*]
+  \item Eliminación de los tres registros \texttt{A} aparcados por defecto de Name.com (\texttt{91.195.240.94}) en Cloudflare DNS para evitar conflictos con los Custom Domains.
+  \item Sustitución de los nameservers de Name.com (\texttt{ns1fkl.name.com}--\texttt{ns4lqx.name.com}) por los nameservers asignados por Cloudflare: \texttt{gerald.ns.cloudflare.com} y \texttt{mia.ns.cloudflare.com}.
+  \item Verificación de propagación global sobre los resolutores \texttt{1.1.1.1} y \texttt{8.8.8.8}.
+  \item Activación de \textbf{SSL/TLS Full (strict)} y \textbf{Always Use HTTPS} (requisito estricto del TLD \texttt{.dev}, incluido en la lista HSTS preload de navegadores).
+  \item Vinculación declarativa de Custom Domains mediante Wrangler (\texttt{custom\_domain = true}):
+  \begin{itemize}
+    \item \texttt{apps/web/wrangler.toml}: \texttt{carfixpro.dev} y \texttt{www.carfixpro.dev} (Workers Static Assets con \texttt{not\_found\_handling = "single-page-application"}).
+    \item \texttt{apps/api/wrangler.toml}: \texttt{api.carfixpro.dev} + binding \texttt{[ai]} + \texttt{[triggers] crons = ["*/5 * * * *"]}.
+  \end{itemize}
+\end{enumerate}
+
+\section{Balanceo de Carga: Análisis Arquitectónico}
+Una decisión arquitectónica clave fue \textbf{no colocar un balanceador de carga tradicional} (Nginx/HAProxy) frente a la API HTTP, ya que Cloudflare Workers ofrece balanceo de carga global Anycast y auto-escalamiento horizontal nativo en más de 300 nodos sin puntos únicos de fallo. En su lugar, la distribución de carga se enfocó donde sí existen cuellos de botella reales:
+\begin{itemize}[leftmargin=*]
+  \item \textbf{Balanceo de lecturas mediante Caché Multinivel y CDN Edge} para descargar a PostgreSQL.
+  \item \textbf{Separación Lectura/Escritura (\textit{Read/Write Splitting})} para reportes KPI.
+  \item \textbf{Rate Limiting distribuido} para contener ráfagas abusivas antes de tocar la base de datos.
+  \item \textbf{Balanceo de carga humano en dominio:} asignación automática del técnico con menor carga operativa en Auxilio Mecánico 24/7.
+\end{itemize}
+
+\section{Caché Multinivel (L1 Isolate + L2 Upstash Redis + Edge CDN)}
+El adaptador \texttt{MultiLevelCache} (\texttt{apps/api/src/shared/cache/redis-cache.ts}) implementa un esquema de tres niveles con tolerancia a fallos (\textit{fail-open}: si Redis presenta intermitencia, la API degrada con gracia hacia PostgreSQL sin caerse):
+
+\begin{enumerate}[leftmargin=*]
+  \item \textbf{Nivel L1 (RAM del Isolate V8):} instancia \texttt{ISOLATE\_L1\_CACHE} compartida entre solicitudes dentro del mismo isolate caliente (máximo 500 entradas, TTL acotado a 8 segundos). Sirve lecturas repetidas en $< 1\mbox{ ms}$, eliminando más del 80\% de los viajes HTTP hacia Upstash Redis.
+  \item \textbf{Nivel L2 (Upstash Redis distribuido):} patrón \textit{Cache-Aside} global con invalidación activa por clave exacta (\texttt{del}) o por prefijo (\texttt{delByPrefix}) cada vez que ocurre una mutación en órdenes o inventario.
+  \item \textbf{Nivel Edge CDN:} el endpoint público \texttt{GET /api/v1/orders/track/\{code\}} agrega la cabecera \texttt{Cache-Control: public, max-age=15, s-maxage=30, stale-while-revalidate=60}, permitiendo que el CDN de Cloudflare absorba picos de lectura sin despertar el Worker.
+\end{enumerate}
+
+\begin{table}[H]
+\centering
+\caption{Detalle de Claves de Caché, TTL, Motivo y Política de Invalidación}
+\label{tab:cache-full}
+\small
+\begin{tabularx}{\textwidth}{p{3.1cm}p{3.6cm}p{1.2cm}X}
+\toprule
+\textbf{Módulo} & \textbf{Clave / Prefijo} & \textbf{TTL} & \textbf{Motivo e Invalidación} \\
+\midrule
+KPIs Operativos & \texttt{reports:kpis:\{from\}:\{to\}} & 60 s & Evita recalcular agregaciones SQL (\texttt{SUM}, \texttt{AVG}, \texttt{GROUP BY}) en cada carga; se invalida al mutar órdenes. \\
+Tracking Público & \texttt{orders:track:\{code\}} & 60 s & Alta concurrencia de clientes consultando placa/código; + CDN Edge; se invalida al cambiar estado. \\
+Tablero Kanban & \texttt{orders:kanban:*} & 30 s & Refresco frecuente del personal; se invalida por prefijo en cada creación/transición. \\
+Detalle de Orden & \texttt{orders:detail:\{id\}} & 30 s & Acelera apertura de tarjetas Kanban; invalidación exacta al editar. \\
+Catálogo Inventario & \texttt{inventory:parts:list:*}, \texttt{inventory:part:\{id\}} & 30 s & Evita releer catálogo en búsquedas; se invalida tras cualquier movimiento \texttt{IN}/\texttt{OUT} o reserva. \\
+Honeypot (Bans) & \texttt{honeypot:ban:\{ip\}} & 1h / 24h & Bloqueo instantáneo en middleware + caché negativa local de 5s en RAM para IPs limpias (0 escrituras en Redis). \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\section{Cola Persistente con Reintentos, DLQ y Cron Trigger Gratis}
+Para evitar bloquear las respuestas HTTP al enviar correos vía Resend y, al mismo tiempo, no depender de Cloudflare Queues de pago (\$5/mes), se diseñó \texttt{ResilientWaitUntilQueue} (\texttt{apps/api/src/shared/queue/notification-queue.ts}):
+\begin{enumerate}[leftmargin=*]
+  \item \textbf{Entrega inmediata no bloqueante:} al encolar un evento (\texttt{ORDER\_PENDING\_APPROVAL}, \texttt{ORDER\_READY\_FOR\_DELIVERY} o \texttt{LOW\_STOCK\_ALERT}), el Worker responde al usuario al instante y programa el envío con \texttt{ctx.waitUntil()}.
+  \item \textbf{Persistencia de fallos:} si Resend devuelve error HTTP o timeout, el trabajo se guarda como \texttt{QueuedRetryJob} en Redis bajo \texttt{queue:notifications:retry} (TTL 7 días, máx.~200 trabajos).
+  \item \textbf{Reintento automático con Cron Trigger gratuito:} cada 5 minutos (\texttt{*/5 * * * *}), Cloudflare invoca el handler \texttt{scheduled()} en \texttt{apps/api/src/index.ts}, ejecutando \texttt{processPendingNotificationRetries()} con \textit{backoff exponencial} ($5\mbox{ min} \rightarrow 10\mbox{ min} \rightarrow 20\mbox{ min}$).
+  \item \textbf{Dead Letter Queue (DLQ):} si un mensaje falla 3 intentos consecutivos, se transfiere a \texttt{queue:notifications:dlq} (TTL 30 días) conservando el último mensaje de error para auditoría.
+\end{enumerate}
+
+\section{Optimización de CPU por Isolate (\texttt{AsyncLocalStorage})}
+El Plan Free de Cloudflare Workers impone un límite estricto de \textbf{10 ms de tiempo de CPU por solicitud}. Inicialmente, \texttt{fetch()} invocaba \texttt{createApp()} en cada petición, reconstruyendo los 6 sub-routers de \texttt{OpenAPIHono} y más de 35 esquemas Zod-OpenAPI (~8--9 ms de CPU). Bajo 100 escrituras simultáneas, 53 solicitudes excedieron los 10 ms (\texttt{Cloudflare Error 1102}).
+
+La solución arquitectónica implementada en \texttt{apps/api/src/shared/runtime/request-scope.ts} consiste en:
+\begin{itemize}[leftmargin=*]
+  \item Compilar y cachear \texttt{createApp()} \textbf{una sola vez por isolate} (\texttt{cachedRuntime}).
+  \item Usar \texttt{AsyncLocalStorage<RequestScope>} (nativo con \texttt{nodejs\_compat}) y \texttt{createScopedPortProxy<T>} para inyectar los repositorios Drizzle y la cola del request activo sin compartir sockets TCP entre solicitudes.
+  \item Resultado verificado en producción: \textbf{0 errores \texttt{CF-1102}} en 600 escrituras concurrentes consecutivas (100\% de éxito).
+\end{itemize}
+
+\section{Pipeline de Integración y Despliegue Continuo (CI/CD)}
+El repositorio integra dos flujos automatizados en \texttt{.github/workflows/}:
+\begin{itemize}[leftmargin=*]
+  \item \textbf{\texttt{ci.yml} (Integración Continua):} en cada \textit{push} o \textit{pull request} a \texttt{main} ejecuta: (1) instalación congelada \texttt{pnpm install --frozen-lockfile}, (2) validación SDD de \texttt{specs/openapi.yaml} con \texttt{@redocly/cli lint}, (3) \texttt{pnpm lint}, (4) \texttt{pnpm typecheck} estricto, (5) \texttt{pnpm test} (35 pruebas Vitest) y (6) \texttt{pnpm build} de todo el monorepo.
+  \item \textbf{\texttt{cd.yml} (Despliegue Continuo):} compila el monorepo, ejecuta migraciones SQL de Drizzle contra Neon PostgreSQL si \texttt{DATABASE\_URL} está configurado, despliega la API (\texttt{apps/api}) y el Frontend Static Assets (\texttt{apps/web}) con \texttt{wrangler deploy}, y corre un \textit{smoke test} final contra \texttt{/health} y \texttt{/openapi.json}.
+\end{itemize}

@@ -1,0 +1,217 @@
+\chapter{Arquitectura de Alto y Bajo Nivel (C4, Hexagonal y Secuencias)}
+
+\section{Decisiones Arquitectónicas Fundamentales}
+CarFix Pro adopta el estilo arquitectónico \textbf{Monolito Modular Hexagonal (\textit{Ports \& Adapters})} desplegado en \textbf{Cloudflare Edge (Serverless)}. Se descartó una arquitectura de microservicios distribuidos en múltiples servidores porque incrementaría la latencia entre red interna, los costos operativos y la complejidad de despliegue sin justificación para un solo equipo; en cambio, el Monolito Modular ofrece:
+\begin{enumerate}[leftmargin=*]
+  \item \textbf{Aislamiento estricto por dominios} (\texttt{orders}, \texttt{inventory}, \texttt{roadside}, \texttt{staff}, \texttt{assistant}, \texttt{security}): ningún módulo consulta tablas SQL de otro módulo; toda colaboración ocurre a través de puertos de aplicación (\texttt{InventoryStockPort}, \texttt{TechnicianAvailabilityPort}, \texttt{CreateWorkOrderPort}).
+  \item \textbf{Despliegue atómico con latencia cero entre módulos} y escalamiento horizontal automático en más de 300 nodos Cloudflare.
+  \item \textbf{Testabilidad determinista:} al inyectar repositorios en memoria en Vitest, las 35 pruebas unitarias y de integración se ejecutan en menos de 2 segundos sin requerir Docker ni red externa.
+\end{enumerate}
+
+\section{Diagrama C4 --- Nivel 1: Contexto del Sistema}
+La Figura~\ref{fig:c4-context} representa la interacción de CarFix Pro con sus usuarios humanos y los sistemas externos con los que se integra en producción.
+
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}[
+  node distance=0.85cm and 0.9cm,
+  actor/.style={rectangle,rounded corners=4pt,draw=carfixaccent,fill=white,thick,text width=2.8cm,align=center,font=\scriptsize,minimum height=0.95cm},
+  sys/.style={rectangle,rounded corners=5pt,draw=carfixgold,fill=carfixsoft,very thick,text width=6.0cm,align=center,font=\small\bfseries,minimum height=1.35cm},
+  ext/.style={rectangle,rounded corners=3pt,draw=carfixok,fill=carfixbg,thick,text width=3.1cm,align=center,font=\scriptsize,minimum height=0.95cm},
+  arrow/.style={-{Latex[length=2mm]},thick,carfixaccent}
+]
+  \node[actor] (adm) {\textbf{Administrador}\\Roberto Atao (PIGI)};
+  \node[actor,right=0.4cm of adm] (rec) {\textbf{Recepcionista}\\Lucía Paredes};
+  \node[actor,right=0.4cm of rec] (tec) {\textbf{Técnicos}\\Ángel R. / Yordi A.};
+  \node[actor,right=0.4cm of tec] (cli) {\textbf{Clientes}\\Propietarios};
+
+  \node[sys,below=1.2cm of rec,xshift=1.6cm] (sgit) {CarFix Pro (SGIT)\\\scriptsize Plataforma Web/PWA (\texttt{carfixpro.dev}) + API Edge (\texttt{api.carfixpro.dev})};
+
+  \node[ext,below=1.2cm of sgit,xshift=-4.4cm] (resend) {\textbf{Resend API}\\Correos transaccionales y alertas stock};
+  \node[ext,below=1.2cm of sgit,xshift=0cm] (osm) {\textbf{OSM / Google Maps}\\Mapas oscuros Leaflet y rutas GPS};
+  \node[ext,below=1.2cm of sgit,xshift=4.4cm] (ai) {\textbf{Cloudflare Workers AI}\\Spark-E y Copiloto IA};
+
+  \draw[arrow] (adm) -- (sgit);
+  \draw[arrow] (rec) -- (sgit);
+  \draw[arrow] (tec) -- (sgit);
+  \draw[arrow] (cli) -- (sgit);
+  \draw[arrow] (sgit) -- (resend);
+  \draw[arrow] (sgit) -- (osm);
+  \draw[arrow] (sgit) -- (ai);
+\end{tikzpicture}
+\caption{Diagrama C4 Nivel 1 --- Contexto del Sistema CarFix Pro}
+\label{fig:c4-context}
+\end{figure}
+
+\section{Diagrama C4 --- Nivel 2: Contenedores en Cloudflare Edge}
+La Figura~\ref{fig:c4-containers-v2} detalla los contenedores desplegables, protocolos y flujos de datos entre Cloudflare Edge, Upstash Redis, Neon PostgreSQL y servicios gestionados.
+
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}[
+  node distance=0.85cm and 0.9cm,
+  box/.style={rectangle,rounded corners=3pt,draw=carfixaccent,fill=carfixbg,thick,text width=3.5cm,align=center,font=\scriptsize,minimum height=1.05cm},
+  edgebox/.style={rectangle,rounded corners=3pt,draw=carfixgold,fill=carfixsoft,thick,text width=3.8cm,align=center,font=\scriptsize,minimum height=1.15cm},
+  databox/.style={rectangle,rounded corners=3pt,draw=carfixok,fill=white,thick,text width=3.8cm,align=center,font=\scriptsize,minimum height=1.05cm},
+  arrow/.style={-{Latex[length=2.2mm]},thick,carfixaccent}
+]
+  \node[box,fill=white,text width=5.6cm] (users) {\textbf{Usuarios (Navegador Desktop / Mobile PWA)}\\Clientes, Recepción, Técnicos, Administrador};
+
+  \node[edgebox,below left=1.0cm and 0.4cm of users] (web) {\textbf{Worker Static Assets}\\\texttt{carfixpro.dev}\\React 19 + Tailwind + Leaflet + PWA};
+  \node[edgebox,below right=1.0cm and 0.4cm of users] (api) {\textbf{Worker API REST + Cron}\\\texttt{api.carfixpro.dev}\\Hono + OpenAPI + L1 RAM + \texttt{*/5m}};
+
+  \node[databox,below left=1.2cm and 0.8cm of api] (redis) {\textbf{Upstash Redis (L2 HTTP)}\\Caché KPIs/Kanban/Track,\\Rate Limit, Honeypot, Cola DLQ};
+  \node[databox,below=1.2cm of api] (neon) {\textbf{Neon PostgreSQL 16}\\Primary (SQL atómico)\\+ Read Replica (KPIs)};
+  \node[databox,below right=1.2cm and 0.8cm of api] (ext) {\textbf{Servicios de Soporte}\\Workers AI (Spark-E),\\R2 (Fotos), Resend (Email)};
+
+  \begin{scope}[on background layer]
+    \node[draw=carfixgold,dashed,rounded corners=5pt,fit=(web)(api),inner sep=8pt,label={[font=\scriptsize\bfseries\color{carfixgold}]above:Cloudflare Edge (DNS Anycast + SSL Full Strict + CDN)}] {};
+  \end{scope}
+
+  \draw[arrow] (users) -- node[left,font=\tiny]{HTTPS} (web);
+  \draw[arrow] (users) -- node[right,font=\tiny]{HTTPS / JWT} (api);
+  \draw[arrow] (web) -- node[above,font=\tiny]{JSON REST} (api);
+  \draw[arrow] (api) -- (redis);
+  \draw[arrow] (api) -- (neon);
+  \draw[arrow] (api) -- (ext);
+\end{tikzpicture}
+\caption{Diagrama C4 Nivel 2 --- Contenedores en Producción (Cloudflare Edge)}
+\label{fig:c4-containers-v2}
+\end{figure}
+
+\section{Diagrama C4 --- Nivel 3: Componentes del Monolito Modular Hexagonal}
+Cada solicitud HTTP recorre una cadena determinista de middlewares antes de invocar el caso de uso correspondiente (Figura~\ref{fig:hexagonal-v2}). El router completo de \texttt{OpenAPIHono} se compila una sola vez por isolate y resuelve los adaptadores de base de datos por request vía \texttt{AsyncLocalStorage}.
+
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}[
+  node distance=0.6cm and 0.6cm,
+  layer/.style={rectangle,rounded corners=3pt,draw=carfixaccent,fill=carfixbg,thick,align=center,font=\scriptsize,minimum height=0.95cm},
+  mod/.style={rectangle,rounded corners=2pt,draw=carfixgold,fill=carfixsoft,thick,text width=2.05cm,align=center,font=\scriptsize\bfseries,minimum height=0.85cm},
+  arrow/.style={-{Latex[length=2mm]},thick,carfixaccent}
+]
+  \node[layer,text width=13.7cm] (mw) {\textbf{Pipeline HTTP de Entrada (Compilado 1 vez por isolate)}\\RequestContext + Headers OWASP $\rightarrow$ CORS Multi-Origen $\rightarrow$ HoneypotGuard $\rightarrow$ RateLimit $\rightarrow$ JWT Auth \& RBAC};
+
+  \node[mod,below=0.7cm of mw,xshift=-5.6cm] (m1) {orders\\\tiny Kanban/Track};
+  \node[mod,right=0.25cm of m1] (m2) {inventory\\\tiny Stock Atómico};
+  \node[mod,right=0.25cm of m2] (m3) {roadside\\\tiny Auxilio GPS};
+  \node[mod,right=0.25cm of m3] (m4) {staff\\\tiny Auth/KPIs};
+  \node[mod,right=0.25cm of m4] (m5) {assistant\\\tiny Spark-E IA};
+  \node[mod,right=0.25cm of m5] (m6) {security\\\tiny Honeypot 3C};
+
+  \node[layer,below=0.75cm of m3,xshift=1.15cm,text width=13.7cm,fill=white,draw=carfixok] (ports) {\textbf{Puertos Outbound (Proxies tipados vía \texttt{AsyncLocalStorage} en \texttt{request-scope.ts})}\\MultiLevelCache (L1+L2) $\mid$ ResilientWaitUntilQueue (Retry+DLQ) $\mid$ CloudflareR2Presigner $\mid$ Drizzle Repos};
+
+  \foreach \m in {m1,m2,m3,m4,m5,m6} {
+    \draw[arrow] (mw.south) -- (\m.north);
+    \draw[arrow] (\m.south) -- (ports.north);
+  }
+\end{tikzpicture}
+\caption{Diagrama C4 Nivel 3 --- Componentes Internos del Backend Hexagonal}
+\label{fig:hexagonal-v2}
+\end{figure}
+
+\section{Diagramas de Secuencia de Flujos Críticos}
+
+\subsection{Secuencia 1: Aprobación de Cotización con Descuento Atómico de Stock}
+La Figura~\ref{fig:seq-approve} muestra cómo el módulo \texttt{orders} colabora con \texttt{inventory} a través del puerto \texttt{InventoryStockPort} para descontar repuestos sin sobreventa, invalidar caché y disparar alertas de stock mínimo en segundo plano.
+
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}[
+  box/.style={rectangle,rounded corners=2pt,draw=carfixaccent,fill=carfixbg,thick,font=\scriptsize\bfseries,minimum width=2.4cm,minimum height=0.6cm,align=center},
+  msg/.style={-{Latex[length=2mm]},thick,carfixaccent},
+  ret/.style={-{Latex[length=2mm]},dashed,carfixok}
+]
+  \node[box] (cli) at (0,0) {Cliente / Web};
+  \node[box] (ord) at (3.6,0) {OrdersService};
+  \node[box] (inv) at (7.4,0) {InventoryService};
+  \node[box] (db)  at (11.2,0) {Neon PG + Redis};
+
+  \foreach \x in {0,3.6,7.4,11.2} {
+    \draw[gray,dashed] (\x,-0.35) -- (\x,-5.8);
+  }
+
+  \draw[msg] (0,-1.0) -- node[above,font=\tiny]{1. \texttt{POST /orders/\{id\}/approve} (JWT + parts)} (3.6,-1.0);
+  \draw[msg] (3.6,-1.8) -- node[above,font=\tiny]{2. \texttt{reservePartsForOrder()}} (7.4,-1.8);
+  \draw[msg] (7.4,-2.6) -- node[above,font=\tiny]{3. \texttt{UPDATE parts SET stock=stock-q WHERE stock>=q}} (11.2,-2.6);
+  \draw[ret] (11.2,-3.3) -- node[above,font=\tiny]{4. Stock reservado (o \texttt{409} si insuficiente)} (7.4,-3.3);
+  \draw[msg] (7.4,-4.0) -- node[above,font=\tiny]{5. Si \texttt{stock<=min}: encola \texttt{LOW\_STOCK\_ALERT}} (11.2,-4.0);
+  \draw[msg] (3.6,-4.7) -- node[above,font=\tiny]{6. Transiciona a \texttt{EN\_REPARACION} + invalida caché} (11.2,-4.7);
+  \draw[ret] (3.6,-5.4) -- node[above,font=\tiny]{7. \texttt{200 OK} (WorkOrderDetail actualizado)} (0,-5.4);
+\end{tikzpicture}
+\caption{Diagrama de Secuencia --- Aprobación de Cotización y Reserva Atómica}
+\label{fig:seq-approve}
+\end{figure}
+
+\subsection{Secuencia 2: Auxilio Mecánico 24/7 y Conversión Automática a Orden de Trabajo}
+La Figura~\ref{fig:seq-roadside} muestra el ciclo completo desde que el conductor solicita auxilio GPS hasta que la unidad llega al taller y se genera automáticamente la Orden de Trabajo vía \texttt{CreateWorkOrderPort}.
+
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}[
+  box/.style={rectangle,rounded corners=2pt,draw=carfixgold,fill=carfixsoft,thick,font=\scriptsize\bfseries,minimum width=2.5cm,minimum height=0.6cm,align=center},
+  msg/.style={-{Latex[length=2mm]},thick,carfixaccent},
+  ret/.style={-{Latex[length=2mm]},dashed,carfixok}
+]
+  \node[box] (cli) at (0,0) {Cliente / Recep.};
+  \node[box] (rs)  at (3.8,0) {RoadsideService};
+  \node[box] (stf) at (7.6,0) {StaffPort (Carga)};
+  \node[box] (ord) at (11.4,0) {CreateWorkOrderPort};
+
+  \foreach \x in {0,3.8,7.6,11.4} {
+    \draw[gray,dashed] (\x,-0.35) -- (\x,-5.4);
+  }
+
+  \draw[msg] (0,-1.0) -- node[above,font=\tiny]{1. \texttt{POST /roadside} (GPS + dirección + Honeypot)} (3.8,-1.0);
+  \draw[msg] (0,-1.8) -- node[above,font=\tiny]{2. \texttt{POST /roadside/\{id\}/assign}} (3.8,-1.8);
+  \draw[msg] (3.8,-2.5) -- node[above,font=\tiny]{3. Consulta técnicos activos y carga actual} (7.6,-2.5);
+  \draw[ret] (7.6,-3.1) -- node[above,font=\tiny]{4. Devuelve técnico menos cargado (ej.~Yordi Atao)} (3.8,-3.1);
+  \draw[msg] (0,-3.9) -- node[above,font=\tiny]{5. \texttt{PATCH /status} $\rightarrow$ \texttt{EN\_CAMINO} $\rightarrow$ \texttt{TRASLADADO}} (3.8,-3.9);
+  \draw[msg] (3.8,-4.6) -- node[above,font=\tiny]{6. \texttt{createOrderFromRoadside()} $\rightarrow$ \texttt{CF-6636}} (11.4,-4.6);
+  \draw[ret] (3.8,-5.2) -- node[above,font=\tiny]{7. \texttt{200 OK} (roadside + workOrder vinculada)} (0,-5.2);
+\end{tikzpicture}
+\caption{Diagrama de Secuencia --- Auxilio Mecánico 24/7 y Conversión Automática a OT}
+\label{fig:seq-roadside}
+\end{figure}
+
+\section{Máquinas de Estado del Dominio}
+La Figura~\ref{fig:state-machines-v2} presenta las transiciones válidas del ciclo de órdenes de trabajo (6 fases operativas + estado de rechazo) y del auxilio mecánico vial (4 fases).
+
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}[
+  node distance=0.45cm and 0.45cm,
+  st/.style={rectangle,rounded corners=3pt,draw=carfixaccent,fill=carfixbg,thick,font=\tiny\bfseries,align=center,minimum height=0.68cm,inner sep=4pt},
+  stend/.style={st,draw=carfixok,fill=white},
+  staux/.style={st,draw=carfixgold,fill=carfixsoft},
+  arrow/.style={-{Latex[length=1.8mm]},thick,carfixaccent}
+]
+  \node[st] (r) {1. RECEPCION};
+  \node[st,right=of r] (d) {2. DIAGNOSTICO};
+  \node[st,right=of d] (p) {3. PENDIENTE\\APROBACION};
+  \node[st,right=of p] (e) {4. EN\\REPARACION};
+  \node[st,right=of e] (l) {5. LISTO PARA\\ENTREGA};
+  \node[stend,right=of l] (f) {6. ENTREGADO};
+  \node[st,draw=carfixred,below=0.6cm of p] (c) {CANCELADA\\SIN REPARACION};
+
+  \draw[arrow] (r) -- (d);
+  \draw[arrow] (d) -- (p);
+  \draw[arrow] (p) -- (e);
+  \draw[arrow] (e) -- (l);
+  \draw[arrow] (l) -- (f);
+  \draw[arrow,dashed,carfixred] (p) -- (c);
+
+  \node[staux,below=1.7cm of r,xshift=0.8cm] (a1) {SOLICITADO};
+  \node[staux,right=0.6cm of a1] (a2) {ASIGNADO\\(Menor carga)};
+  \node[staux,right=0.6cm of a2] (a3) {EN\_CAMINO};
+  \node[staux,right=0.6cm of a3] (a4) {TRASLADADO\\A TALLER};
+  \node[stend,right=0.6cm of a4] (a5) {OT Automática\\en RECEPCION};
+
+  \draw[arrow] (a1) -- (a2);
+  \draw[arrow] (a2) -- (a3);
+  \draw[arrow] (a3) -- (a4);
+  \draw[arrow,carfixok] (a4) -- (a5);
+\end{tikzpicture}
+\caption{Máquinas de Estado de Dominio: Órdenes de Trabajo y Auxilio Mecánico}
+\label{fig:state-machines-v2}
+\end{figure}

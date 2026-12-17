@@ -1,0 +1,70 @@
+\appendix
+\chapter{Manual de Despliegue, Operación y Observabilidad en Producción}
+
+\section{Variables de Entorno y Secretos (\texttt{wrangler secret put})}
+La Tabla~\ref{tab:env-vars} detalla todas las variables de entorno y secretos requeridos por el backend en Cloudflare Workers (\texttt{apps/api}) y el frontend (\texttt{apps/web}), distinguiendo entre secretos cifrados y variables públicas.
+
+\begin{longtable}{p{4.3cm}p{1.9cm}p{8.6cm}}
+\caption{Inventario de Variables de Entorno y Secretos en Producción}
+\label{tab:env-vars} \\
+\toprule \textbf{Variable} & \textbf{Tipo} & \textbf{Descripción y Uso Operativo} \\ \midrule \endfirsthead
+\toprule \textbf{Variable} & \textbf{Tipo} & \textbf{Descripción y Uso Operativo} \\ \midrule \endhead
+\texttt{DATABASE\_URL} & Secret & Cadena de conexión PostgreSQL 16 Primary (Neon) con SSL obligatorio. \\
+\texttt{DATABASE\_READ\_REPLICA\_URL} & Secret & Cadena opcional hacia Read Replica de Neon para consultas KPI. \\
+\texttt{UPSTASH\_REDIS\_REST\_URL} & Secret & Endpoint HTTPS de Upstash Redis (L2 caché, Rate Limit, Honeypot, DLQ). \\
+\texttt{UPSTASH\_REDIS\_REST\_TOKEN} & Secret & Token Bearer de autenticación contra Upstash Redis REST API. \\
+\texttt{JWT\_SECRET} & Secret & Clave HMAC-SHA256 ($\ge 32$ bytes) para firmar y verificar JWT. \\
+\texttt{RESEND\_API\_KEY} & Secret & API Key de Resend para entrega real de correos transaccionales. \\
+\texttt{LOAD\_TEST\_KEY} & Secret & Clave opcional para eximir pruebas k6 mediante \texttt{X-Load-Test-Key}. \\
+\texttt{R2\_ACCOUNT\_ID / ACCESS / SECRET} & Secret & Credenciales S3 de Cloudflare R2 para firma de URLs temporales de fotos. \\
+\texttt{CORS\_ORIGIN} & Var & Lista separada por comas: \texttt{https://carfixpro.dev,https://www.carfixpro.dev,...} \\
+\texttt{EMAIL\_FROM} & Var & Remitente verificado para notificaciones (\texttt{onboarding@resend.dev}). \\
+\texttt{ADMIN\_ALERT\_EMAIL} & Var & Correo receptor de alertas automáticas de stock mínimo. \\
+\texttt{R2\_PUBLIC\_BASE\_URL} & Var & Dominio público de activos (\texttt{https://assets.carfixpro.dev}). \\
+\texttt{VITE\_API\_BASE\_URL} & Var (Web) & URL base compilada en el frontend (\texttt{https://api.carfixpro.dev}). \\
+\bottomrule
+\end{longtable}
+
+\section{Guía de Comandos Operativos}
+\begin{techbox}{Comandos de Desarrollo, Verificación, Despliegue y Pruebas de Carga}
+\ttfamily\footnotesize
+\# 1. Instalación, verificación de tipos, pruebas unitarias y build completo \\
+pnpm install --frozen-lockfile \\
+pnpm typecheck \&\& pnpm test \&\& pnpm build \\[4pt]
+\# 2. Migraciones SQL y datos iniciales (Neon PostgreSQL) \\
+pnpm db:migrate \&\& pnpm db:seed \\[4pt]
+\# 3. Despliegue manual a Cloudflare Edge (Dominios carfixpro.dev y api.carfixpro.dev) \\
+cd apps/api \&\& npx wrangler deploy \\
+cd apps/web \&\& VITE\_API\_BASE\_URL=https://api.carfixpro.dev pnpm build \&\& npx wrangler deploy \\[4pt]
+\# 4. Pruebas de carga con Grafana k6 (exento de Rate Limit y Honeypot) \\
+k6 run -e LOAD\_TEST\_KEY=mi-clave-k6 tests/load/k6-carfixpro.js
+\end{techbox}
+
+\section{Observabilidad en Cloudflare, Neon y Upstash}
+Para auditar picos de tráfico, latencias, errores y eventos de seguridad en vivo durante una demostración o en operación diaria:
+\begin{enumerate}[leftmargin=*]
+  \item \textbf{Cloudflare Workers Metrics:} \textit{Workers \& Pages} $\rightarrow$ \texttt{sgit-autoservicio-api} $\rightarrow$ \textbf{Metrics} (Requests/s, Errors, CPU Time $p_{50}/p_{95}/p_{99}$ y Duration).
+  \item \textbf{Cloudflare Workers Logs / Observability:} \texttt{sgit-autoservicio-api} $\rightarrow$ \textbf{Logs} (logs JSON estructurados \texttt{http\_request}, \texttt{honeypot\_triggered}, \texttt{rate\_limit\_exceeded}, \texttt{cron\_retry\_queue\_completed}).
+  \item \textbf{Cloudflare Domain Analytics:} \textit{Domains} $\rightarrow$ \texttt{carfixpro.dev} $\rightarrow$ \textbf{Analytics \& Logs $\rightarrow$ Traffic} (tráfico CDN, Cached vs.~Uncached y códigos 2xx/4xx/5xx).
+  \item \textbf{Neon Monitoring \& Upstash Charts:} consumo de conexiones SQL activas, comandos Redis por segundo y tasa de aciertos de caché.
+  \item \textbf{Radar Honeypot (en la propia aplicación):} iniciar sesión como \texttt{ADMIN} (\texttt{admin@autoservicio.pe}) $\rightarrow$ \textbf{KPIs \& Staff} $\rightarrow$ panel \textbf{Radar Honeypot}.
+\end{enumerate}
+
+\section{Cuentas de Acceso Operativo (Seed de Producción)}
+\begin{table}[H]
+\centering
+\caption{Cuentas Base Configuradas para Demostración y Operación}
+\label{tab:seed-accounts}
+\small
+\begin{tabularx}{\textwidth}{p{2.2cm}p{4.1cm}p{4.3cm}X}
+\toprule
+\textbf{Rol RBAC} & \textbf{Nombre Completo} & \textbf{Correo Electrónico} & \textbf{Alcance Principal} \\
+\midrule
+\texttt{ADMIN} & Roberto Atao (PIGI) & \texttt{admin@autoservicio.pe} & Acceso total, KPIs, Staff y Radar Honeypot. \\
+\texttt{RECEPCION} & Lucía Paredes & \texttt{recepcion@autoservicio.pe} & Kanban, clientes, vehículos, stock \texttt{IN}, auxilio. \\
+\texttt{TECNICO} & Ángel Rojas & \texttt{tecnico1@autoservicio.pe} & Diagnóstico, reparación, fotos R2 y auxilio vial. \\
+\texttt{TECNICO} & Yordi Atao & \texttt{tecnico2@autoservicio.pe} & Diagnóstico, reparación, fotos R2 y auxilio vial. \\
+\texttt{CLIENTE} & Ana Rojas (Demo) & \texttt{cliente@demo.pe} & Portal cliente, aprobación de cotización y GPS. \\
+\bottomrule
+\end{tabularx}
+\end{table}

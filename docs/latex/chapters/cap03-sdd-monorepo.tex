@@ -1,0 +1,106 @@
+\chapter{Metodología SDD, Lenguajes, Monorepo y Catálogo de API}
+
+\section{Lenguajes y Estándares Empleados}
+La Tabla~\ref{tab:languages} resume todos los lenguajes de programación, consulta y configuración utilizados en el proyecto y el rol exacto de cada uno.
+
+\begin{table}[H]
+\centering
+\caption{Lenguajes y Formatos Utilizados en CarFix Pro}
+\label{tab:languages}
+\small
+\begin{tabularx}{\textwidth}{p{2.7cm}p{2.6cm}X}
+\toprule
+\textbf{Lenguaje / Formato} & \textbf{Dónde se usa} & \textbf{Por qué se eligió y qué aporta} \\
+\midrule
+\textbf{TypeScript 5.8 (strict)} & \texttt{apps/api}, \texttt{apps/web}, \texttt{packages/*} & Lenguaje principal unificado (cero \texttt{any}). Permite compartir esquemas de validación y tipos entre backend y frontend eliminando desajustes de contrato. \\
+\textbf{SQL (PostgreSQL 16)} & \texttt{packages/db/drizzle} & Define tablas, enumeraciones nativas, índices, claves foráneas, restricciones \texttt{CHECK} y actualizaciones atómicas de stock. \\
+\textbf{TSX / HTML5 + CSS3} & \texttt{apps/web/src} & Construcción declarativa de componentes React 19 con semántica HTML5 (\texttt{<header>}, \texttt{<main>}, \texttt{<footer>}) y utilidades Tailwind CSS. \\
+\textbf{YAML} & \texttt{specs/openapi.yaml}, \texttt{.github/workflows/} & Contrato formal OpenAPI 3.0.3 y definición declarativa de los pipelines de CI/CD en GitHub Actions. \\
+\textbf{TOML} & \texttt{apps/*/wrangler.toml} & Configuración declarativa de Cloudflare Workers, Custom Domains, bindings de IA y Cron Triggers. \\
+\textbf{JavaScript (ESM)} & \texttt{tests/load/*.js}, \texttt{sw.js} & Scripts de pruebas de carga en Grafana k6 (runtime Goja) y Service Worker de la PWA. \\
+\textbf{Markdown / \LaTeX} & \texttt{specs/*.md}, \texttt{docs/latex/} & Documentación viva versionada junto al código (SDD) y memoria técnica formal en PDF. \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\section{División del Monorepo y Dependencias entre Paquetes}
+El repositorio se dividió en cuatro paquetes gestionados mediante \textbf{pnpm workspaces} y orquestados por \textbf{Turborepo} (\texttt{turbo.json}) para ejecutar compilaciones, verificación de tipos y pruebas en paralelo con caché de artefactos. La Figura~\ref{fig:monorepo} ilustra el grafo de dependencias interno.
+
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}[
+  node distance=0.9cm and 1.2cm,
+  pkg/.style={rectangle,rounded corners=3pt,draw=carfixaccent,fill=carfixbg,thick,text width=3.8cm,align=center,font=\scriptsize,minimum height=1.1cm},
+  app/.style={pkg,draw=carfixgold,fill=carfixsoft},
+  arrow/.style={-{Latex[length=2mm]},thick,carfixaccent}
+]
+  \node[app] (web) {\textbf{\texttt{@sgit/web} (\texttt{apps/web})}\\React 19 + Vite + Tailwind\\Leaflet + PWA + Spark-E};
+  \node[app,right=1.6cm of web] (api) {\textbf{\texttt{@sgit/api} (\texttt{apps/api})}\\Hono + Zod-OpenAPI\\Cloudflare Workers + Cron};
+
+  \node[pkg,below=1.0cm of web] (contracts) {\textbf{\texttt{@sgit/contracts}}\\Esquemas Zod + Tipos TS\\(Única fuente de verdad)};
+  \node[pkg,below=1.0cm of api] (db) {\textbf{\texttt{@sgit/db}}\\Esquema Drizzle ORM\\Migraciones SQL + \texttt{seed.ts}};
+
+  \draw[arrow] (web) -- node[left,font=\tiny]{tipos/esquemas} (contracts);
+  \draw[arrow] (api) -- node[above,sloped,font=\tiny]{validación Zod} (contracts);
+  \draw[arrow] (api) -- node[right,font=\tiny]{repositorios SQL} (db);
+\end{tikzpicture}
+\caption{Grafo de Dependencias del Monorepo (\texttt{pnpm} + \texttt{Turborepo})}
+\label{fig:monorepo}
+\end{figure}
+
+\textbf{¿Por qué se dividió así el proyecto?}
+\begin{itemize}[leftmargin=*]
+  \item \texttt{@sgit/contracts} concentra los esquemas Zod de todos los dominios (\texttt{common}, \texttt{staff}, \texttt{orders}, \texttt{inventory}, \texttt{roadside}, \texttt{events}, \texttt{assistant}, \texttt{honeypot}). Al cambiar una regla (como el DNI de 8 dígitos o el campo trampa \texttt{website}), tanto el backend como el frontend heredan el tipo al instante.
+  \item \texttt{@sgit/db} aísla el esquema relacional y las migraciones SQL para que puedan ejecutarse desde CLI o CI/CD sin acoplar el código HTTP del Worker.
+  \item \texttt{@sgit/api} y \texttt{@sgit/web} se despliegan de forma independiente en Cloudflare Edge bajo subdominios dedicados (\texttt{api.carfixpro.dev} y \texttt{carfixpro.dev}).
+\end{itemize}
+
+\section{Catálogo Completo de Endpoints REST (OpenAPI 3.0.3)}
+La Tabla~\ref{tab:endpoints} documenta todos los endpoints expuestos en producción por \url{https://api.carfixpro.dev} y verificados contra \texttt{specs/openapi.yaml}.
+
+\begin{longtable}{p{1.2cm}p{4.6cm}p{2.3cm}p{6.6cm}}
+\caption{Catálogo Completo de Endpoints REST de CarFix Pro}
+\label{tab:endpoints} \\
+\toprule \textbf{Método} & \textbf{Ruta} & \textbf{Acceso / RBAC} & \textbf{Propósito, Caché y Protecciones} \\ \midrule \endfirsthead
+\toprule \textbf{Método} & \textbf{Ruta} & \textbf{Acceso / RBAC} & \textbf{Propósito, Caché y Protecciones} \\ \midrule \endhead
+\texttt{GET} & \texttt{/health} & Público & Healthcheck del Worker (exento de ban Honeypot). \\
+\texttt{GET} & \texttt{/openapi.json}, \texttt{/docs} & Público & Contrato OpenAPI 3.0.3 generado en vivo + Swagger UI. \\
+\texttt{POST} & \texttt{/api/v1/auth/login} & Público & Login JWT HS256; Rate Limit 20/min; Capa 1 + Capa 3 Canario. \\
+\texttt{POST} & \texttt{/api/v1/auth/register} & Público & Auto-registro \texttt{CLIENTE}; DNI 8d, Cel 9d; Rate Limit 10/min; Capa 1. \\
+\texttt{GET} & \texttt{/api/v1/auth/me} & Autenticado & Perfil del usuario autenticado. \\
+\texttt{GET} & \texttt{/api/v1/staff/users} & \texttt{ADMIN/RECEP} & Lista de personal (Recepción solo ve técnicos). \\
+\texttt{POST} & \texttt{/api/v1/staff/users} & \texttt{ADMIN} & Creación de usuario interno con rol RBAC. \\
+\texttt{PATCH} & \texttt{/api/v1/staff/users/\{id\}} & \texttt{ADMIN} & Edición de nombre, rol o activación de usuario. \\
+\texttt{GET} & \texttt{/api/v1/reports/kpis} & \texttt{ADMIN/RECEP} & KPIs operativos; caché L1+L2 Redis (TTL 60s) + Read Replica. \\
+\texttt{GET} & \texttt{/api/v1/customers} & Autenticado & Búsqueda/listado de clientes (Cliente solo ve su perfil). \\
+\texttt{POST} & \texttt{/api/v1/customers} & \texttt{ADMIN/RECEP} & Alta manual de cliente en recepción. \\
+\texttt{GET} & \texttt{/api/v1/vehicles} & Autenticado & Listado/filtro de vehículos por placa o cliente. \\
+\texttt{POST} & \texttt{/api/v1/vehicles} & \texttt{ADMIN/RECEP} & Alta de vehículo con normalización y unicidad de placa. \\
+\texttt{GET} & \texttt{/api/v1/orders/track/\{code\}} & Público & Tracking por placa/código; Rate Limit 60/min; L1+L2 (60s) + CDN. \\
+\texttt{GET} & \texttt{/api/v1/orders} & Autenticado & Tablero Kanban paginado; caché L1+L2 Redis (TTL 30s). \\
+\texttt{POST} & \texttt{/api/v1/orders} & \texttt{ADMIN/RECEP} & Crea orden en \texttt{RECEPCION} con código \texttt{CF-xxxx}. \\
+\texttt{GET} & \texttt{/api/v1/orders/\{id\}} & Autenticado & Detalle de orden, repuestos, fotos e historial (TTL 30s). \\
+\texttt{PATCH} & \texttt{/api/v1/orders/\{id\}/assign} & \texttt{ADMIN/RECEP} & Asigna técnico activo a la orden. \\
+\texttt{POST} & \texttt{/api/v1/orders/\{id\}/diagnosis} & Equipo taller & Registra diagnóstico y cotización; encola correo al cliente. \\
+\texttt{POST} & \texttt{/api/v1/orders/\{id\}/approve} & Cliente/\texttt{OPS} & Aprueba presupuesto, reserva stock atómico $\rightarrow$ \texttt{EN\_REPARACION}. \\
+\texttt{POST} & \texttt{/api/v1/orders/\{id\}/parts} & \texttt{ADMIN/TEC} & Agrega repuesto en reparación con descuento atómico. \\
+\texttt{PATCH} & \texttt{/api/v1/orders/\{id\}/status} & Según matriz & Avanza fase; en \texttt{LISTO\_PARA\_ENTREGA} encola correo; cierra en \texttt{ENTREGADO}. \\
+\texttt{POST} & \texttt{/api/v1/orders/\{id\}/photos/presign} & Equipo taller & Genera URL firmada R2 (TTL 5 min, máx.~5 MB). \\
+\texttt{POST} & \texttt{/api/v1/orders/\{id\}/photos} & Equipo taller & Adjunta clave de foto R2 a la orden. \\
+\texttt{GET} & \texttt{/api/v1/inventory/parts} & Equipo taller & Catálogo de repuestos con filtro \texttt{lowStockOnly} (TTL 30s). \\
+\texttt{POST} & \texttt{/api/v1/inventory/parts} & \texttt{ADMIN} & Alta de repuesto en inventario. \\
+\texttt{PATCH} & \texttt{/api/v1/inventory/parts/\{id\}} & \texttt{ADMIN} & Actualización de datos/precios de repuesto. \\
+\texttt{DELETE} & \texttt{/api/v1/inventory/parts/\{id\}} & \texttt{ADMIN} & Baja segura de repuesto sin uso (\texttt{409} si tiene historial). \\
+\texttt{GET} & \texttt{/api/v1/inventory/parts/\{id\}/movements} & Equipo taller & Historial auditable de movimientos \texttt{IN}/\texttt{OUT}. \\
+\texttt{POST} & \texttt{/api/v1/inventory/parts/\{id\}/movements} & \texttt{ADMIN/RECEP} & Registra movimiento atómico; alerta si \texttt{stock <= min}. \\
+\texttt{GET} & \texttt{/api/v1/roadside} & Autenticado & Lista de emergencias de auxilio vial 24/7. \\
+\texttt{POST} & \texttt{/api/v1/roadside} & \texttt{OPS/CLIENTE} & Registra emergencia GPS en \texttt{SOLICITADO} (Capa 1 Honeypot). \\
+\texttt{POST} & \texttt{/api/v1/roadside/\{id\}/assign} & \texttt{ADMIN/RECEP} & Asigna técnico automático por menor carga laboral. \\
+\texttt{PATCH} & \texttt{/api/v1/roadside/\{id\}/status} & Equipo taller & Pasa a \texttt{EN\_CAMINO} o \texttt{TRASLADADO\_A\_TALLER} (crea OT auto). \\
+\texttt{POST} & \texttt{/api/v1/assistant/chat} & Público & Chatbot público Spark-E (Workers AI); Rate Limit 30/min. \\
+\texttt{POST} & \texttt{/api/v1/assistant/copilot} & \texttt{ADMIN/RECEP} & Copiloto IA administrativo con acceso a métricas/acciones. \\
+\texttt{GET} & \texttt{/api/v1/security/honeypot/summary} & \textbf{Solo \texttt{ADMIN}} & Telemetría del Radar Honeypot, IPs baneadas y eventos. \\
+\texttt{DELETE} & \texttt{/api/v1/security/honeypot/bans/\{ip\}} & \textbf{Solo \texttt{ADMIN}} & Desbloquea manualmente una IP del firewall Redis. \\
+\texttt{ALL} & 7 rutas señuelo (\texttt{/.env}, \texttt{/wp-admin}, etc.) & Trampa Capa 2 & Registra ataque y aplica auto-ban en Redis (exento k6). \\
+\bottomrule
+\end{longtable}

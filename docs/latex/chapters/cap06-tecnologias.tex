@@ -1,0 +1,34 @@
+\chapter{Análisis Detallado del Stack Tecnológico: Qué Es, Para Qué Sirve y Por Qué Se Eligió}
+
+Cada tecnología incorporada en CarFix Pro responde a un requisito técnico concreto. A continuación se explica qué es cada herramienta, qué problema resuelve en el sistema y por qué fue elegida frente a alternativas tradicionales.
+
+\section{Tecnologías de Frontend y Experiencia de Usuario}
+\begin{enumerate}[leftmargin=*]
+  \item \textbf{React 19 + TypeScript Strict:} Biblioteca de interfaz declarativa por componentes. Se eligió porque permite modularizar el tablero Kanban, el inventario, el mapa de auxilio 24/7, el panel Radar Honeypot y el modal de acceso con validación reactiva en tiempo real sin errores de tipos.
+  \item \textbf{Vite 6:} Empaquetador de módulos nativos ES. Se utilizó por su arranque instantáneo en desarrollo y compilación optimizada (\textit{tree-shaking}) que genera bundles ligeros para Cloudflare CDN.
+  \item \textbf{Tailwind CSS + Lucide React:} Framework de utilidades CSS e iconografía vectorial ligera. Garantiza consistencia visual de la identidad oscura/dorada (\texttt{\#0B0B0D} / \texttt{\#F5B400}) y responsividad limpia en móvil y escritorio sin hojas CSS redundantes.
+  \item \textbf{TanStack React Query v5:} Gestor de estado asíncrono del servidor. Se colocó para evitar llamadas duplicadas, cachear respuestas en el navegador, invalidar vistas al crear/actualizar órdenes y ejecutar auto-refresco cada 10s en Auxilio 24/7 y cada 15s en Radar Honeypot.
+  \item \textbf{Leaflet + OpenStreetMap (Modo Oscuro):} Librería de mapas interactivos liviana. Se eligió sobre Google Maps JS SDK porque es \textbf{100\% gratuita sin tarjeta ni límites de facturación}, permitiendo renderizar tanto las emergencias GPS de Auxilio 24/7 como la ubicación física del taller en Huamanga, Ayacucho.
+  \item \textbf{PWA (\texttt{manifest.webmanifest} + \texttt{sw.js}):} Permite que técnicos y clientes instalen \texttt{carfixpro.dev} directamente en su pantalla de inicio Android/iOS como si fuera una app nativa.
+\end{enumerate}
+
+\section{Tecnologías de Backend, Contratos y Persistencia}
+\begin{enumerate}[leftmargin=*]
+  \item \textbf{Hono + \texttt{@hono/zod-openapi}:} Framework web ultrarrápido diseñado nativamente para estándares Web Fetch API y Cloudflare Workers. Se prefirió sobre Express/NestJS porque pesa una fracción mínima, arranca en ~15 ms y genera automáticamente \texttt{/openapi.json} y Swagger UI (\texttt{/docs}) a partir de los mismos esquemas Zod que validan cada request.
+  \item \textbf{Zod (\texttt{@sgit/contracts}):} Biblioteca de validación de esquemas con inferencia estática de tipos. Actúa como \textbf{única fuente de verdad}: evita la duplicación de validaciones y protege contra \textit{mass assignment} e inyección de payloads malformados.
+  \item \textbf{Drizzle ORM + \texttt{postgres}:} ORM SQL-first liviano y 100\% compatible con Edge. A diferencia de ORMs pesados con motores binarios (como Prisma sin acelerador), Drizzle compila directo a SQL eficiente, soporta transacciones atómicas y genera migraciones SQL auditables.
+  \item \textbf{Neon PostgreSQL 16:} Base de datos PostgreSQL serverless gestionada con plan gratuito generoso, soporte para ramas, pooler PgBouncer y Read Replicas.
+  \item \textbf{Upstash Redis (HTTP REST):} Redis serverless accesible vía HTTPS (imprescindible en Cloudflare Workers donde las conexiones TCP persistentes están restringidas). Cumple \textbf{cuatro funciones críticas} en CarFix Pro: caché L2, contadores atómicos de Rate Limiting, almacenamiento de bans/eventos Honeypot y cola persistente de reintentos/DLQ.
+\end{enumerate}
+
+\section{Infraestructura Cloud, IA, Seguridad y Calidad}
+\begin{enumerate}[leftmargin=*]
+  \item \textbf{Cloudflare Workers \& Static Assets:} Plataforma serverless global sobre red Anycast. Elimina la necesidad de administrar servidores Linux o balanceadores Nginx, provee escalado horizontal automático, SSL Full (strict) y Cron Triggers gratuitos.
+  \item \textbf{Cloudflare Workers AI:} Inferencia de modelos LLM en el borde de Cloudflare sin pagar APIs externas costosas; potencia al chatbot público \textbf{Spark-E} y al copiloto administrativo.
+  \item \textbf{Cloudflare R2:} Almacenamiento de objetos compatible con S3 con costo cero de transferencia de salida (\textit{egress}). Permite subir fotografías de diagnóstico directo desde el cliente mediante URLs firmadas temporales sin sobrecargar el Worker.
+  \item \textbf{Resend API:} Proveedor moderno de correo transaccional vía HTTP REST, ideal para Cloudflare Workers donde el protocolo SMTP tradicional no opera.
+  \item \textbf{Vitest:} Motor de pruebas unitarias e integración nativo para TypeScript/ESM; ejecuta las 35 pruebas en ~1.8 segundos.
+  \item \textbf{Playwright:} Framework de pruebas End-to-End en navegadores reales Chromium (Desktop y Mobile) que permitió auditar visual y funcionalmente \texttt{carfixpro.dev}.
+  \item \textbf{Grafana k6:} Herramienta estándar de ingeniería de rendimiento para pruebas \textit{smoke}, \textit{load}, \textit{stress} y \textit{spike}.
+  \item \textbf{GitHub Actions + \texttt{@redocly/cli}:} Automatiza la validación de OpenAPI 3.0, linting, typecheck, Vitest, build y despliegue continuo en cada commit a \texttt{main}.
+\end{enumerate}

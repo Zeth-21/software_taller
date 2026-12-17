@@ -1,0 +1,120 @@
+\chapter{Diseño de Base de Datos (ERD), Diccionario de Datos y Escalabilidad}
+
+\section{Modelo Entidad-Relación (PostgreSQL 16 --- Neon)}
+El modelo relacional consta de \textbf{9 tablas normalizadas} (en Tercera Forma Normal, 3FN), definidas en \texttt{packages/db/src/schema.ts} con Drizzle ORM y materializadas mediante la migración SQL \texttt{packages/db/drizzle/0000\_initial.sql}. Se emplean tipos \texttt{ENUM} nativos de PostgreSQL (\texttt{user\_role}, \texttt{work\_order\_status}, \texttt{movement\_type}, \texttt{roadside\_status}), claves primarias \texttt{UUID v4} y restricciones \texttt{CHECK} a nivel de motor para garantizar consistencia incluso fuera de la aplicación.
+
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}[
+  node distance=0.85cm and 1.15cm,
+  ent/.style={rectangle,rounded corners=2pt,draw=carfixaccent,fill=white,thick,text width=2.9cm,align=left,font=\tiny,inner sep=4pt},
+  rel/.style={-{Latex[length=1.8mm]},thick,carfixaccent}
+]
+  \node[ent] (users) {\textbf{users}\\PK id (uuid)\\UK email\\password\_hash\\role, is\_active};
+  \node[ent,right=of users] (customers) {\textbf{customers}\\PK id (uuid)\\FK user\_id (UK)\\UK document\_number\\full\_name, phone, email};
+  \node[ent,right=of customers] (vehicles) {\textbf{vehicles}\\PK id (uuid)\\FK customer\_id\\UK plate\\brand, model, year};
+
+  \node[ent,below=0.95cm of vehicles] (orders) {\textbf{work\_orders}\\PK id (uuid)\\UK code (CF-xxxx)\\FK vehicle\_id, tech\_id\\status, quote\_total\\photos (jsonb)};
+  \node[ent,left=of orders] (roadside) {\textbf{roadside\_requests}\\PK id (uuid)\\FK customer\_id, veh\_id\\FK technician\_id\\lat, lng, status\\FK work\_order\_id (UK)};
+  \node[ent,left=of roadside] (history) {\textbf{order\_status\_history}\\PK id (uuid)\\FK order\_id\\old\_status, new\_status\\FK changed\_by, notes};
+
+  \node[ent,below=0.95cm of orders] (oparts) {\textbf{order\_parts}\\PK id (uuid)\\FK order\_id, part\_id\\quantity (>0)\\unit\_price\_snapshot};
+  \node[ent,left=of oparts] (parts) {\textbf{parts}\\PK id (uuid)\\UK sku\\stock\_current (>=0)\\stock\_min (>=0)\\unit\_price, supplier};
+  \node[ent,left=of parts] (movs) {\textbf{inventory\_movements}\\PK id (uuid)\\FK part\_id, order\_id\\type (IN/OUT), qty\\reason, created\_by};
+
+  \draw[rel] (users) -- node[above,font=\tiny]{1:0..1} (customers);
+  \draw[rel] (customers) -- node[above,font=\tiny]{1:N} (vehicles);
+  \draw[rel] (vehicles) -- node[right,font=\tiny]{1:N} (orders);
+  \draw[rel] (customers) -- (roadside);
+  \draw[rel] (roadside) -- node[above,font=\tiny]{0..1:1} (orders);
+  \draw[rel] (orders) -- (history);
+  \draw[rel] (orders) -- (oparts);
+  \draw[rel] (parts) -- (oparts);
+  \draw[rel] (parts) -- (movs);
+\end{tikzpicture}
+\caption{Diagrama Entidad-Relación (ERD) Completo de CarFix Pro}
+\label{fig:erd-full}
+\end{figure}
+
+\section{Diccionario de Datos Detallado (9 Tablas)}
+
+\begin{longtable}{p{2.6cm}p{2.7cm}p{2.4cm}p{7.1cm}}
+\caption{Diccionario de Datos --- Tablas \texttt{users}, \texttt{customers} y \texttt{vehicles}} \\
+\toprule \textbf{Tabla} & \textbf{Columna} & \textbf{Tipo / Restricción} & \textbf{Propósito y Regla de Negocio} \\ \midrule \endfirsthead
+\toprule \textbf{Tabla} & \textbf{Columna} & \textbf{Tipo / Restricción} & \textbf{Propósito y Regla de Negocio} \\ \midrule \endhead
+\texttt{users} & \texttt{id} & \texttt{uuid PK} & Identificador único universal del usuario. \\
+\texttt{users} & \texttt{email} & \texttt{varchar UK} & Correo normalizado en minúsculas; usado como credencial de login. \\
+\texttt{users} & \texttt{password\_hash} & \texttt{text NOT NULL} & Hash PBKDF2-SHA256 con salt único (\texttt{pbkdf2\_sha256\$100000\$...}). \\
+\texttt{users} & \texttt{full\_name} & \texttt{varchar} & Nombre completo del miembro del equipo o cliente. \\
+\texttt{users} & \texttt{role} & \texttt{user\_role} & Enum RBAC: \texttt{ADMIN}, \texttt{RECEPCION}, \texttt{TECNICO}, \texttt{CLIENTE}. \\
+\texttt{users} & \texttt{is\_active} & \texttt{boolean} & Permite desactivar accesos sin eliminar historial auditable. \\
+\texttt{users} & \texttt{created\_at} & \texttt{timestamptz} & Fecha y hora UTC de creación. \\
+\midrule
+\texttt{customers} & \texttt{id} & \texttt{uuid PK} & Identificador único del cliente del taller. \\
+\texttt{customers} & \texttt{user\_id} & \texttt{uuid FK UK} & Relación opcional 1:1 con \texttt{users} para acceso al portal cliente. \\
+\texttt{customers} & \texttt{full\_name} & \texttt{varchar} & Nombre del propietario del vehículo. \\
+\texttt{customers} & \texttt{phone} & \texttt{varchar} & Teléfono/WhatsApp (9 dígitos iniciando en 9 en auto-registro). \\
+\texttt{customers} & \texttt{email} & \texttt{varchar} & Correo destino para notificaciones de cotización y entrega. \\
+\texttt{customers} & \texttt{document\_number} & \texttt{varchar UK} & DNI de 8 dígitos (único por cliente). \\
+\midrule
+\texttt{vehicles} & \texttt{id} & \texttt{uuid PK} & Identificador único de la unidad vehicular. \\
+\texttt{vehicles} & \texttt{customer\_id} & \texttt{uuid FK} & Propietario del vehículo (\texttt{customers.id}). \\
+\texttt{vehicles} & \texttt{plate} & \texttt{varchar UK} & Placa normalizada en mayúsculas sin espacios (ej.~\texttt{AY5301-001}). \\
+\texttt{vehicles} & \texttt{brand}, \texttt{model}, \texttt{year} & \texttt{varchar / int} & Datos técnicos de identificación del vehículo (año 1950--2100). \\
+\bottomrule
+\end{longtable}
+
+\begin{longtable}{p{2.9cm}p{2.7cm}p{2.5cm}p{6.7cm}}
+\caption{Diccionario de Datos --- Tablas \texttt{work\_orders}, \texttt{order\_status\_history} y \texttt{order\_parts}} \\
+\toprule \textbf{Tabla} & \textbf{Columna} & \textbf{Tipo / Restricción} & \textbf{Propósito y Regla de Negocio} \\ \midrule \endfirsthead
+\toprule \textbf{Tabla} & \textbf{Columna} & \textbf{Tipo / Restricción} & \textbf{Propósito y Regla de Negocio} \\ \midrule \endhead
+\texttt{work\_orders} & \texttt{id} & \texttt{uuid PK} & Identificador interno de la orden de trabajo. \\
+\texttt{work\_orders} & \texttt{code} & \texttt{varchar UK} & Código corto público para tracking (ej.~\texttt{CF-6636}). \\
+\texttt{work\_orders} & \texttt{vehicle\_id} & \texttt{uuid FK} & Vehículo intervenido (\texttt{vehicles.id}). \\
+\texttt{work\_orders} & \texttt{technician\_id} & \texttt{uuid FK null} & Técnico asignado (\texttt{users.id}); obligatorio antes de \texttt{DIAGNOSTICO}. \\
+\texttt{work\_orders} & \texttt{status} & \texttt{work\_order\_status} & Estado actual de las 6 fases + \texttt{CANCELADA\_SIN\_REPARACION}. \\
+\texttt{work\_orders} & \texttt{problem\_description} & \texttt{text} & Descripción inicial de la falla reportada en recepción o auxilio. \\
+\texttt{work\_orders} & \texttt{diagnosis\_notes} & \texttt{text null} & Informe técnico ingresado en la fase \texttt{DIAGNOSTICO}. \\
+\texttt{work\_orders} & \texttt{quote\_total} & \texttt{numeric(12,2)} & Presupuesto acumulado (mano de obra + repuestos asignados). \\
+\texttt{work\_orders} & \texttt{quote\_approved} & \texttt{boolean} & Marca formal de aprobación del cliente. \\
+\texttt{work\_orders} & \texttt{photos} & \texttt{jsonb} & Arreglo de claves de objetos almacenados en Cloudflare R2. \\
+\texttt{work\_orders} & \texttt{created\_at / closed\_at} & \texttt{timestamptz} & Fechas de apertura y cierre para calcular tiempo promedio KPI. \\
+\midrule
+\texttt{order\_status\_history} & \texttt{id}, \texttt{order\_id} & \texttt{uuid PK / FK} & Registro auditable inmutable de cada transición de fase. \\
+\texttt{order\_status\_history} & \texttt{old\_status}, \texttt{new\_status} & \texttt{work\_order\_status} & Estado origen y destino de la transición. \\
+\texttt{order\_status\_history} & \texttt{changed\_by}, \texttt{notes} & \texttt{uuid FK / text} & Usuario responsable y observación técnica del cambio. \\
+\midrule
+\texttt{order\_parts} & \texttt{order\_id}, \texttt{part\_id} & \texttt{uuid FK} & Repuesto asignado a una orden de trabajo específica. \\
+\texttt{order\_parts} & \texttt{quantity} & \texttt{int CHECK > 0} & Cantidad consumida en la reparación. \\
+\texttt{order\_parts} & \texttt{unit\_price\_snapshot} & \texttt{numeric(12,2)} & Precio congelado al instante de asignación para evitar recálculos. \\
+\bottomrule
+\end{longtable}
+
+\begin{longtable}{p{3.0cm}p{2.6cm}p{2.5cm}p{6.7cm}}
+\caption{Diccionario de Datos --- Tablas \texttt{parts}, \texttt{inventory\_movements} y \texttt{roadside\_requests}} \\
+\toprule \textbf{Tabla} & \textbf{Columna} & \textbf{Tipo / Restricción} & \textbf{Propósito y Regla de Negocio} \\ \midrule \endfirsthead
+\toprule \textbf{Tabla} & \textbf{Columna} & \textbf{Tipo / Restricción} & \textbf{Propósito y Regla de Negocio} \\ \midrule \endhead
+\texttt{parts} & \texttt{id}, \texttt{sku} & \texttt{uuid PK / UK} & Identificador y código SKU único del repuesto (ej.~\texttt{FLT-001}). \\
+\texttt{parts} & \texttt{name}, \texttt{brand}, \texttt{supplier} & \texttt{varchar} & Información comercial y proveedor del repuesto. \\
+\texttt{parts} & \texttt{stock\_current} & \texttt{int CHECK >= 0} & Existencias actuales; protegido contra sobreventa por SQL atómico. \\
+\texttt{parts} & \texttt{stock\_min} & \texttt{int CHECK >= 0} & Umbral de alerta que dispara \texttt{LOW\_STOCK\_ALERT}. \\
+\texttt{parts} & \texttt{unit\_price} & \texttt{numeric(12,2)} & Precio unitario vigente en Soles (S/). \\
+\midrule
+\texttt{inventory\_movements} & \texttt{part\_id}, \texttt{order\_id} & \texttt{uuid FK} & Trazabilidad de cada entrada o salida de almacén. \\
+\texttt{inventory\_movements} & \texttt{type}, \texttt{quantity} & \texttt{enum / int > 0} & Tipo \texttt{IN} (ingreso) o \texttt{OUT} (consumo/salida) y cantidad. \\
+\texttt{inventory\_movements} & \texttt{reason}, \texttt{created\_by} & \texttt{text / uuid FK} & Justificación y usuario responsable del movimiento. \\
+\midrule
+\texttt{roadside\_requests} & \texttt{customer\_id}, \texttt{vehicle\_id} & \texttt{uuid FK} & Cliente y vehículo varados en ruta. \\
+\texttt{roadside\_requests} & \texttt{technician\_id} & \texttt{uuid FK null} & Técnico despachado (asignado automáticamente por menor carga). \\
+\texttt{roadside\_requests} & \texttt{lat}, \texttt{lng}, \texttt{address\_ref} & \texttt{double / text} & Coordenadas GPS y referencia exacta (ej.~Huamanga, Ayacucho). \\
+\texttt{roadside\_requests} & \texttt{status} & \texttt{roadside\_status} & \texttt{SOLICITADO}, \texttt{ASIGNADO}, \texttt{EN\_CAMINO}, \texttt{TRASLADADO\_A\_TALLER}. \\
+\texttt{roadside\_requests} & \texttt{work\_order\_id} & \texttt{uuid FK UK null} & Vínculo 1:1 con la orden de trabajo creada automáticamente. \\
+\bottomrule
+\end{longtable}
+
+\section{Escalabilidad de Base de Datos}
+\begin{itemize}[leftmargin=*]
+  \item \textbf{Serverless Auto-Scaling (Neon):} Separa almacenamiento de cómputo y escala automáticamente según demanda.
+  \item \textbf{Read/Write Splitting:} \texttt{DrizzleKpiRepository} se conecta a \texttt{DATABASE\_READ\_REPLICA\_URL} / \texttt{HYPERDRIVE\_READ}, aislando reportes analíticos (\texttt{AVG}, \texttt{SUM}, \texttt{GROUP BY}) de las transacciones operativas del Primary.
+  \item \textbf{Connection Pooling en Edge (Hyperdrive Ready):} \texttt{apps/api/src/index.ts} detecta automáticamente el binding \texttt{env.HYPERDRIVE} cuando se habilita en producción para multiplexar conexiones TCP/TLS desde Cloudflare hacia Neon.
+\end{itemize}

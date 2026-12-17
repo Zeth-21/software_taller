@@ -1,0 +1,99 @@
+\chapter{Introducción, Problemática, Objetivos y Stakeholders}
+
+\section{Presentación del Sistema}
+\textbf{CarFix Pro} (\textit{Sistema de Gestión Integral para Taller Mecánico --- AutoServicio Total}) es una plataforma web responsiva y aplicación web progresiva (PWA) desplegada en producción bajo el dominio propio \url{https://carfixpro.dev} y su API REST stateless en \url{https://api.carfixpro.dev}, diseñada para digitalizar, auditar y escalar de extremo a extremo las operaciones de un taller automotriz y su servicio de auxilio mecánico vial 24/7 en \textbf{Huamanga, Ayacucho, Perú}.
+
+El sistema fue concebido bajo los principios de \textbf{Ingeniería de Software Moderna}: desarrollo guiado por especificaciones (\textit{Spec-Driven Development}, SDD), arquitectura \textbf{Monolito Modular Hexagonal} (\textit{Ports \& Adapters}), tipado estricto con \textbf{TypeScript 5} (cero uso de \texttt{any}), persistencia relacional con transacciones atómicas en \textbf{PostgreSQL 16 (Neon)}, caché multinivel (\textbf{L1 Isolate + L2 Upstash Redis + Edge CDN}), encolamiento resiliente con \textbf{Dead Letter Queue (DLQ)} y \textbf{Cron Triggers}, inteligencia artificial en el borde (\textbf{Cloudflare Workers AI}) y defensa activa contra ataques automatizados mediante \textbf{Tarros de Miel (Honeypots) en 3 capas}.
+
+\section{Identificación y Análisis del Problema}
+En la operación convencional de talleres mecánicos automotrices en Ayacucho y el Perú, el uso de cuadernos físicos, hojas de cálculo aisladas y mensajería informal genera cuellos de botella operativos, pérdida económica y desconfianza en el cliente. El diagnóstico inicial identificó ocho problemáticas estructurales:
+
+\begin{enumerate}[leftmargin=*]
+  \item \textbf{Ausencia de trazabilidad en el ciclo de vida del vehículo:} Las órdenes de trabajo no registran transiciones auditables ni responsables por fase, impidiendo saber con exactitud si un vehículo está en recepción, diagnóstico, espera de aprobación, reparación o listo para entrega.
+  \item \textbf{Inconsistencia y sobreventa de repuestos (\textit{overselling}):} Cuando dos técnicos solicitan simultáneamente la última unidad de un filtro o pastilla de freno sin bloqueo atómico en base de datos, el inventario registra saldos negativos o errores de facturación.
+  \item \textbf{Falta de transparencia en diagnósticos y presupuestos:} El cliente suele enterarse del costo final recién al recoger su unidad, sin evidencia fotográfica ni mecanismo formal de aprobación previa, generando conflictos comerciales.
+  \item \textbf{Despacho reactivo y desordenado en auxilio mecánico vial 24/7:} Cuando un conductor queda varado en ruta, la coordinación por llamada carece de coordenadas GPS exactas, asignación justa por carga laboral entre técnicos y trazabilidad al momento de convertir el rescate en una orden formal de taller.
+  \item \textbf{Carencia de indicadores clave de rendimiento (KPIs):} La gerencia no cuenta con tableros en tiempo real sobre ingresos aprobados, tiempos promedio de reparación, repuestos de mayor rotación ni productividad individual por técnico.
+  \item \textbf{Vulnerabilidad ante bots, escáneres y abusos de tráfico:} Los portales públicos con formularios de registro, inicio de sesión y APIs REST quedan expuestos a bots de spam, escáneres automatizados de rutas sensibles (\texttt{/.env}, \texttt{/wp-admin}, \texttt{/.git/config}) y ataques de fuerza bruta.
+  \item \textbf{Pérdida de notificaciones y bloqueos en envíos síncronos:} Enviar correos electrónicos dentro del hilo principal de la petición HTTP degrada la latencia percibida y provoca la pérdida silenciosa de alertas si el proveedor de correo falla momentáneamente.
+  \item \textbf{Barreras de costo en infraestructura tradicional:} Alquilar servidores dedicados con balanceadores de carga, bases de datos replicadas y WAF empresarial resulta financieramente inviable para un taller en crecimiento; se requiere una arquitectura \textit{serverless} capaz de operar en \textbf{Plan Free} sin sacrificar calidad de ingeniería ni capacidad de escalamiento futuro.
+\end{enumerate}
+
+\section{Justificación del Proyecto}
+\begin{itemize}[leftmargin=*]
+  \item \textbf{Justificación Tecnológica:} Demuestra que una arquitectura hexagonal bien diseñada sobre Cloudflare Edge, Neon PostgreSQL y Upstash Redis puede responder en milisegundos, resistir ráfagas reales de 100 clientes simultáneos (600 escrituras concurrentes con 100\% de éxito) y ofrecer seguridad proactiva en Plan Free.
+  \item \textbf{Justificación Operativa:} Reduce drásticamente los tiempos muertos entre recepción, diagnóstico y aprobación, elimina errores de inventario mediante SQL atómico y automatiza la conversión de auxilios viales a órdenes de trabajo.
+  \item \textbf{Justificación Económica y Legal:} Minimiza costos fijos de infraestructura a \$0/mes en la etapa inicial (salvo el dominio \texttt{carfixpro.dev}) y garantiza el cumplimiento de la \textbf{Ley N.\textsuperscript{o} 29733 (Ley de Protección de Datos Personales del Perú)} mediante políticas explícitas de privacidad, cookies y términos de servicio.
+\end{itemize}
+
+\section{Objetivos del Proyecto}
+\subsection{Objetivo General}
+Diseñar, implementar, verificar y desplegar en producción un Sistema de Gestión Integral para Taller Mecánico (\textbf{CarFix Pro --- AutoServicio Total}) bajo metodología SDD y arquitectura Monolito Modular Hexagonal en Cloudflare Edge, garantizando alta concurrencia, trazabilidad auditable, defensa activa Honeypot y experiencia de usuario defensiva.
+
+\subsection{Objetivos Específicos}
+\begin{enumerate}[leftmargin=*]
+  \item Especificar formalmente el sistema mediante documentos SDD (\texttt{specs/01} a \texttt{specs/06}) y contrato \textbf{OpenAPI 3.0.3} validado automáticamente en CI.
+  \item Modelar e implementar una base de datos relacional normalizada en PostgreSQL 16 (9 tablas) con integridad referencial, reserva atómica de stock y separación lectura/escritura (\textit{Read/Write Splitting}).
+  \item Construir un backend REST stateless en Cloudflare Workers con caché multinivel (L1 Isolate + L2 Redis + Edge CDN), Rate Limiting distribuido, cola persistente con reintentos/DLQ/Cron Trigger gratuito y optimización de CPU por isolate mediante \texttt{AsyncLocalStorage}.
+  \item Implementar un sistema de defensa activa \textbf{Tarros de Miel (Honeypots) en 3 capas} con panel exclusivo \textbf{Radar Honeypot} para el rol Administrador.
+  \item Desarrollar un frontend moderno y PWA instalable en React 19 con validación defensiva de formularios, mapa interactivo oscuro Leaflet en Huamanga (Ayacucho), asistente IA Spark-E y cumplimiento legal.
+  \item Validar integralmente la plataforma mediante 35 pruebas automatizadas Vitest, auditorías E2E con Playwright en escritorio y móvil, scripts Grafana k6 y pruebas reales de concurrencia de 100 clientes simultáneos en producción.
+\end{enumerate}
+
+\section{Alcance del Sistema}
+El sistema cubre tanto el portal público comercial (\texttt{https://carfixpro.dev}) como la intranet operativa protegida por RBAC para cuatro roles, el backend REST (\texttt{https://api.carfixpro.dev}), la documentación Swagger viva (\texttt{/docs}), el procesamiento asíncrono de notificaciones por Cron Trigger cada 5 minutos y el pipeline automatizado de CI/CD en GitHub Actions. No incluye facturación electrónica SUNAT ni pasarela de cobro con tarjeta en esta versión (planificados en la hoja de ruta).
+
+\section{Análisis de Stakeholders y Matriz RBAC}
+La Tabla~\ref{tab:stakeholders-full} identifica a todos los interesados del sistema, sus objetivos y su nivel de acceso exacto dentro de la plataforma.
+
+\begin{table}[H]
+\centering
+\caption{Identificación Detallada de Stakeholders y Responsabilidades}
+\label{tab:stakeholders-full}
+\small
+\begin{tabularx}{\textwidth}{p{2.9cm}p{2.1cm}p{3.0cm}X}
+\toprule
+\textbf{Stakeholder} & \textbf{Rol RBAC} & \textbf{Cuenta / Actor} & \textbf{Responsabilidades y Valor Recibido} \\
+\midrule
+Administrador / Gerente & \texttt{ADMIN} & Roberto Atao (PIGI) \texttt{admin@autoservicio.pe} & Control total del taller: gestión de usuarios/roles, catálogo y movimientos de inventario, KPIs gerenciales, copiloto IA administrativo y supervisión exclusiva del \textbf{Radar Honeypot} (desbloqueo de IPs). \\
+Recepcionista & \texttt{RECEPCION} & Lucía Paredes \texttt{recepcion@autoservicio.pe} & Atención frontal: alta de clientes y vehículos, creación de órdenes en \texttt{RECEPCION}, asignación de técnicos, registro de ingresos de stock (\texttt{IN}), despacho de auxilios viales y consulta de KPIs. \\
+Técnico Mecánico & \texttt{TECNICO} & Ángel Rojas y Yordi Atao \texttt{tecnico1/2@autoservicio.pe} & Ejecución técnica desde PC o PWA móvil: diagnóstico, carga de fotos a R2, asignación de repuestos en reparación, atención de auxilios en ruta y traslado a taller. \\
+Cliente Propietario & \texttt{CLIENTE} & Clientes registrados (ej.~\texttt{ajeo19ah@gmail.com}) & Auto-registro con DNI/celular, seguimiento público sin login por placa o código \texttt{CF-xxxx}, aprobación o rechazo de cotizaciones en línea y solicitud de auxilio vial 24/7 con GPS. \\
+Visitante Público & Anónimo & Navegantes en \texttt{carfixpro.dev} & Explora servicios, trabajos interactivos con hotspots, ubicación en Huamanga, tracking público y chatbot Spark-E. \\
+Jurado / Auditor & Evaluador & Docentes / Ingenieros & Audita cumplimiento SDD, OpenAPI 3.0, cobertura Vitest/Playwright/k6, arquitectura Edge y métricas reales en Cloudflare. \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\begin{table}[H]
+\centering
+\caption{Matriz de Control de Acceso Basado en Roles (RBAC) por Recurso}
+\label{tab:rbac-matrix}
+\scriptsize
+\begin{tabularx}{\textwidth}{Xcccc}
+\toprule
+\textbf{Recurso / Operación de la API} & \textbf{ADMIN} & \textbf{RECEPCION} & \textbf{TECNICO} & \textbf{CLIENTE} \\
+\midrule
+\texttt{POST /auth/login}, \texttt{POST /auth/register}, \texttt{GET /orders/track/\{code\}} & Público & Público & Público & Público \\
+\texttt{GET /auth/me} & Sí & Sí & Sí & Sí \\
+\texttt{GET /staff/users} & Todos & Solo técnicos & No & No \\
+\texttt{POST / PATCH /staff/users} & Sí & No & No & No \\
+\texttt{GET /reports/kpis} & Sí & Sí & No & No \\
+\texttt{GET /security/honeypot/summary}, \texttt{DELETE .../bans/\{ip\}} & \textbf{Solo ADMIN} & No & No & No \\
+\texttt{GET / POST /customers}, \texttt{/vehicles} & Sí & Sí & Lectura & Solo propios \\
+\texttt{GET /orders} (Kanban) & Todas & Todas & Asignadas/Todas & Solo propias \\
+\texttt{POST /orders}, \texttt{PATCH /orders/\{id\}/assign} & Sí & Sí & No & No \\
+\texttt{POST /orders/\{id\}/diagnosis} & Sí & Sí & Asignada & No \\
+\texttt{POST /orders/\{id\}/approve} & Sí & Sí & No & Propia \\
+\texttt{POST /orders/\{id\}/parts} & Sí & No & Asignada & No \\
+\texttt{PATCH /orders/\{id\}/status} & Sí & Según matriz & Según matriz & Solo rechazar \\
+\texttt{GET /inventory/parts} & Sí & Sí & Sí & No \\
+\texttt{POST / PATCH / DELETE /inventory/parts} & Sí & No & No & No \\
+\texttt{POST /inventory/parts/\{id\}/movements} & Sí & Solo \texttt{IN} & No & No \\
+\texttt{POST /roadside} & Sí & Sí & No & Propios \\
+\texttt{POST /roadside/\{id\}/assign} & Sí & Sí & No & No \\
+\texttt{PATCH /roadside/\{id\}/status} & Sí & Según matriz & Asignada & No \\
+\texttt{POST /assistant/chat} / \texttt{POST /assistant/copilot} & Sí / Sí & Sí / Sí & Sí / No & Sí / No \\
+\bottomrule
+\end{tabularx}
+\end{table}

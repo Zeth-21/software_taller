@@ -1,0 +1,39 @@
+\chapter{Interfaz, Experiencia de Usuario (UI/UX) y Cumplimiento Legal}
+
+\section{Principios de Diseño Defensivo en Formularios}
+Siguiendo la \textbf{Heurística \#5 de Usabilidad de Jakob Nielsen (Prevención de Errores)} y el estándar \textbf{OWASP ASVS}, los formularios públicos de \textbf{Iniciar Sesión} y \textbf{Crear Cuenta} (\texttt{LoginPage.tsx} + \texttt{form-validation.ts}) aplican cuatro mecanismos complementarios:
+\begin{enumerate}[leftmargin=*]
+  \item \textbf{Enmascaramiento y Restricción de Entrada (\textit{Input Masking}):}
+  \begin{itemize}
+    \item \textbf{DNI:} solo acepta caracteres numéricos y recorta estrictamente a \textbf{8 dígitos} (\texttt{sanitizeDniInput}), mostrando contador dinámico \texttt{X/8} y manteniendo deshabilitado el envío si tiene menos de 8 dígitos.
+    \item \textbf{Celular / WhatsApp:} solo acepta números, recorta a \textbf{9 dígitos} (\texttt{sanitizePeruvianPhoneInput}) y alerta inmediatamente en rojo si el primer dígito es distinto de \texttt{9}.
+  \end{itemize}
+  \item \textbf{Divulgación Progresiva (\textit{Progressive Disclosure}):} el medidor visual de fortaleza de 5 segmentos y el checklist de reglas (mínimo 8 caracteres, mayúscula, minúscula, número y símbolo) permanecen \textbf{ocultos al abrir el modal} y aparecen solo cuando el usuario hace foco o escribe una contraseña incompleta. Al completarla, se contrae a una confirmación verde compacta (\texttt{Contraseña segura}).
+  \item \textbf{Confirmación Inteligente y Detección de Bloq Mayús:} el campo \textbf{Confirmar contraseña} no solo valida igualdad, sino que advierte exactamente qué requisitos faltan si la contraseña principal aún no es segura; además ambos formularios detectan \texttt{CapsLock} activo.
+  \item \textbf{Modal Compacto sin Scroll Forzoso y Accesibilidad WCAG 2.1:} el componente \texttt{Modal} incorpora \texttt{role="dialog"}, \texttt{aria-modal="true"}, \texttt{aria-labelledby} y cierre con tecla \texttt{Escape}. Al estructurar Crear Cuenta en 2 columnas, el modal mide \texttt{460 px} en escritorio y \texttt{601 px} en móvil (\texttt{needsScroll: false}), eliminando el scroll incómodo.
+\end{enumerate}
+
+\section{Arquitectura Visual de la Landing Page y Módulos Internos}
+\begin{itemize}[leftmargin=*]
+  \item \textbf{Landing Page Comercial (\texttt{carfixpro.dev}):} orientada 100\% al cliente final (sin jerga técnica de infraestructura). Incluye barra de navegación sticky con menú hamburguesa móvil, Hero automotriz, 6 tarjetas de servicios, métricas reales de negocio (\texttt{24/7 Auxilio Vial GPS}, \texttt{+1,500 Vehículos Atendidos}, \texttt{100\% Presupuesto Previo}, \texttt{6 Meses Garantía}), galería de trabajos con \textbf{Inspector Interactivo de Piezas y Hotspots}, proceso en 5 pasos, reseñas, seguimiento en vivo por placa o código corto, botón flotante de WhatsApp y chatbot \textbf{Spark-E}.
+  \item \textbf{Mapa Interactivo en Huamanga, Ayacucho (\texttt{WorkshopLocationMap.tsx}):} emplea el mismo estilo de mapa oscuro Leaflet (\texttt{dark-map-tiles}) del módulo de Auxilio Mecánico, centrado en \textbf{Av.~Mariscal Cáceres, Huamanga, Ayacucho} (\texttt{-13.1605, -74.2258}), con radio de cobertura, horarios de atención y enlace directo a Google Maps.
+  \item \textbf{Intranet Operativa por Roles:}
+  \begin{itemize}
+    \item \texttt{OrdersKanbanPage.tsx}: tablero Kanban de 6 columnas con transiciones guiadas, carga de fotos R2 y aprobación de cotizaciones.
+    \item \texttt{InventoryPage.tsx}: catálogo de repuestos, alertas visuales de stock mínimo y registro de movimientos \texttt{IN}/\texttt{OUT}.
+    \item \texttt{RoadsidePage.tsx}: mapa GPS en vivo con auto-refresco cada 10s, stepper de 4 pasos y conversión a orden.
+    \item \texttt{DashboardKpisPage.tsx}: KPIs operativos, gestión de personal RBAC y panel exclusivo \textbf{Radar Honeypot} para \texttt{ADMIN}.
+  \end{itemize}
+\end{itemize}
+
+\section{Cumplimiento Legal y Gestión de Cookies (Perú)}
+Para cumplir con la \textbf{Ley N.\textsuperscript{o} 29733 (Ley de Protección de Datos Personales del Perú)} y las buenas prácticas web:
+\begin{itemize}[leftmargin=*]
+  \item \textbf{Banner de Cookies (\texttt{CookieConsentBanner.tsx}):} ubicado en la esquina inferior izquierda (verificado con Playwright sin solapamiento frente a WhatsApp ni Spark-E), ofrece \textbf{Aceptar todas} y \textbf{Solo esenciales}, persiste la elección en \texttt{localStorage} (\texttt{carfixpro\_cookie\_consent}) y puede reabrirse en cualquier momento desde \textbf{Preferencias de Cookies} en el footer.
+  \item \textbf{Modales Legales (\texttt{LegalModal.tsx}):} accesibles desde la columna \textbf{Legal \& Privacidad} del footer y desde el pie de \textbf{Crear Cuenta}:
+  \begin{enumerate}
+    \item \textbf{Política de Privacidad:} detalla datos recopilados (nombre, DNI, celular, placa, GPS voluntario), finalidad, cifrado PBKDF2/HTTPS y canal de ejercicio de \textbf{Derechos ARCO}.
+    \item \textbf{Política de Cookies:} distingue cookies esenciales de sesión/seguridad frente a preferencias de experiencia PWA.
+    \item \textbf{Términos y Condiciones:} regula presupuestos previos obligatorios, garantía de mano de obra de 6 meses / 5,000 km, cobertura de auxilio vial en Huamanga (Ayacucho) y uso responsable.
+  \end{enumerate}
+\end{itemize}

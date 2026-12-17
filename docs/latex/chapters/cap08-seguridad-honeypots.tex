@@ -1,0 +1,76 @@
+\chapter{Ciberseguridad OWASP y Defensa Activa: Tarros de Miel (Honeypots)}
+
+\section{Mitigación de Riesgos OWASP Top 10}
+La Tabla~\ref{tab:owasp} resume cómo CarFix Pro mitiga sistemáticamente las vulnerabilidades críticas del estándar OWASP Top 10 en todas sus capas.
+
+\begin{table}[H]
+\centering
+\caption{Matriz de Mitigación de Amenazas OWASP Top 10 en CarFix Pro}
+\label{tab:owasp}
+\small
+\begin{tabularx}{\textwidth}{p{3.8cm}X}
+\toprule
+\textbf{Riesgo OWASP} & \textbf{Control Implementado en CarFix Pro} \\
+\midrule
+A01: Broken Access Control & Middleware JWT (\texttt{createAuthMiddleware}) + validación estricta \texttt{requireRoles(RBAC.*)} antes de cada caso de uso + aislamiento de registros propios para \texttt{CLIENTE}. \\
+A02: Cryptographic Failures & HTTPS estricto (SSL Full Strict + HSTS \texttt{.dev}), contraseñas con PBKDF2-HMAC-SHA256 (100,000 iteraciones, salt 16 bytes) y comparación en tiempo constante. \\
+A03: Injection & Consultas 100\% parametrizadas mediante Drizzle ORM + validación estricta de entrada con esquemas Zod en body, params y query. \\
+A04: Insecure Design & Máquinas de estado con invariantes de dominio (\texttt{422}), reserva atómica de inventario (\texttt{409}) y defensa activa Honeypot en 3 capas. \\
+A05: Security Misconfiguration & Cabeceras \texttt{X-Content-Type-Options: nosniff}, \texttt{X-Frame-Options: DENY}, \texttt{Referrer-Policy: no-referrer}, CORS multi-origen restringido y errores RFC 7807 sin filtrar \textit{stack traces}. \\
+A07: Identification \& Auth Failures & Política de contraseñas fuertes (\texttt{StrongPasswordSchema}), Rate Limiting distribuido en Login (20/min) y Registro (10/min), y credenciales canario con ban de 24 horas. \\
+A09: Logging \& Monitoring Failures & Logs JSON estructurados con \texttt{requestId}, auditoría inmutable \texttt{order\_status\_history}, eventos Honeypot en Redis y panel \textbf{Radar Honeypot} en tiempo real para \texttt{ADMIN}. \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\section{Rate Limiting Distribuido (100\% Plan Free)}
+Implementado en \texttt{apps/api/src/modules/security/infrastructure/rate-limit.middleware.ts}, utiliza contadores atómicos \texttt{INCR + EXPIRE} en Upstash Redis por ventana fija de 60 segundos, emitiendo cabeceras estándar \texttt{X-RateLimit-Limit}, \texttt{X-RateLimit-Remaining} y \texttt{X-RateLimit-Reset}. Al superar el umbral, responde \texttt{429 Too Many Requests} (RFC 7807 \texttt{/errors/rate-limit-exceeded}) con cabecera \texttt{Retry-After}:
+\begin{itemize}[leftmargin=*]
+  \item \texttt{POST /api/v1/auth/login}: 20 solicitudes / minuto por IP.
+  \item \texttt{POST /api/v1/auth/register}: 10 solicitudes / minuto por IP.
+  \item \texttt{POST /api/v1/assistant/chat}: 30 solicitudes / minuto por IP.
+  \item \texttt{GET /api/v1/orders/track/*}: 60 solicitudes / minuto por IP.
+  \item \textbf{Exención controlada:} solicitudes que incluyan la cabecera \texttt{X-Load-Test-Key} autorizada quedan exentas para ejecutar pruebas de carga con Grafana k6 sin bloquear el entorno.
+\end{itemize}
+
+\section{Arquitectura de Tarros de Miel (Honeypots) en 3 Capas}
+Los \textbf{Tarros de Miel (Honeypots)} son señuelos deliberadamente desplegados para detectar, engañar, registrar y bloquear automáticamente a bots y atacantes reales antes de que comprometan recursos legítimos. CarFix Pro implementa una arquitectura de 3 capas completamente integrada con Upstash Redis (Figura~\ref{fig:honeypot-full}).
+
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}[
+  node distance=0.6cm and 0.6cm,
+  layer/.style={rectangle,rounded corners=3pt,draw=carfixred,fill=white,thick,text width=4.1cm,align=center,font=\scriptsize,minimum height=1.45cm},
+  core/.style={rectangle,rounded corners=3pt,draw=carfixgold,fill=carfixsoft,thick,text width=13.5cm,align=center,font=\scriptsize,minimum height=1.0cm},
+  arrow/.style={-{Latex[length=2mm]},thick,carfixred}
+]
+  \node[layer] (c1) {\textbf{Capa 1: Form Trap (MEDIUM)}\\Campo invisible \texttt{website}\\en Login, Registro y\\Auxilio 24/7 $\rightarrow$ 403 + Ban 1h};
+  \node[layer,right=0.55cm of c1] (c2) {\textbf{Capa 2: Rutas Señuelo (HIGH)}\\7 rutas (\texttt{/.env}, \texttt{/.git/config},\\\texttt{/wp-admin}, \texttt{/phpmyadmin},\\etc.) $\rightarrow$ Log + Ban 1h};
+  \node[layer,right=0.55cm of c2] (c3) {\textbf{Capa 3: Canarios (CRITICAL)}\\5 cuentas (\texttt{root@}, \texttt{backup@},\\\texttt{superadmin@}, etc.)\\$\rightarrow$ 401 sigiloso + Ban 24h};
+
+  \node[core,below=0.85cm of c2] (svc) {\textbf{\texttt{HoneypotService} + \texttt{createHoneypotGuardMiddleware} (Upstash Redis)}\\Extrae IP (\texttt{CF-Connecting-IP}) $\mid$ Bloquea futuras peticiones con \texttt{403 /errors/ip-banned} $\mid$ Exento con \texttt{X-Load-Test-Key}};
+
+  \node[core,below=0.65cm of svc,draw=carfixok,fill=carfixbg] (ui) {\textbf{Panel ``Radar Honeypot'' (Exclusivo \texttt{ADMIN}: Roberto Atao --- PIGI)}\\Estadísticas por capa, IPs bloqueadas activas, historial de 100 eventos y botón \textbf{Desbloquear IP}};
+
+  \draw[arrow] (c1) -- (svc);
+  \draw[arrow] (c2) -- (svc);
+  \draw[arrow] (c3) -- (svc);
+  \draw[arrow,carfixok] (svc) -- (ui);
+\end{tikzpicture}
+\caption{Arquitectura Completa de Defensa Activa Honeypot en 3 Capas}
+\label{fig:honeypot-full}
+\end{figure}
+
+\subsection{Capa 1: Campos Trampa Invisibles Anti-Bot}
+El componente \texttt{HoneypotField.tsx} inserta un campo de texto llamado \texttt{website} posicionado fuera de pantalla (\texttt{left: -9999px}, \texttt{opacity: 0}, \texttt{pointerEvents: none}, \texttt{aria-hidden="true"}, \texttt{tabIndex=-1}). Se evitó deliberadamente \texttt{type="hidden"} y \texttt{display: none} porque los bots modernos los ignoran. Está activo en \textbf{Login}, \textbf{Registro} y \textbf{Auxilio 24/7}. Si llega con texto no vacío, la API dispara \texttt{LAYER\_1\_FORM\_TRAP}, devuelve \texttt{403} y banea la IP durante 3,600 s.
+
+\subsection{Capa 2: Rutas Señuelo en la API + Auto-Ban en Upstash Redis}
+El adaptador \texttt{honeypot.routes.ts} intercepta todos los métodos HTTP en siete objetivos clásicos de escáneres automáticos:
+\begin{itemize}[leftmargin=*]
+  \item \textbf{Señuelos de escáneres raíz (responden \texttt{404} sigiloso):} \texttt{/.env}, \texttt{/.git/config}, \texttt{/wp-admin} (y \texttt{/wp-admin/*}), \texttt{/wp-login.php}, \texttt{/phpmyadmin} (y \texttt{/phpmyadmin/*}).
+  \item \textbf{Señuelos de API administrativa (responden \texttt{403} RFC 7807):} \texttt{/api/v1/admin/export-db} y \texttt{/api/v1/debug/secrets}.
+\end{itemize}
+Cada impacto registra IP, \texttt{User-Agent}, método, ruta y \texttt{requestId} en logs JSON y en Redis (\texttt{honeypot:events}), y bloquea la IP bajo \texttt{honeypot:ban:\{ip\}} (salvo si porta \texttt{X-Load-Test-Key}).
+
+\subsection{Capa 3: Credenciales Canario y Panel ``Radar Honeypot''}
+Se armaron cinco cuentas señuelo inexistentes (\texttt{root@carfixpro.pe}, \texttt{superadmin@carfixpro.pe}, \texttt{backup@carfixpro.pe}, \texttt{sysadmin@autoservicio.pe}, \texttt{dbadmin@carfixpro.pe}). Un intento de acceso dispara \texttt{honeypot\_canary\_triggered} con severidad \texttt{CRITICAL} y ban de \textbf{24 horas (86,400 s)}, devolviendo \texttt{401 Invalid Credentials} para no alertar al atacante. En el frontend, el componente \texttt{HoneypotRadarPanel.tsx} (dentro de \texttt{DashboardKpisPage.tsx}) se renderiza \textbf{exclusivamente para el rol \texttt{ADMIN}} y permite supervisar bloqueos activos, eventos recientes y pulsar \textbf{Desbloquear IP} (\texttt{DELETE /api/v1/security/honeypot/bans/\{ip\}}).

@@ -1,0 +1,205 @@
+\chapter{Especificación Completa de Requisitos (85 RF y 20 RNF)}
+
+Para garantizar trazabilidad rigurosa de nivel ingeniería, los requisitos del sistema se descomponen en \textbf{85 Requisitos Funcionales (RF-01 a RF-85)} organizados en 11 dominios funcionales y \textbf{20 Requisitos No Funcionales (RNF-01 a RNF-20)} verificables mediante pruebas automatizadas y auditorías en producción.
+
+\section{Requisitos Funcionales (RF-01 a RF-85)}
+
+\subsection{Dominio 1: Autenticación, Registro Defensivo y Gestión de Personal (RF-01 a RF-12)}
+\begin{longtable}{p{1.4cm}p{13.5cm}}
+\caption{Requisitos Funcionales --- Autenticación, Registro y Personal (RF-01 a RF-12)} \\
+\toprule \textbf{ID} & \textbf{Descripción del Requisito Funcional} \\ \midrule \endfirsthead
+\toprule \textbf{ID} & \textbf{Descripción del Requisito Funcional} \\ \midrule \endhead
+RF-01 & El sistema debe autenticar usuarios mediante correo electrónico y contraseña contra \texttt{POST /api/v1/auth/login}, emitiendo un JWT stateless firmado con HS256 y vigencia de 8 horas (28,800 s). \\
+RF-02 & El sistema debe verificar que el usuario se encuentre activo (\texttt{is\_active = true}) antes de emitir un token de acceso; cuentas desactivadas deben recibir \texttt{401 Invalid Credentials}. \\
+RF-03 & El sistema debe almacenar todas las contraseñas con \textbf{PBKDF2-HMAC-SHA256} (100,000 iteraciones y salt aleatorio de 16 bytes) y nunca retornar \texttt{password\_hash} en ninguna respuesta JSON. \\
+RF-04 & El sistema debe permitir el auto-registro público de nuevos clientes (\texttt{POST /api/v1/auth/register}) asignando obligatoriamente el rol \texttt{CLIENTE} y creando simultáneamente su perfil en \texttt{customers}. \\
+RF-05 & El registro de cliente debe exigir un \textbf{DNI peruano de exactamente 8 dígitos numéricos} (\texttt{\^{}\textbackslash d\{8\}\$}), impidiendo escribir letras o más de 8 dígitos en la interfaz y validándolo nuevamente en el servidor. \\
+RF-06 & El registro de cliente debe exigir un \textbf{número celular de 9 dígitos que inicie obligatoriamente con el dígito 9} (\texttt{\^{}9\textbackslash d\{8\}\$}), mostrando alerta inmediata si el primer dígito no es 9. \\
+RF-07 & El registro de cliente debe exigir una \textbf{contraseña segura} con mínimo 8 caracteres, al menos una mayúscula, una minúscula, un número y un carácter especial (\texttt{StrongPasswordSchema}). \\
+RF-08 & El formulario de registro debe incluir un campo de \textbf{reconfirmación de contraseña} que valide coincidencia en tiempo real y advierta explícitamente qué reglas de seguridad faltan si la contraseña principal aún es débil. \\
+RF-09 & El sistema debe rechazar correos o documentos duplicados en el registro devolviendo \texttt{409 Conflict} con formato RFC 7807 (\texttt{/errors/duplicate-email}). \\
+RF-10 & El sistema debe exponer \texttt{GET /api/v1/auth/me} para recuperar el perfil actualizado del usuario autenticado a partir del JWT. \\
+RF-11 & El rol \texttt{ADMIN} debe poder listar, crear y actualizar usuarios del taller (\texttt{/api/v1/staff/users}), modificando nombre, rol RBAC y estado activo/inactivo. \\
+RF-12 & El rol \texttt{RECEPCION} debe poder consultar únicamente el listado de usuarios con rol \texttt{TECNICO} para asignarlos a órdenes y auxilios viales. \\
+\bottomrule
+\end{longtable}
+
+\subsection{Dominio 2: Gestión de Clientes y Vehículos (RF-13 a RF-20)}
+\begin{longtable}{p{1.4cm}p{13.5cm}}
+\caption{Requisitos Funcionales --- Clientes y Vehículos (RF-13 a RF-20)} \\
+\toprule \textbf{ID} & \textbf{Descripción del Requisito Funcional} \\ \midrule \endfirsthead
+\toprule \textbf{ID} & \textbf{Descripción del Requisito Funcional} \\ \midrule \endhead
+RF-13 & El personal (\texttt{ADMIN} y \texttt{RECEPCION}) debe poder registrar clientes en \texttt{POST /api/v1/customers} con nombre completo, documento único, teléfono y correo electrónico. \\
+RF-14 & El sistema debe permitir buscar clientes por coincidencia parcial de nombre, número de documento o correo mediante el parámetro \texttt{q} en \texttt{GET /api/v1/customers}. \\
+RF-15 & Un usuario con rol \texttt{CLIENTE} que consulte \texttt{GET /api/v1/customers} solo debe visualizar su propio registro, garantizando aislamiento de datos. \\
+RF-16 & El sistema debe permitir registrar vehículos (\texttt{POST /api/v1/vehicles}) asociados a un \texttt{customerId}, especificando placa, marca, modelo y año (rango 1950--2100). \\
+RF-17 & El sistema debe normalizar automáticamente las placas a mayúsculas sin espacios en blanco antes de persistirlas y validar unicidad en la base de datos. \\
+RF-18 & El sistema debe permitir filtrar vehículos por placa o por \texttt{customerId} en \texttt{GET /api/v1/vehicles}. \\
+RF-19 & Un cliente autenticado solo debe visualizar los vehículos registrados a su nombre. \\
+RF-20 & El sistema debe impedir la creación de un vehículo si el \texttt{customerId} referenciado no existe, retornando \texttt{404 Resource Not Found}. \\
+\bottomrule
+\end{longtable}
+
+\subsection{Dominio 3: Órdenes de Trabajo Kanban y Máquina de Estados (RF-21 a RF-35)}
+\begin{longtable}{p{1.4cm}p{13.5cm}}
+\caption{Requisitos Funcionales --- Órdenes de Trabajo Kanban (RF-21 a RF-35)} \\
+\toprule \textbf{ID} & \textbf{Descripción del Requisito Funcional} \\ \midrule \endfirsthead
+\toprule \textbf{ID} & \textbf{Descripción del Requisito Funcional} \\ \midrule \endhead
+RF-21 & El personal (\texttt{ADMIN} y \texttt{RECEPCION}) debe poder abrir una orden de trabajo (\texttt{POST /api/v1/orders}) vinculada a un vehículo, generando automáticamente un código único (\texttt{CF-xxxx}) en estado inicial \texttt{RECEPCION}. \\
+RF-22 & El sistema debe presentar el tablero Kanban paginado (\texttt{GET /api/v1/orders}) filtrable por estado, técnico asignado, búsqueda de placa/código y tamaño de página. \\
+RF-23 & El sistema debe permitir consultar el detalle completo de una orden (\texttt{GET /api/v1/orders/\{id\}}), incluyendo vehículo, repuestos asignados, fotografías e historial de estados. \\
+RF-24 & El sistema debe permitir asignar o reasignar un técnico activo a una orden mediante \texttt{PATCH /api/v1/orders/\{id\}/assign}, verificando que el usuario destino tenga rol \texttt{TECNICO} y esté activo. \\
+RF-25 & La máquina de estados debe exigir obligatoriamente un técnico asignado antes de permitir la transición de \texttt{RECEPCION} a \texttt{DIAGNOSTICO}; en caso contrario debe rechazar con \texttt{422}. \\
+RF-26 & Durante la fase \texttt{DIAGNOSTICO}, el técnico asignado, recepción o admin deben poder registrar notas técnicas y monto cotizado (\texttt{POST /api/v1/orders/\{id\}/diagnosis}), moviendo la orden a \texttt{PENDIENTE\_APROBACION}. \\
+RF-27 & En la fase \texttt{PENDIENTE\_APROBACION}, el cliente propietario o personal autorizado deben poder aprobar la cotización (\texttt{POST /api/v1/orders/\{id\}/approve}) seleccionando opcionalmente los repuestos requeridos. \\
+RF-28 & Al aprobar la cotización, el sistema debe descontar atómicamente los repuestos seleccionados y transicionar la orden a \texttt{EN\_REPARACION}. \\
+RF-29 & El cliente propietario debe poder rechazar una cotización en \texttt{PENDIENTE\_APROBACION}, moviendo la orden al estado terminal \texttt{CANCELADA\_SIN\_REPARACION}. \\
+RF-30 & Durante \texttt{EN\_REPARACION}, el técnico asignado o \texttt{ADMIN} deben poder agregar repuestos adicionales (\texttt{POST /api/v1/orders/\{id\}/parts}), recalculando automáticamente el total cotizado (\texttt{quote\_total}). \\
+RF-31 & El sistema debe permitir avanzar una orden de \texttt{EN\_REPARACION} a \texttt{LISTO\_PARA\_ENTREGA} una vez culminado el control de calidad. \\
+RF-32 & El sistema debe permitir cerrar una orden de \texttt{LISTO\_PARA\_ENTREGA} a \texttt{ENTREGADO}, registrando automáticamente la fecha de cierre \texttt{closed\_at} para el cálculo de tiempos promedio. \\
+RF-33 & La máquina de estados debe bloquear cualquier salto ilegal de fases (por ejemplo, de \texttt{RECEPCION} directo a \texttt{ENTREGADO}) devolviendo \texttt{422 Unprocessable Entity}. \\
+RF-34 & Cada cambio de estado debe registrar una fila inmutable en \texttt{order\_status\_history} con estado anterior, estado nuevo, usuario actor, notas y fecha UTC. \\
+RF-35 & El sistema debe exponer el seguimiento público sin autenticación (\texttt{GET /api/v1/orders/track/\{code\}}) aceptando tanto el código corto (\texttt{CF-xxxx}) como el número de placa del vehículo. \\
+\bottomrule
+\end{longtable}
+
+\subsection{Dominio 4: Evidencia Fotográfica en Cloudflare R2 (RF-36 a RF-39)}
+\begin{longtable}{p{1.4cm}p{13.5cm}}
+\caption{Requisitos Funcionales --- Evidencia Fotográfica R2 (RF-36 a RF-39)} \\
+\toprule \textbf{ID} & \textbf{Descripción del Requisito Funcional} \\ \midrule \endfirsthead
+\toprule \textbf{ID} & \textbf{Descripción del Requisito Funcional} \\ \midrule \endhead
+RF-36 & El sistema debe generar URLs prefirmadas S3 temporales (TTL 5 minutos) en \texttt{POST /api/v1/orders/\{id\}/photos/presign} para subir fotos directamente desde el navegador a Cloudflare R2. \\
+RF-37 & La generación de URLs firmadas debe validar estrictamente el tipo MIME permitido (\texttt{image/jpeg}, \texttt{image/png}, \texttt{image/webp}) y tamaño máximo de 5 MB. \\
+RF-38 & El sistema debe vincular la clave del objeto subido a la orden (\texttt{POST /api/v1/orders/\{id\}/photos}) almacenándola en la columna JSONB \texttt{photos}. \\
+RF-39 & El detalle de la orden debe exponer las referencias de evidencia fotográfica asociadas al vehículo para transparencia con el cliente. \\
+\bottomrule
+\end{longtable}
+
+\subsection{Dominio 5: Inventario Atómico de Repuestos (RF-40 a RF-48)}
+\begin{longtable}{p{1.4cm}p{13.5cm}}
+\caption{Requisitos Funcionales --- Inventario Atómico (RF-40 a RF-48)} \\
+\toprule \textbf{ID} & \textbf{Descripción del Requisito Funcional} \\ \midrule \endfirsthead
+\toprule \textbf{ID} & \textbf{Descripción del Requisito Funcional} \\ \midrule \endhead
+RF-40 & El sistema debe permitir listar el catálogo de repuestos (\texttt{GET /api/v1/inventory/parts}) con búsqueda por SKU/nombre/marca y filtro \texttt{lowStockOnly=true}. \\
+RF-41 & El rol \texttt{ADMIN} debe poder crear nuevos repuestos (\texttt{POST /api/v1/inventory/parts}) con SKU único, nombre, marca, stock inicial, stock mínimo, precio unitario y proveedor. \\
+RF-42 & El rol \texttt{ADMIN} debe poder actualizar metadatos y precios de repuestos (\texttt{PATCH /api/v1/inventory/parts/\{id\}}) sin alterar directamente el stock fuera de movimientos auditables. \\
+RF-43 & El rol \texttt{ADMIN} debe poder eliminar repuestos (\texttt{DELETE /api/v1/inventory/parts/\{id\}}) únicamente si no tienen movimientos u órdenes asociadas; en caso contrario debe retornar \texttt{409 Conflict}. \\
+RF-44 & El sistema debe registrar entradas (\texttt{IN}) y salidas (\texttt{OUT}) de inventario (\texttt{POST /api/v1/inventory/parts/\{id\}/movements}) con motivo obligatorio y usuario creador. \\
+RF-45 & Las salidas de inventario (\texttt{OUT}) y reservas de órdenes deben ejecutarse de forma atómica en SQL, garantizando que \texttt{stock\_current} jamás sea negativo y devolviendo \texttt{409 Insufficient Stock} ante falta de unidades. \\
+RF-46 & El sistema debe mantener un historial auditable de movimientos por repuesto consultable en \texttt{GET /api/v1/inventory/parts/\{id\}/movements}. \\
+RF-47 & Cada repuesto asignado a una orden debe guardar el \texttt{unit\_price\_snapshot} al momento de la asignación para proteger el presupuesto frente a cambios futuros de precio en catálogo. \\
+RF-48 & Cuando un descuento de stock deje \texttt{stock\_current <= stock\_min}, el sistema debe encolar automáticamente un evento \texttt{LOW\_STOCK\_ALERT} para notificar al administrador. \\
+\bottomrule
+\end{longtable}
+
+\subsection{Dominio 6: Auxilio Mecánico Vial 24/7 con GPS (RF-49 a RF-56)}
+\begin{longtable}{p{1.4cm}p{13.5cm}}
+\caption{Requisitos Funcionales --- Auxilio Mecánico Vial 24/7 (RF-49 a RF-56)} \\
+\toprule \textbf{ID} & \textbf{Descripción del Requisito Funcional} \\ \midrule \endfirsthead
+\toprule \textbf{ID} & \textbf{Descripción del Requisito Funcional} \\ \midrule \endhead
+RF-49 & Clientes, recepción y administradores deben poder registrar emergencias viales (\texttt{POST /api/v1/roadside}) con coordenadas GPS (\texttt{lat}, \texttt{lng}) y referencia de dirección en estado \texttt{SOLICITADO}. \\
+RF-50 & La interfaz de Auxilio 24/7 debe permitir capturar automáticamente la ubicación GPS del dispositivo mediante \texttt{navigator.geolocation} y renderizar todas las emergencias activas en un mapa oscuro Leaflet. \\
+RF-51 & El sistema debe proveer un enlace directo a Google Maps desde cada emergencia registrada para facilitar la navegación del técnico en ruta. \\
+RF-52 & Al invocar \texttt{POST /api/v1/roadside/\{id\}/assign} sin técnico explícito, el sistema debe seleccionar automáticamente al técnico activo con \textbf{menor carga operativa} (auxilios + órdenes activas). \\
+RF-53 & El sistema debe permitir transicionar un auxilio asignado al estado \texttt{EN\_CAMINO} (\texttt{PATCH /api/v1/roadside/\{id\}/status}). \\
+RF-54 & Al marcar un auxilio como \texttt{TRASLADADO\_A\_TALLER}, el sistema debe \textbf{crear automáticamente una Orden de Trabajo en estado \texttt{RECEPCION}} vinculada al mismo vehículo y técnico, guardando el \texttt{work\_order\_id}. \\
+RF-55 & El sistema debe impedir transiciones inválidas en auxilio vial (ej.~pasar de \texttt{SOLICITADO} directo a \texttt{TRASLADADO\_A\_TALLER}) devolviendo \texttt{422}. \\
+RF-56 & El módulo de Auxilio 24/7 en la web debe refrescar automáticamente el mapa y tarjetas cada 10 segundos mediante React Query. \\
+\bottomrule
+\end{longtable}
+
+\subsection{Dominio 7: Telemetría KPI, Asistentes IA y Notificaciones Asíncronas (RF-57 a RF-66)}
+\begin{longtable}{p{1.4cm}p{13.5cm}}
+\caption{Requisitos Funcionales --- KPIs, Asistentes IA y Notificaciones (RF-57 a RF-66)} \\
+\toprule \textbf{ID} & \textbf{Descripción del Requisito Funcional} \\ \midrule \endfirsthead
+\toprule \textbf{ID} & \textbf{Descripción del Requisito Funcional} \\ \midrule \endhead
+RF-57 & El sistema debe exponer \texttt{GET /api/v1/reports/kpis} (roles \texttt{ADMIN} y \texttt{RECEPCION}) filtrable por rango de fechas \texttt{from} y \texttt{to} (por defecto últimos 30 días), rechazando \texttt{from > to} con \texttt{400}. \\
+RF-58 & Los KPIs deben devolver conteo de órdenes por estado, total creadas, entregadas, canceladas, ingresos aprobados acumulados y tiempo promedio de reparación en horas. \\
+RF-59 & Los KPIs deben incluir el conteo actual de repuestos en alerta de stock mínimo, el Top 10 de repuestos más consumidos y la productividad individual por técnico. \\
+RF-60 & El sistema debe ofrecer un chatbot público inteligente (\textbf{Spark-E}, \texttt{POST /api/v1/assistant/chat}) potenciado por Cloudflare Workers AI para responder dudas de clientes y guiar hacia el registro o WhatsApp. \\
+RF-61 & El sistema debe ofrecer un copiloto administrativo con voz/texto (\texttt{POST /api/v1/assistant/copilot}) exclusivo para personal autorizado capaz de consultar métricas y ejecutar acciones reales del taller. \\
+RF-62 & Al registrar un diagnóstico y cotización (\texttt{PENDIENTE\_APROBACION}), el sistema debe encolar un correo \texttt{ORDER\_PENDING\_APPROVAL} al cliente con placa, código, diagnóstico y monto cotizado. \\
+RF-63 & Al marcar una orden como \texttt{LISTO\_PARA\_ENTREGA}, el sistema debe encolar un correo \texttt{ORDER\_READY\_FOR\_DELIVERY} notificando al propietario que puede recoger su vehículo. \\
+RF-64 & El envío de notificaciones debe ejecutarse de forma no bloqueante en segundo plano (\texttt{ctx.waitUntil}) para no penalizar la latencia de la respuesta HTTP. \\
+RF-65 & Si el proveedor de correo (Resend) falla, el sistema debe persistir automáticamente el evento en la cola de reintentos de Redis (\texttt{queue:notifications:retry}) para ser reintentado por el Cron Trigger cada 5 minutos con \textit{backoff} exponencial. \\
+RF-66 & Si una notificación falla 3 intentos consecutivos, debe moverse automáticamente a la \textbf{Dead Letter Queue} (\texttt{queue:notifications:dlq}) con trazabilidad del último error. \\
+\bottomrule
+\end{longtable}
+
+\subsection{Dominio 8: Defensa Activa Honeypots, Rate Limiting y Landing/Legal (RF-67 a RF-85)}
+\begin{longtable}{p{1.4cm}p{13.5cm}}
+\caption{Requisitos Funcionales --- Seguridad Honeypot, Rate Limit y Landing/Legal (RF-67 a RF-85)} \\
+\toprule \textbf{ID} & \textbf{Descripción del Requisito Funcional} \\ \midrule \endfirsthead
+\toprule \textbf{ID} & \textbf{Descripción del Requisito Funcional} \\ \midrule \endhead
+RF-67 & Los formularios de Login, Registro y Auxilio 24/7 deben incorporar el campo trampa invisible \texttt{website} (Capa 1 Honeypot) oculto fuera de pantalla con \texttt{aria-hidden="true"} y \texttt{tabIndex=-1}. \\
+RF-68 & Si una petición llega con el campo \texttt{website} relleno, la API debe registrar un evento \texttt{LAYER\_1\_FORM\_TRAP}, rechazar con \texttt{403} y aplicar auto-ban de 1 hora en Redis. \\
+RF-69 & La API debe exponer 7 rutas señuelo (Capa 2 Honeypot): \texttt{/.env}, \texttt{/.git/config}, \texttt{/wp-admin}, \texttt{/wp-login.php}, \texttt{/phpmyadmin}, \texttt{/api/v1/admin/export-db} y \texttt{/api/v1/debug/secrets}. \\
+RF-70 & Todo acceso a una ruta señuelo debe emitir un log JSON estructurado \texttt{honeypot\_triggered} y bloquear temporalmente la IP en Upstash Redis por 1 hora. \\
+RF-71 & La API debe armar 5 cuentas canario en \texttt{POST /api/v1/auth/login} (Capa 3 Honeypot): \texttt{root@carfixpro.pe}, \texttt{superadmin@carfixpro.pe}, \texttt{backup@carfixpro.pe}, \texttt{sysadmin@autoservicio.pe} y \texttt{dbadmin@carfixpro.pe}. \\
+RF-72 & Todo intento de acceso con una credencial canario debe responder \texttt{401} estándar para no delatar la trampa, registrar alerta \texttt{CRITICAL} y aplicar auto-ban extendido de 24 horas. \\
+RF-73 & Un middleware global (\texttt{honeypotGuardMiddleware}) debe rechazar con \texttt{403 /errors/ip-banned} toda petición subsecuente desde una IP baneada (excepto \texttt{/health} y tráfico autorizado). \\
+RF-74 & El sistema debe eximir de auto-ban y Rate Limiting toda solicitud que porte la cabecera autorizada \texttt{X-Load-Test-Key} para permitir pruebas de carga con k6. \\
+RF-75 & El sistema debe exponer \texttt{GET /api/v1/security/honeypot/summary} y \texttt{DELETE /api/v1/security/honeypot/bans/\{ip\}} restringidos exclusivamente al rol \texttt{ADMIN}. \\
+RF-76 & El módulo KPIs \& Staff debe mostrar el panel interactivo \textbf{Radar Honeypot} exclusivamente para \texttt{ADMIN} (Roberto Atao --- PIGI), con estadísticas por capa, eventos recientes y botón \textbf{Desbloquear IP}. \\
+RF-77 & El sistema debe aplicar Rate Limiting distribuido en Redis para Login (20/min), Registro (10/min), Chat IA (30/min) y Tracking (60/min), devolviendo cabeceras \texttt{X-RateLimit-*} y \texttt{429 Too Many Requests}. \\
+RF-78 & La landing page debe presentar exclusivamente métricas de valor comercial del taller (\texttt{24/7 Auxilio Vial GPS}, \texttt{+1,500 Vehículos Atendidos}, \texttt{100\% Presupuesto Previo}, \texttt{6 Meses Garantía}), sin jerga técnica de infraestructura. \\
+RF-79 & La landing page debe incluir un menú hamburguesa desplegable en dispositivos móviles para acceder a todas las secciones (\texttt{\#servicios}, \texttt{\#trabajos}, \texttt{\#proceso}, \texttt{\#resenas}, \texttt{\#seguimiento}, \texttt{\#ubicacion}). \\
+RF-80 & La landing page debe ofrecer un inspector interactivo de trabajos destacados con hotspots clickeables sobre piezas del vehículo y visor expandible (Lightbox). \\
+RF-81 & La landing page debe mostrar la ubicación física del taller en \textbf{Huamanga, Ayacucho} mediante el mismo mapa oscuro Leaflet del módulo de Auxilio 24/7, con horarios y botón \textbf{Cómo llegar en Google Maps}. \\
+RF-82 & El modal de Crear Cuenta debe mostrar las sugerencias de contraseña solo al interactuar (\textit{Progressive Disclosure}) y encajar completamente en pantalla sin scroll forzoso en escritorio y móvil. \\
+RF-83 & El portal debe mostrar un banner de consentimiento de cookies en la primera visita con opciones \textbf{Aceptar todas} y \textbf{Solo esenciales}, persistido en \texttt{localStorage} y reabrible desde el footer. \\
+RF-84 & El portal debe ofrecer modales accesibles con la \textbf{Política de Privacidad} (Ley N.\textsuperscript{o} 29733 y derechos ARCO), \textbf{Política de Cookies} y \textbf{Términos y Condiciones}. \\
+RF-85 & El sistema debe exponer un endpoint de salud \texttt{GET /health}, el esquema vivo \texttt{GET /openapi.json} y la interfaz interactiva \texttt{GET /docs} (Swagger UI). \\
+\bottomrule
+\end{longtable}
+
+\section{Requisitos No Funcionales (RNF-01 a RNF-20)}
+\begin{longtable}{p{1.6cm}p{3.0cm}p{10.3cm}}
+\caption{Catálogo de Requisitos No Funcionales (RNF-01 a RNF-20)}
+\label{tab:rnf-full} \\
+\toprule \textbf{Código} & \textbf{Categoría} & \textbf{Criterio Técnico Verificable} \\ \midrule \endfirsthead
+\toprule \textbf{Código} & \textbf{Categoría} & \textbf{Criterio Técnico Verificable} \\ \midrule \endhead
+RNF-01 & Latencia Caché & Lecturas cacheadas en tracking público con mediana $p_{50} < 300\mbox{ ms}$ y mínimo $< 100\mbox{ ms}$ bajo 100 consultas simultáneas. \\
+RNF-02 & Concurrencia & Soportar 100 clientes simultáneos ejecutando el ciclo completo de 6 fases (600 escrituras en paralelo) con 0\% de errores 500 ni \texttt{CF-1102}. \\
+RNF-03 & CPU en Edge & Tiempo de CPU por solicitud en Cloudflare Workers Free estrictamente inferior al límite de 10 ms mediante compilación única del router por isolate. \\
+RNF-04 & Disponibilidad & Despliegue multi-nodo en red global Cloudflare Anycast con recuperación tolerante a fallos (\textit{fail-open}) si Redis no responde. \\
+RNF-05 & Seguridad Hash & Almacenamiento irreversible de contraseñas con PBKDF2-SHA256 (100,000 iteraciones) y comparación en tiempo constante. \\
+RNF-06 & Seguridad HTTP & Inclusión obligatoria de cabeceras \texttt{X-Content-Type-Options: nosniff}, \texttt{X-Frame-Options: DENY}, \texttt{Referrer-Policy: no-referrer} y \texttt{X-Request-Id}. \\
+RNF-07 & Transporte TLS & Cifrado obligatorio HTTPS con SSL/TLS \textbf{Full (strict)} y \textit{Always Use HTTPS} en \texttt{carfixpro.dev} y \texttt{api.carfixpro.dev}. \\
+RNF-08 & CORS Estricto & Política CORS multi-origen restringida a dominios autorizados de CarFix Pro. \\
+RNF-09 & Integridad Datos & Restricciones \texttt{CHECK (stock\_current >= 0)}, claves únicas en \texttt{email}, \texttt{document\_number}, \texttt{plate}, \texttt{sku} y \texttt{code}. \\
+RNF-10 & Tipado Estricto & Compilación TypeScript con \texttt{strict: true} y cero usos de \texttt{any} en los 4 paquetes del monorepo. \\
+RNF-11 & Contrato SDD & Validación obligatoria de \texttt{specs/openapi.yaml} en GitHub Actions mediante \texttt{@redocly/cli lint}. \\
+RNF-12 & Manejo de Errores & Todas las respuestas de error HTTP deben cumplir el estándar \textbf{RFC 7807} (\texttt{application/problem+json}). \\
+RNF-13 & Observabilidad & Logs JSON estructurados por request con \texttt{timestamp}, \texttt{level}, \texttt{event}, \texttt{requestId}, \texttt{status} y \texttt{durationMs}. \\
+RNF-14 & Accesibilidad & Atributos ARIA en modales (\texttt{role="dialog"}, \texttt{aria-modal="true"}, \texttt{aria-labelledby}), cierre con \texttt{Escape} y etiqueta \texttt{<main>}. \\
+RNF-15 & Responsividad & Cero desbordamiento horizontal (\texttt{scrollWidth <= clientWidth}) en Escritorio (1440px) y Móvil (390px). \\
+RNF-16 & Instalabilidad PWA & Manifiesto \texttt{manifest.webmanifest}, iconos oficiales y Service Worker \texttt{sw.js} operativo. \\
+RNF-17 & Costo Operativo & Operación 100\% dentro del \textbf{Plan Free} de Cloudflare Workers, Cron Triggers, Neon PostgreSQL y Upstash Redis. \\
+RNF-18 & Automatización CI/CD & Pipeline automatizado en GitHub Actions (\texttt{ci.yml} y \texttt{cd.yml}) que ejecuta pruebas antes del despliegue. \\
+RNF-19 & Cumplimiento Legal & Adecuación a la Ley N.\textsuperscript{o} 29733 del Perú con aviso de cookies, política de privacidad y derechos ARCO. \\
+RNF-20 & Mantenibilidad & Aislamiento estricto por puertos hexagonales que permite cambiar de adaptador (ej.~Cola Redis $\rightarrow$ Cloudflare Queues) sin tocar el dominio. \\
+\bottomrule
+\end{longtable}
+
+\section{Matriz de Trazabilidad de Requisitos}
+La Tabla~\ref{tab:traceability} vincula cada bloque de requisitos funcionales con su módulo hexagonal, los endpoints REST que lo materializan y las suites de prueba automatizadas que verifican su cumplimiento continuo.
+
+\begin{longtable}{p{2.0cm}p{2.3cm}p{4.8cm}p{5.7cm}}
+\caption{Matriz de Trazabilidad Requisitos $\leftrightarrow$ Módulos $\leftrightarrow$ Endpoints $\leftrightarrow$ Pruebas}
+\label{tab:traceability} \\
+\toprule \textbf{Requisitos} & \textbf{Módulo} & \textbf{Endpoints / Componentes} & \textbf{Verificación Automatizada} \\ \midrule \endfirsthead
+\toprule \textbf{Requisitos} & \textbf{Módulo} & \textbf{Endpoints / Componentes} & \textbf{Verificación Automatizada} \\ \midrule \endhead
+RF-01 a RF-12 & \texttt{staff} & \texttt{/auth/login}, \texttt{/auth/register}, \texttt{/auth/me}, \texttt{/staff/users} & \texttt{rbac-and-security.test.ts} (8 tests), \texttt{api-integration.test.ts}, Playwright Auth. \\
+RF-13 a RF-20 & \texttt{orders} & \texttt{/customers}, \texttt{/vehicles} & \texttt{api-integration.test.ts}, prueba real 100 clientes/placas. \\
+RF-21 a RF-35 & \texttt{orders} & \texttt{/orders}, \texttt{/assign}, \texttt{/diagnosis}, \texttt{/approve}, \texttt{/parts}, \texttt{/status}, \texttt{/track} & \texttt{order-state-machine.test.ts} (8 tests), \texttt{api-integration.test.ts}, benchmark 600 escrituras. \\
+RF-36 a RF-39 & \texttt{orders} + R2 & \texttt{/photos/presign}, \texttt{/photos} & \texttt{api-integration.test.ts}, \texttt{CloudflareR2Presigner}. \\
+RF-40 a RF-48 & \texttt{inventory} & \texttt{/inventory/parts}, \texttt{/movements} & \texttt{stock-policy.test.ts} (4 tests), concurrencia anti-overselling (\texttt{409}). \\
+RF-49 a RF-56 & \texttt{roadside} & \texttt{/roadside}, \texttt{/assign}, \texttt{/status}, \texttt{RoadsidePage.tsx} & \texttt{roadside-domain.test.ts} (3 tests), prueba en vivo \texttt{CF-6636} en Huamanga. \\
+RF-57 a RF-59 & \texttt{staff} (KPIs) & \texttt{/reports/kpis}, \texttt{DashboardKpisPage.tsx} & \texttt{api-integration.test.ts}, caché Redis \texttt{reports:kpis:*}. \\
+RF-60 a RF-61 & \texttt{assistant} & \texttt{/assistant/chat}, \texttt{/assistant/copilot}, \texttt{PublicChatWidget} & \texttt{api-integration.test.ts}, Playwright Chat Widget. \\
+RF-62 a RF-66 & \texttt{shared/queue} & \texttt{ResilientWaitUntilQueue}, Cron \texttt{*/5 * * * *} & \texttt{resilience-and-cache.test.ts}, prueba real \texttt{CF-1798} (\texttt{ajeo19ah@gmail.com}). \\
+RF-67 a RF-77 & \texttt{security} & \texttt{HoneypotField}, 7 rutas señuelo, \texttt{/security/honeypot/*}, \texttt{rate-limit.middleware} & \texttt{honeypot.test.ts} (3 tests), \texttt{resilience-and-cache.test.ts} (Rate Limit \texttt{429}). \\
+RF-78 a RF-85 & \texttt{web} + API & \texttt{LoginPage.tsx}, \texttt{WorkshopLocationMap}, \texttt{CookieConsentBanner}, \texttt{LegalModal}, \texttt{/docs} & Auditoría Playwright Desktop (1440px) y Mobile (390px) con 0 errores. \\
+\bottomrule
+\end{longtable}

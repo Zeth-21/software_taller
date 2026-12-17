@@ -1,0 +1,58 @@
+\chapter{Conclusiones, Recomendaciones, Glosario y Referencias}
+
+\section{Conclusiones}
+\begin{enumerate}[leftmargin=*]
+  \item \textbf{Cumplimiento Integral de Ingeniería de Software:} CarFix Pro cumple rigurosamente los 14 pilares de un proyecto de arquitectura de software moderna: identificación de problemas, especificación formal SDD (85 RF, 20 RNF y OpenAPI 3.0), arquitectura C4 y Hexagonal, persistencia relacional normalizada con SQL atómico, pruebas automatizadas (Vitest, Playwright, k6), UI/UX defensiva, CI/CD y despliegue con dominio propio (\url{https://carfixpro.dev}).
+  \item \textbf{Capacidad Real Demostrada en Producción (Plan Free):} Las pruebas reales de concurrencia comprobaron que la arquitectura soporta \textbf{100 clientes simultáneos} y \textbf{600 escrituras paralelas de las 6 fases con 100\% de éxito y 0 errores de base de datos ni CPU (\texttt{CF-1102})}, mientras que el caché multinivel L1+L2+Edge aceleró el seguimiento público en \textbf{10.6$\times$} (mediana de \texttt{256 ms}, mínimo \texttt{79 ms}).
+  \item \textbf{Defensa Activa Diferenciadora:} La implementación de \textbf{Tarros de Miel (Honeypots) en 3 capas} integrados con Upstash Redis y el panel exclusivo \textbf{Radar Honeypot} para el rol \texttt{ADMIN} proporciona detección temprana y bloqueo automático ante bots, escáneres y ataques de credenciales, complementado con Rate Limiting distribuido y hardening OWASP.
+  \item \textbf{Diseño Centrado en el Cliente y Cumplimiento Legal:} La iteración guiada por auditorías Playwright permitió eliminar fricciones críticas (menú móvil, modal sin scroll forzoso, divulgación progresiva de contraseña, mapa local en Huamanga --- Ayacucho) y garantizar adecuación a la Ley N.\textsuperscript{o} 29733 del Perú.
+  \item \textbf{Preparación para Escalamiento Empresarial sin Reescritura:} Gracias al desacople mediante puertos hexagonales, escalar de cientos a miles de usuarios sostenidos (5,000--10,000 VUs) solo requiere activar recursos de infraestructura (Workers Paid, Cloudflare Hyperdrive, Neon Read Replica y Cloudflare Queues), manteniendo intacto el código de dominio.
+\end{enumerate}
+
+\section{Recomendaciones y Trabajo Futuro}
+\begin{itemize}[leftmargin=*]
+  \item \textbf{Infraestructura para Escalamiento Masivo:} Cuando el tráfico comercial supere las 100,000 solicitudes diarias del Plan Free, migrar a Cloudflare Workers Paid (\$5/mes), activar Cloudflare Hyperdrive para multiplexación de conexiones PostgreSQL y habilitar una Read Replica dedicada en Neon.
+  \item \textbf{Notificaciones Ampliadas y WhatsApp Business API:} Extender el consumidor de notificaciones para enviar avisos en las 6 fases del taller e integrar envío directo mediante WhatsApp Cloud API además de Resend.
+  \item \textbf{Facturación Electrónica SUNAT y Pagos Digitales:} Incorporar un módulo hexagonal \texttt{billing} para emitir boletas/facturas electrónicas UBL 2.1 y habilitar pagos con Yape/Plin o tarjeta al aprobar cotizaciones.
+  \item \textbf{Hero Cinemático Optimizado:} Incorporar un video horizontal 16:9 comprimido (WebM/MP4, 2--4 MB) con \texttt{poster} instantáneo y pausa automática por \texttt{IntersectionObserver} (consumo estimado de 15--40 MB RAM y $<3\%$ CPU).
+\end{itemize}
+
+\section{Glosario Técnico}
+\begin{longtable}{p{3.6cm}p{11.2cm}}
+\caption{Glosario de Términos Técnicos y Arquitectónicos} \\
+\toprule \textbf{Término} & \textbf{Definición Aplicada al Proyecto} \\ \midrule \endfirsthead
+\toprule \textbf{Término} & \textbf{Definición Aplicada al Proyecto} \\ \midrule \endhead
+\textbf{Anycast} & Técnica de enrutamiento de red usada por Cloudflare donde una misma IP dirige al usuario al centro de datos geográficamente más cercano. \\
+\textbf{Arquitectura Hexagonal} & Patrón (\textit{Ports \& Adapters}) que aísla la lógica de negocio del framework HTTP, base de datos y servicios externos mediante interfaces. \\
+\textbf{\texttt{AsyncLocalStorage}} & API estándar de Node.js (soportada en Workers vía \texttt{nodejs\_compat}) que mantiene contexto aislado por solicitud asíncrona sin estado global compartido. \\
+\textbf{Cache-Aside} & Estrategia donde la aplicación consulta primero la caché (Redis); si hay fallo (\textit{miss}), lee la BD y guarda el resultado con un TTL. \\
+\textbf{Cron Trigger} & Disparador programado nativo de Cloudflare Workers (gratuito) que ejecuta tareas periódicas como el procesamiento de reintentos cada 5 min. \\
+\textbf{Dead Letter Queue (DLQ)} & Cola de mensajes fallidos donde se almacenan eventos que superaron el máximo de reintentos para auditoría sin perder información. \\
+\textbf{Diseño Defensivo} & Práctica de UI/UX (Heurística \#5 de Nielsen) que impide físicamente errores de captura antes de que el usuario envíe el formulario. \\
+\textbf{Honeypot (Tarro de Miel)} & Mecanismo de defensa activa compuesto por campos, rutas o cuentas señuelo que detectan y bloquean automáticamente a atacantes y bots. \\
+\textbf{Input Masking} & Restricción en tiempo real del formato admitido por un campo (ej.~8 dígitos numéricos en DNI, 9 dígitos iniciando en 9 en celular). \\
+\textbf{Isolate V8} & Entorno de ejecución ligero de Cloudflare Workers con arranque en milisegundos y aislamiento estricto de memoria. \\
+\textbf{JWT (HS256)} & JSON Web Token firmado criptográficamente con HMAC-SHA256 para autenticación stateless sin sesiones en servidor. \\
+\textbf{Overselling} & Condición de carrera en inventario donde dos compras/órdenes simultáneas descuentan más unidades de las existentes. \\
+\textbf{PBKDF2-SHA256} & Función de derivación de claves resistente a fuerza bruta (100,000 iteraciones + salt aleatorio) compatible con Web Crypto API. \\
+\textbf{Progressive Disclosure} & Principio UX que oculta detalles secundarios (como el checklist de contraseña) hasta que el usuario interactúa con el campo. \\
+\textbf{PWA} & Progressive Web App instalable en móviles con manifiesto y Service Worker. \\
+\textbf{RBAC} & Role-Based Access Control: autorización estricta según el rol asignado (\texttt{ADMIN}, \texttt{RECEPCION}, \texttt{TECNICO}, \texttt{CLIENTE}). \\
+\textbf{Read/Write Splitting} & Separación de consultas de lectura pesadas hacia una réplica mientras las escrituras transaccionales van al nodo primario. \\
+\textbf{RFC 7807} & Estándar HTTP (\textit{Problem Details for HTTP APIs}) para estructurar respuestas de error legibles por máquina (\texttt{application/problem+json}). \\
+\textbf{SDD} & Spec-Driven Development: desarrollo guiado por especificaciones formales y contratos OpenAPI validados antes/durante la implementación. \\
+\textbf{TTL} & Time To Live: tiempo en segundos tras el cual una clave expira automáticamente en Redis o CDN. \\
+\bottomrule
+\end{longtable}
+
+\section{Referencias Bibliográficas y Documentación Técnica}
+\begin{enumerate}[leftmargin=*]
+  \item Brown, S. (2024). \textit{The C4 Model for Visualising Software Architecture}. \url{https://c4model.com}
+  \item Cockburn, A. (2005). \textit{Hexagonal Architecture (Ports and Adapters)}. Alistair Cockburn Technical Papers.
+  \item OWASP Foundation. (2024). \textit{OWASP Top 10 \& Application Security Verification Standard (ASVS)}. \url{https://owasp.org}
+  \item Nottingham, M., \& Wilde, E. (2016). \textit{RFC 7807: Problem Details for HTTP APIs}. IETF.
+  \item Nielsen, J. (2020). \textit{10 Usability Heuristics for User Interface Design}. Nielsen Norman Group.
+  \item Congreso de la República del Perú. (2011). \textit{Ley N.\textsuperscript{o} 29733 --- Ley de Protección de Datos Personales y su Reglamento}.
+  \item Cloudflare Developers. (2025). \textit{Cloudflare Workers, Static Assets, Cron Triggers, R2 y Workers AI Documentation}. \url{https://developers.cloudflare.com}
+  \item Upstash \& Neon Technical Docs. (2025). \textit{Serverless PostgreSQL \& HTTP REST Redis for Edge Runtimes}.
+\end{enumerate}

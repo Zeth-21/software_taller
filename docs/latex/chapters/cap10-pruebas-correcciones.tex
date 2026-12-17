@@ -1,0 +1,122 @@
+\chapter{Estrategia de Pruebas, Resultados Reales y Bitácora de Correcciones}
+
+\section{Pruebas Unitarias y de Integración (Vitest --- 7 Suites / 35 Tests)}
+Todas las pruebas de dominio, seguridad, resiliencia e integración HTTP se ejecutan en \texttt{apps/api/src/\_\_tests\_\_/} mediante \textbf{Vitest 3}, logrando un \textbf{100\% de aprobación (35/35)} en ~1.8 segundos. La Tabla~\ref{tab:vitest-full} detalla cada suite.
+
+\begin{table}[H]
+\centering
+\caption{Resumen de Suites de Pruebas Automatizadas en Vitest (35/35 Aprobadas)}
+\label{tab:vitest-full}
+\small
+\begin{tabularx}{\textwidth}{p{4.3cm}cX}
+\toprule
+\textbf{Archivo de Suite} & \textbf{Tests} & \textbf{Casos Verificados} \\
+\midrule
+\texttt{order-state-machine.test.ts} & 8 & Transiciones válidas de 6 fases, bloqueo de saltos ilegales (\texttt{422}), obligatoriedad de técnico asignado y cálculo exacto de cotizaciones. \\
+\texttt{roadside-domain.test.ts} & 3 & Máquina de estados de Auxilio 24/7 y selección automática del técnico con menor carga operativa. \\
+\texttt{stock-policy.test.ts} & 4 & Políticas de umbral mínimo, disparo de \texttt{LOW\_STOCK\_ALERT} y ejecución no bloqueante vía \texttt{WaitUntilNotificationQueue}. \\
+\texttt{rbac-and-security.test.ts} & 8 & Hashing PBKDF2-SHA256 con salt único, firma/expiración/manipulación de JWT HS256, matriz RBAC y validación estricta de registro (DNI 8d, celular 9d iniciando en 9, contraseña fuerte). \\
+\texttt{honeypot.test.ts} & 3 & Capa 1 (campo \texttt{website} en Login, Registro y Auxilio 24/7), Capa 2 (7 rutas señuelo + auto-ban + exención \texttt{X-Load-Test-Key}), Capa 3 (credenciales canario 24h + RBAC \texttt{ADMIN} + desbloqueo IP). \\
+\texttt{resilience-and-cache.test.ts} & 3 & Caché multinivel L1+L2 con invalidación sincronizada, Rate Limiting distribuido (\texttt{429} + \texttt{Retry-After} + exención k6) y cola persistente con reintentos exponenciales y DLQ. \\
+\texttt{api-integration.test.ts} & 6 & Integración end-to-end: \texttt{/health}, \texttt{/openapi.json}, orden sin/con repuestos, concurrencia anti-overselling (\texttt{409}), auxilio vial $\rightarrow$ OT automática, auto-registro (\texttt{201}/\texttt{409}) y asistentes IA. \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\section{Auditoría End-to-End con Playwright (Escritorio y Móvil)}
+Se ejecutó una auditoría automatizada con \textbf{Playwright} sobre \url{https://carfixpro.dev} en dos perfiles reales: \textbf{Escritorio (\texttt{1440x900})} y \textbf{Móvil (\texttt{390x844})}. La Tabla~\ref{tab:playwright-audit} muestra el estado antes y después de corregir los hallazgos detectados.
+
+\begin{table}[H]
+\centering
+\caption{Resultados de Auditoría Playwright en \texttt{carfixpro.dev} (Antes vs.~Después)}
+\label{tab:playwright-audit}
+\small
+\begin{tabularx}{\textwidth}{p{4.1cm}p{4.5cm}X}
+\toprule
+\textbf{Criterio Auditado} & \textbf{Estado Inicial} & \textbf{Estado Final Verificado} \\
+\midrule
+Errores consola / JS / Red & 0 errores, 0 imágenes rotas & 0 errores, 0 imágenes rotas, 0 overflow X. \\
+Navegación Móvil (\texttt{390px}) & \texttt{visibleNavLinks: 0} (sin menú) & Menú hamburguesa operativo con 6 enlaces (\texttt{mobileLinksCount: 6}). \\
+Modal Crear Cuenta (Scroll) & \texttt{842px} en pantalla \texttt{844px} (scroll forzoso) & \texttt{460px} Desktop / \texttt{601px} Mobile (\texttt{needsScroll: false}). \\
+Accesibilidad Modal & Sin \texttt{role="dialog"} ni \texttt{aria-modal} & \texttt{role="dialog"}, \texttt{aria-modal="true"}, \texttt{aria-labelledby}, cierre \texttt{Escape}. \\
+Semántica HTML5 & Sin \texttt{<main>} ni \texttt{scroll-mt-20} & \texttt{hasMain: true}, anclas precisas y footer de 4 columnas. \\
+Validaciones Registro & Sugerencias siempre visibles & \texttt{hintsHiddenInitially: true}, aviso en confirmación débil, DNI 8d obligatorio (\texttt{submitStillDisabledWith7Dni: true}). \\
+Mapa Huamanga y Legal & No presentes & Mapa oscuro Leaflet operativo (\texttt{hasDarkTiles: true}), banner cookies sin solape y 3 modales legales verificados. \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\section{Pruebas Reales de Concurrencia en Producción (100 Clientes Simultáneos)}
+
+\subsection{Prueba A: 100 Clientes Simultáneos, 100 Placas Únicas e Impacto de Caché}
+Se dispararon \textbf{500 peticiones reales} contra \url{https://api.carfixpro.dev} con 100 clientes simultáneos (100 nombres distintos, 100 correos distintos incluyendo \texttt{yordigeo@gmail.com} y 100 placas únicas \texttt{AY5301-001} a \texttt{AY5301-100}):
+
+\begin{table}[H]
+\centering
+\caption{Resultados Reales --- 100 Clientes Simultáneos y Aceleración por Caché}
+\label{tab:load-100}
+\small
+\begin{tabularx}{\textwidth}{Xccccc}
+\toprule
+\textbf{Fase (100 peticiones en paralelo)} & \textbf{Éxito} & \textbf{Total} & \textbf{Mín.} & \textbf{$p_{50}$} & \textbf{$p_{95}$} \\
+\midrule
+1. Registro simultáneo (\texttt{POST /auth/register}) & 100/100 & 5.35 s & 3,341 ms & 4,295 ms & 4,986 ms \\
+2. Vehículos simultáneos (100 placas únicas) & 100/100 & 3.70 s & 2,195 ms & 2,814 ms & 3,309 ms \\
+3. Órdenes simultáneas (\texttt{POST /orders}) & 98/100 & 5.44 s & 2,770 ms & 4,384 ms & 4,943 ms \\
+4. Tracking público EN FRÍO (sin caché) & 98/98 & 3.32 s & 1,725 ms & 2,713 ms & 3,035 ms \\
+5. Tracking público EN CALIENTE (L1+L2+Edge) & \textbf{98/98} & \textbf{1.88 s} & \textbf{79 ms} & \textbf{256 ms} & \textbf{374 ms} \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+El caché multinivel aceleró las consultas concurrentes en \textbf{10.6$\times$} (de \texttt{2,713 ms} en frío a \texttt{256 ms} mediana, con respuestas desde \texttt{79 ms} incluyendo red internacional desde Perú hacia Cloudflare Edge).
+
+\subsection{Prueba B: 100 Órdenes $\times$ 6 Fases (600 Escrituras) Antes vs.~Después de Optimización CPU}
+La Tabla~\ref{tab:cpu-600} documenta el antes y el después de implementar el router cacheado por isolate con \texttt{AsyncLocalStorage} (\texttt{request-scope.ts}), logrando eliminar por completo los errores de límite de 10 ms de CPU del Plan Free (\texttt{CF-1102}).
+
+\begin{table}[H]
+\centering
+\caption{Benchmark de 100 Órdenes $\times$ 6 Fases (600 Escrituras Concurrentes) en Plan Free}
+\label{tab:cpu-600}
+\small
+\begin{tabularx}{\textwidth}{Xcc}
+\toprule
+\textbf{Indicador Medido en \texttt{https://api.carfixpro.dev}} & \textbf{ANTES} & \textbf{DESPUÉS (\texttt{AsyncLocalStorage})} \\
+\midrule
+Órdenes que completaron las 6 fases (\texttt{RECEPCION} $\rightarrow$ \texttt{ENTREGADO}) & 47 / 100 & \textbf{100 / 100 (100.0\%)} \\
+Total de escrituras concurrentes aprobadas (\texttt{200}/\texttt{201}) & 374 / 427 (87.6\%) & \textbf{600 / 600 (100.0\%)} \\
+Errores \texttt{CF-1102} (límite 10 ms CPU Plan Free) & 53 & \textbf{0} \\
+Errores de base de datos o lógica (\texttt{500}) & 0 & \textbf{0} \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\section{Pruebas Funcionales End-to-End en Producción (Correo y Auxilio 24/7)}
+\begin{itemize}[leftmargin=*]
+  \item \textbf{Ciclo completo de 6 fases y correos (\texttt{ajeo19ah@gmail.com}):} Se creó el vehículo \texttt{AJ9293-01} (Toyota Hilux 4x4 2024) y la orden \texttt{CF-1798}, ejecutando las 6 fases hasta \texttt{ENTREGADO} (6 entradas en \texttt{order\_status\_history}) y disparando los eventos \texttt{ORDER\_PENDING\_APPROVAL} (S/~420.00) y \texttt{ORDER\_READY\_FOR\_DELIVERY}.
+  \item \textbf{Ciclo completo de Auxilio Mecánico 24/7 en Huamanga, Ayacucho (\texttt{ajeo19ah@gmail.com}):} Se registró la emergencia GPS en Av.~Mariscal Cáceres cdra.~10 (\texttt{-13.163141, -74.223564}) $\rightarrow$ asignación automática por carga a \textbf{Yordi Atao (Técnico)} $\rightarrow$ \texttt{EN\_CAMINO} $\rightarrow$ \texttt{TRASLADADO\_A\_TALLER} $\rightarrow$ generación automática de la orden \textbf{\texttt{CF-6636}} en \texttt{RECEPCION}, verificada con \texttt{200 OK} en el tracking público.
+\end{itemize}
+
+\section{Suite de Pruebas de Carga con Grafana k6}
+El directorio \texttt{tests/load/} provee seis scripts listos para evaluar la plataforma bajo diferentes perfiles de tráfico utilizando la cabecera \texttt{X-Load-Test-Key}: \texttt{smoke.js} (verificación rápida), \texttt{load.js} (carga sostenida), \texttt{stress.js} (estrés hasta 5,000 VUs), \texttt{spike.js} (picos súbitos hasta 10,000 VUs), \texttt{burst-free-tier.js} (ráfaga controlada para Plan Free) y \texttt{k6-carfixpro.js} (perfil directo contra \texttt{https://api.carfixpro.dev}).
+
+\section{Bitácora Completa de Correcciones e Iteraciones Técnicas}
+La Tabla~\ref{tab:changelog-full} consolida todas las correcciones técnicas realizadas durante el ciclo de desarrollo, auditoría y puesta en producción.
+
+\begin{longtable}{p{2.5cm}p{5.2cm}p{7.1cm}}
+\caption{Bitácora de Correcciones e Iteraciones Aplicadas en CarFix Pro}
+\label{tab:changelog-full} \\
+\toprule \textbf{Categoría} & \textbf{Incidente / Hallazgo} & \textbf{Solución Implementada y Commit} \\ \midrule \endfirsthead
+\toprule \textbf{Categoría} & \textbf{Incidente / Hallazgo} & \textbf{Solución Implementada y Commit} \\ \midrule \endhead
+Identidad y Equipo & Nombres y tildes del equipo en el seed inicial requerían normalización. & Actualización a Roberto Atao (PIGI), Lucía Paredes, Ángel Rojas y Yordi Atao con contraseñas únicas (\texttt{29e4eb4}). \\
+Honeypots 3 Capas & Faltaba defensa activa contra bots, escáneres y relleno de credenciales. & Implementación de Capa 1 (form trap), Capa 2 (7 rutas señuelo + auto-ban Redis), Capa 3 (5 canarios + panel Radar Honeypot solo \texttt{ADMIN}) (\texttt{d5891ab}). \\
+Validación Registro & DNI/celular permitían formatos libres; faltaba confirmación y fortaleza de contraseña. & Doble validación Zod + máscara DNI 8d, celular 9d iniciando en 9, medidor de fortaleza, confirmación y Bloq Mayús (\texttt{43e42bd}). \\
+GitHub Actions CD & \texttt{cd.yml} fallaba al parsearse por usar \texttt{secrets.*} dentro de \texttt{if:} y usaba \texttt{pages deploy}. & Migración de secrets a \texttt{env:} evaluados en \texttt{run:} y corrección a \texttt{wrangler deploy} para Workers Static Assets (\texttt{1e7d00f}). \\
+Dominio y CORS & Dominio \texttt{carfixpro.dev} en Name.com con registros aparcados y CORS simple. & Delegación NS a Cloudflare (\texttt{gerald}/\texttt{mia}), Custom Domains y CORS multi-origen (\texttt{ac88720}, \texttt{86bbe19}). \\
+Caché, Rate Limit y Cola DLQ & Latencia extra por viajes a Redis en cada request y falta de reintentos persistentes gratis. & \texttt{MultiLevelCache} L1+L2, \texttt{Cache-Control} Edge, Rate Limit \texttt{429}, \texttt{ResilientWaitUntilQueue} + DLQ + Cron \texttt{*/5m} (\texttt{581e80e}). \\
+Auditoría Playwright (5 puntos) & Sin menú móvil, modal de registro con scroll forzoso (\texttt{842px}), sin \texttt{role="dialog"}, sin \texttt{<main>} y sugerencias siempre abiertas. & Menú hamburguesa móvil, modal compacto sin scroll (\texttt{460px}/\texttt{601px}), ARIA WCAG 2.1, \texttt{<main>}, \textit{Progressive Disclosure} y aviso en confirmación débil (\texttt{519f01b}). \\
+Copy Comercial y Legal & Métricas técnicas (\texttt{237ms}) en landing; faltaba cookies y marco legal peruano. & Métricas 100\% de negocio, banner de cookies persistente y modales de Privacidad (Ley 29733), Cookies y Términos (\texttt{1eb0213}). \\
+Ubicación Ayacucho & Referencias genéricas a Lima sin mapa en landing. & Mapa oscuro Leaflet en Av.~Mariscal Cáceres, Huamanga, Ayacucho (\texttt{8ab0205}). \\
+Límite CPU Plan Free & 53 errores \texttt{CF-1102} al reconstruir \texttt{OpenAPIHono} en cada petición bajo 100 escrituras paralelas. & Caché de router por isolate con \texttt{AsyncLocalStorage} (\texttt{request-scope.ts}): \textbf{600/600 (100\%)} y \textbf{0 \texttt{CF-1102}} (\texttt{b6b4fda}). \\
+\bottomrule
+\end{longtable}
