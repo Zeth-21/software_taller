@@ -289,7 +289,11 @@ const REVIEWS = [
 
 type AuthModalTab = 'login' | 'register';
 
-export function LoginPage() {
+interface LoginPageProps {
+  onReturnToPanel?: () => void;
+}
+
+export function LoginPage({ onReturnToPanel }: LoginPageProps = {}) {
   const { login, register } = useAuth();
   const [showAuthModal, setShowAuthModal] = useState(false);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
@@ -497,8 +501,12 @@ export function LoginPage() {
             <a href="#ubicacion" className="hidden transition hover:text-[#F5B400] xl:inline">
               Ubicación
             </a>
-            <Button size="sm" onClick={() => openAuthModal('login')}>
-              Acceder al Sistema <ChevronRight className="h-3.5 w-3.5" />
+            <Button
+              size="sm"
+              onClick={() => (onReturnToPanel ? onReturnToPanel() : openAuthModal('login'))}
+            >
+              {onReturnToPanel ? 'Volver al Panel' : 'Acceder al Sistema'}{' '}
+              <ChevronRight className="h-3.5 w-3.5" />
             </Button>
             <button
               type="button"
@@ -569,8 +577,12 @@ export function LoginPage() {
               mecánico vial 24/7 con GPS y seguimiento en vivo desde tu celular.
             </p>
             <div className="flex flex-wrap gap-3 pt-2">
-              <Button size="lg" onClick={() => openAuthModal('register')}>
-                Crear Cuenta Cliente <ChevronRight className="h-4 w-4" />
+              <Button
+                size="lg"
+                onClick={() => (onReturnToPanel ? onReturnToPanel() : openAuthModal('register'))}
+              >
+                {onReturnToPanel ? 'Volver al Panel' : 'Crear Cuenta Cliente'}{' '}
+                <ChevronRight className="h-4 w-4" />
               </Button>
               <a href="#seguimiento">
                 <Button size="lg" variant="outline">

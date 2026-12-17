@@ -23,7 +23,14 @@ type NavTab = 'orders' | 'inventory' | 'roadside' | 'dashboard';
 export function App() {
   const { user, isLoading, logout } = useAuth();
   const [tab, setTab] = useState<NavTab>('orders');
+  const [showLanding, setShowLanding] = useState(false);
   const [online, setOnline] = useState(navigator.onLine);
+
+  useEffect(() => {
+    if (!user) {
+      setShowLanding(false);
+    }
+  }, [user]);
 
   useEffect(() => {
     const onOnline = () => setOnline(true);
@@ -44,8 +51,10 @@ export function App() {
     );
   }
 
-  if (!user) {
-    return <LoginPage />;
+  if (!user || showLanding) {
+    return (
+      <LoginPage onReturnToPanel={user ? () => setShowLanding(false) : undefined} />
+    );
   }
 
   const allNavItems: { id: NavTab; label: string; icon: typeof ClipboardList; visible: boolean }[] =
@@ -65,8 +74,13 @@ export function App() {
   return (
     <div className="flex min-h-screen flex-col bg-[#0B0B0D] pb-16 text-zinc-100 md:flex-row md:pb-0">
       {/* Sidebar Desktop — Carbon & Racing Gold */}
-      <aside className="hidden w-64 shrink-0 flex-col border-r border-[#24272F] bg-[#111216] p-4 md:flex">
-        <div className="mb-6 flex items-center gap-2.5 border-b border-[#24272F] pb-4">
+      <aside className="hidden w-64 shrink-0 flex-col border-r border-[#24272F] bg-[#111216] p-4 md:sticky md:top-0 md:flex md:h-screen">
+        <button
+          type="button"
+          onClick={() => setShowLanding(true)}
+          title="Ir a la página principal"
+          className="mb-6 flex w-full cursor-pointer items-center gap-2.5 border-b border-[#24272F] pb-4 text-left transition hover:opacity-85 focus:outline-none"
+        >
           <img
             src="/images/carfix-emblem.png"
             alt="Logo CarFix Pro"
@@ -80,7 +94,7 @@ export function App() {
               GARAGE OS
             </p>
           </div>
-        </div>
+        </button>
 
         <nav className="flex-1 space-y-1">
           {navItems.map((item) => {
@@ -126,8 +140,13 @@ export function App() {
       </aside>
 
       {/* Header Mobile */}
-      <header className="flex items-center justify-between border-b border-[#24272F] bg-[#111216] px-4 py-2.5 md:hidden">
-        <div className="flex items-center gap-2">
+      <header className="sticky top-0 z-30 flex items-center justify-between border-b border-[#24272F] bg-[#111216] px-4 py-2.5 md:hidden">
+        <button
+          type="button"
+          onClick={() => setShowLanding(true)}
+          title="Ir a la página principal"
+          className="flex cursor-pointer items-center gap-2 text-left transition hover:opacity-85 focus:outline-none"
+        >
           <img
             src="/images/carfix-emblem.png"
             alt="Logo CarFix Pro"
@@ -136,7 +155,7 @@ export function App() {
           <span className="font-display text-lg font-extrabold uppercase tracking-wider text-white">
             CARFIX <span className="text-[#F5B400]">PRO</span>
           </span>
-        </div>
+        </button>
         <div className="flex items-center gap-2">
           <Badge>{user.role}</Badge>
           <button onClick={logout} className="text-zinc-400 hover:text-white">

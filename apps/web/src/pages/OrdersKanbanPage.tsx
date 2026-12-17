@@ -211,15 +211,15 @@ export function OrdersKanbanPage() {
           return (
             <div
               key={col.status}
-              className={`flex min-h-[340px] flex-col rounded-sm border border-[#24272F] border-t-4 bg-[#111216] p-3 ${col.color}`}
+              className={`flex h-[460px] flex-col rounded-sm border border-[#24272F] border-t-4 bg-[#111216] p-3 md:h-[calc(100vh-210px)] md:min-h-[420px] md:max-h-[700px] ${col.color}`}
             >
-              <div className="mb-3 flex items-center justify-between">
+              <div className="mb-3 flex shrink-0 items-center justify-between border-b border-[#24272F]/70 pb-2">
                 <span className="font-display text-sm font-bold uppercase tracking-wider text-zinc-200">
                   {col.label}
                 </span>
                 <Badge variant="secondary">{colOrders.length}</Badge>
               </div>
-              <div className="space-y-2.5">
+              <div className="min-h-0 flex-1 space-y-2.5 overflow-y-auto pr-1 [scrollbar-color:#2E323D_transparent] [scrollbar-width:thin]">
                 {colOrders.map((order) => (
                   <Card
                     key={order.id}
