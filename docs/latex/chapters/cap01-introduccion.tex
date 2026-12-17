@@ -46,24 +46,28 @@ El sistema cubre tanto el portal público comercial (\texttt{https://carfixpro.d
 \section{Análisis de Stakeholders y Matriz RBAC}
 La Tabla~\ref{tab:stakeholders-full} identifica a todos los interesados del sistema, sus objetivos y su nivel de acceso exacto dentro de la plataforma.
 
-\begin{table}[H]
-\centering
-\caption{Identificación Detallada de Stakeholders y Responsabilidades}
-\label{tab:stakeholders-full}
+\begin{center}
 \footnotesize
-\begin{tabularx}{\textwidth}{L{2.5cm}L{1.8cm}L{3.8cm}Y}
+\begin{longtable}{L{2.5cm}L{1.8cm}L{3.7cm}L{6.4cm}}
+\caption{Identificación Detallada de Stakeholders y Responsabilidades}
+\label{tab:stakeholders-full} \\
 \toprule
 \textbf{Stakeholder} & \textbf{Rol RBAC} & \textbf{Cuenta / Actor} & \textbf{Responsabilidades y Valor Recibido} \\
 \midrule
-Administrador / Gerente & \texttt{ADMIN} & Roberto Atao (PIGI)\\ \spath{admin@autoservicio.pe} & Control total del taller: gestión de usuarios/roles, catálogo y movimientos de inventario, KPIs gerenciales, copiloto IA administrativo y supervisión exclusiva del \textbf{Radar Honeypot} (desbloqueo de IPs). \\
-Recepcionista & \texttt{RECEPCION} & Lucía Paredes\\ \spath{recepcion@autoservicio.pe} & Atención frontal: alta de clientes y vehículos, creación de órdenes en \texttt{RECEPCION}, asignación de técnicos, registro de ingresos de stock (\texttt{IN}), despacho de auxilios viales y consulta de KPIs. \\
-Técnico Mecánico & \texttt{TECNICO} & Ángel Rojas y Yordi Atao\\ \spath{tecnico1/2@autoservicio.pe} & Ejecución técnica desde PC o PWA móvil: diagnóstico, carga de fotos a R2, asignación de repuestos en reparación, atención de auxilios en ruta y traslado a taller. \\
-Cliente Propietario & \texttt{CLIENTE} & Clientes registrados\\ (\spath{ajeo19ah@gmail.com}) & Auto-registro con DNI/celular, seguimiento público sin login por placa o código \texttt{CF-xxxx}, aprobación o rechazo de cotizaciones en línea y solicitud de auxilio vial 24/7 con GPS. \\
-Visitante Público & Anónimo & Navegantes en \spath{carfixpro.dev} & Explora servicios, trabajos interactivos con hotspots, ubicación en Huamanga, tracking público y chatbot Spark-E. \\
+\endfirsthead
+\toprule
+\textbf{Stakeholder} & \textbf{Rol RBAC} & \textbf{Cuenta / Actor} & \textbf{Responsabilidades y Valor Recibido} \\
+\midrule
+\endhead
+Administrador / Gerente & \texttt{ADMIN} & Roberto Atao (PIGI)\newline \spath{admin@autoservicio.pe} & Control total del taller: gestión de usuarios/roles, catálogo y movimientos de inventario, KPIs gerenciales, copiloto IA administrativo y supervisión exclusiva del \textbf{Radar Honeypot} (desbloqueo de IPs). \\
+Recepcionista & \texttt{RECEPCION} & Lucía Paredes\newline \spath{recepcion@autoservicio.pe} & Atención frontal: alta de clientes y vehículos, creación de órdenes en \texttt{RECEPCION}, asignación de técnicos, registro de ingresos de stock (\texttt{IN}), despacho de auxilios viales y consulta de KPIs. \\
+Técnico Mecánico & \texttt{TECNICO} & Ángel Rojas y Yordi Atao\newline \spath{tecnico1/2@autoservicio.pe} & Ejecución técnica desde PC o PWA móvil: diagnóstico, carga de fotos a R2, asignación de repuestos en reparación, atención de auxilios en ruta y traslado a taller. \\
+Cliente Propietario & \texttt{CLIENTE} & Clientes registrados\newline (\spath{ajeo19ah@gmail.com}) & Auto-registro con DNI/celular, seguimiento público sin login por placa o código \texttt{CF-xxxx}, aprobación o rechazo de cotizaciones en línea y solicitud de auxilio vial 24/7 con GPS. \\
+Visitante Público & Anónimo & Navegantes en\newline \spath{carfixpro.dev} & Explora servicios, trabajos interactivos con hotspots, ubicación en Huamanga, tracking público y chatbot Spark-E. \\
 Jurado / Auditor & Evaluador & Docentes / Ingenieros & Audita cumplimiento SDD, OpenAPI 3.0, cobertura Vitest/Playwright/k6, arquitectura Edge y métricas reales en Cloudflare. \\
 \bottomrule
-\end{tabularx}
-\end{table}
+\end{longtable}
+\end{center}
 
 \begin{table}[H]
 \centering

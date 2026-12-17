@@ -1,0 +1,72 @@
+\chapter{Guía Práctica de Demostración Paso a Paso (Web y Aplicativo PWA)}
+
+Este anexo describe, mediante ejemplos reales paso a paso, el funcionamiento operativo de cada módulo de \textbf{CarFix Pro} tanto desde el navegador web de escritorio (\url{https://carfixpro.dev}) como desde el aplicativo móvil progresivo (\textbf{PWA}) instalado en un teléfono inteligente.
+
+\section{Demostración 1: Portal Público (Landing Page)}
+\begin{enumerate}[leftmargin=*]
+  \item \textbf{Ingreso y Consentimiento de Cookies:} Al abrir \url{https://carfixpro.dev} por primera vez, aparece el banner de cookies en la esquina inferior izquierda (sin solaparse con WhatsApp ni Spark-E). El visitante puede elegir \textbf{Aceptar todas}, \textbf{Solo esenciales} o consultar la \textbf{Política de Privacidad (Ley N.\textsuperscript{o} 29733)} y \textbf{Términos y Condiciones}.
+  \item \textbf{Inspector Interactivo de Piezas (\texttt{\#trabajos}):} El cliente pasa el cursor o toca los puntos amarillos (\textit{hotspots}) sobre los trabajos destacados (Turbo/Motor, Frenos Brembo, Diagnóstico ECU, Mantenimiento Integral) y presiona \textbf{Expandir} para inspeccionar el detalle técnico de cada componente en el visor Lightbox.
+  \item \textbf{Seguimiento de Vehículo en Vivo (\texttt{\#seguimiento}):} Sin necesidad de iniciar sesión, el usuario escribe su placa (ej.~\texttt{AJ9293-01}) o código corto (ej.~\texttt{CF-6636}) y pulsa \textbf{Buscar}. La API responde desde el caché multinivel L1+L2+CDN mostrando el estado actual, monto cotizado e historial completo con fechas.
+  \item \textbf{Ubicación en Huamanga, Ayacucho (\texttt{\#ubicacion}):} En la sección inferior se despliega el mapa oscuro Leaflet centrado en Av.~Mariscal Cáceres (Huamanga, Ayacucho), junto a horarios de atención y el botón \textbf{Abrir Ruta en Google Maps}.
+  \item \textbf{Asistente IA Público (Spark-E):} Al pulsar el avatar flotante de \textbf{Spark-E}, el cliente formula preguntas sobre servicios, horarios o seguimiento y recibe respuestas en tiempo real generadas por \textbf{Cloudflare Workers AI}.
+\end{enumerate}
+
+\section{Demostración 2: Registro Defensivo e Inicio de Sesión}
+\begin{enumerate}[leftmargin=*]
+  \item Pulsar \textbf{Acceder al Sistema} en la barra superior (o \textbf{Crear Cuenta Cliente} en el Hero).
+  \item En la pestaña \textbf{Crear Cuenta} (diseñada en 2 columnas sin scroll forzoso):
+  \begin{itemize}
+    \item Ingresar nombre completo y correo válido.
+    \item En \textbf{DNI (8 dígitos)}, intentar escribir letras o más de 8 dígitos: el campo bloquea caracteres no numéricos y recorta exactamente a 8 dígitos (\texttt{8/8}). Con menos de 8 dígitos el botón permanece deshabilitado.
+    \item En \textbf{Celular / WhatsApp}, escribir un número que no empiece en \texttt{9} muestra de inmediato el aviso \textit{``Debe empezar con 9''}; al completar 9 dígitos iniciando en \texttt{9} se marca en verde (\texttt{9/9}).
+    \item Al enfocar \textbf{Contraseña segura}, se despliega progresivamente el medidor de 5 niveles y checklist de seguridad; al escribir una contraseña débil en \textbf{Confirmar contraseña}, aparece el aviso exacto indicando qué caracteres faltan.
+  \end{itemize}
+  \item En la pestaña \textbf{Iniciar Sesión}, ingresar como Administrador (\spath{admin@autoservicio.pe}) para demostrar acceso total, o como Técnico / Cliente para comprobar el aislamiento de vistas por RBAC.
+\end{enumerate}
+
+\section{Demostración 3: Módulo Órdenes de Trabajo Kanban (6 Fases)}
+\begin{enumerate}[leftmargin=*]
+  \item \textbf{Fase 1 --- \texttt{RECEPCION}:} Desde \textbf{Órdenes Kanban}, pulsar \textbf{Nueva Orden}, seleccionar vehículo, técnico responsable (Ángel Rojas o Yordi Atao) y describir la falla. La orden se crea con código único \texttt{CF-xxxx} en la columna \texttt{RECEPCION}.
+  \item \textbf{Fase 2 --- \texttt{DIAGNOSTICO}:} Abrir la tarjeta de la orden y pulsar \textbf{Pasar a Diagnóstico}. Opcionalmente subir fotos de evidencia directamente a Cloudflare R2 vía URL firmada.
+  \item \textbf{Fase 3 --- \texttt{PENDIENTE\_APROBACION}:} Registrar el diagnóstico técnico y el monto cotizado (ej.~\texttt{S/ 420.00}) y enviar cotización. El sistema encola automáticamente el correo \texttt{ORDER\_PENDING\_APPROVAL} al cliente.
+  \item \textbf{Fase 4 --- \texttt{EN\_REPARACION}:} El cliente (o recepción) pulsa \textbf{Aprobar e Iniciar Reparación} seleccionando los repuestos requeridos. La base de datos descuenta el stock de forma atómica.
+  \item \textbf{Fase 5 --- \texttt{LISTO\_PARA\_ENTREGA}:} Culminada la reparación, el técnico marca \textbf{Listo para Entrega}; se encola el correo \texttt{ORDER\_READY\_FOR\_DELIVERY} avisando al cliente.
+  \item \textbf{Fase 6 --- \texttt{ENTREGADO}:} Al recoger el vehículo, se confirma la entrega cerrando la orden (\texttt{closed\_at}) y actualizando las métricas de KPIs.
+\end{enumerate}
+
+\section{Demostración 4: Módulo Inventario Atómico de Repuestos}
+\begin{enumerate}[leftmargin=*]
+  \item Ingresar a la pestaña \textbf{Inventario} para visualizar SKU, marca, precio unitario, stock actual y badge rojo de \textbf{Stock Bajo} cuando \texttt{stock\_current <= stock\_min}.
+  \item Como \texttt{ADMIN}, crear un nuevo repuesto o registrar una entrada (\texttt{IN}) o salida (\texttt{OUT}) con motivo auditable.
+  \item Si se intenta descontar más unidades que el stock disponible, el motor SQL rechaza la operación con \texttt{409 Insufficient Stock} manteniendo integridad absoluta.
+\end{enumerate}
+
+\section{Demostración 5: Módulo Auxilio Mecánico Vial 24/7 con GPS}
+\begin{enumerate}[leftmargin=*]
+  \item Ingresar a \textbf{Auxilio 24/7} y pulsar \textbf{Nueva Emergencia}. Seleccionar cliente, vehículo y pulsar \textbf{Usar mi ubicación GPS} (o ingresar coordenadas de Huamanga, Ayacucho) + referencia de dirección.
+  \item La emergencia aparece inmediatamente como marcador amarillo en el mapa oscuro Leaflet en estado \texttt{SOLICITADO}.
+  \item Pulsar \textbf{Asignar Técnico Auto}: el algoritmo selecciona automáticamente al técnico con menor carga operativa y pasa el estado a \texttt{ASIGNADO}.
+  \item El técnico pulsa \textbf{Marcar En Camino} (\texttt{EN\_CAMINO}) y al ingresar el vehículo al taller pulsa \textbf{Trasladado (Crear Orden)}: el estado pasa a \texttt{TRASLADADO\_A\_TALLER} (marcador verde) y el sistema crea automáticamente una Orden de Trabajo vinculada en el Kanban.
+\end{enumerate}
+
+\section{Demostración 6: Módulo KPIs, Personal y Radar Honeypot (Solo ADMIN)}
+\begin{enumerate}[leftmargin=*]
+  \item Con sesión \texttt{ADMIN} (Roberto Atao --- PIGI), abrir \textbf{KPIs \& Staff}.
+  \item Mostrar las 4 tarjetas ejecutivas (Entregadas/Total, Tiempo Promedio en horas, Ingresos Aprobados en Soles y Alertas de Stock Mínimo), productividad por técnico y Top repuestos consumidos.
+  \item En el panel \textbf{Radar Honeypot --- Defensa Activa (3 Capas)}, verificar las trampas armadas (cuentas canario y 7 rutas señuelo), los contadores de eventos en tiempo real, las IPs bloqueadas en Upstash Redis y demostrar el desbloqueo inmediato pulsando \textbf{Desbloquear IP}.
+  \item Como contraste RBAC, iniciar sesión con rol \texttt{RECEPCION} o \texttt{TECNICO} y comprobar que el panel Radar Honeypot no es visible y que la API rechaza \texttt{/api/v1/security/honeypot/summary} con \texttt{403 Forbidden}.
+\end{enumerate}
+
+\section{Demostración 7: Instalación y Uso como Aplicativo Móvil (PWA)}
+CarFix Pro funciona como una \textbf{Progressive Web App (PWA)} instalable sin tiendas de aplicaciones:
+\begin{enumerate}[leftmargin=*]
+  \item \textbf{Instalación en Android (Google Chrome / Edge):} Abrir \url{https://carfixpro.dev} $\rightarrow$ tocar el menú ($\vdots$) $\rightarrow$ seleccionar \textbf{Instalar aplicación} (o \textbf{Agregar a pantalla principal}). El sistema instala el icono oficial de CarFix Pro definido en \texttt{manifest.webmanifest}.
+  \item \textbf{Instalación en iOS (Safari):} Abrir \url{https://carfixpro.dev} $\rightarrow$ tocar el botón \textbf{Compartir} $\rightarrow$ \textbf{Agregar a inicio}.
+  \item \textbf{Experiencia Nativa Móvil:} Al abrir el icono instalado, la aplicación se ejecuta a pantalla completa sin barra de direcciones, ofreciendo:
+  \begin{itemize}
+    \item Menú hamburguesa táctil en la barra superior para navegar sin desbordamiento horizontal.
+    \item Modal de acceso y registro adaptado a pantallas de \texttt{390x844 px} sin scroll forzoso.
+    \item Captura directa de coordenadas GPS y apertura en Google Maps para técnicos en Auxilio Vial 24/7.
+    \item Carga acelerada de activos estáticos gracias al Service Worker (\texttt{sw.js}) y CDN global de Cloudflare.
+  \end{itemize}
+\end{enumerate}
