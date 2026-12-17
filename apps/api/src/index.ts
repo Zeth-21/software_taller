@@ -7,7 +7,7 @@ import { DrizzleOrdersRepository } from './modules/orders/infrastructure/drizzle
 import { DrizzleRoadsideRepository } from './modules/roadside/infrastructure/drizzle-roadside.repo.js';
 import { DrizzleKpiRepository } from './modules/staff/infrastructure/drizzle-kpi.repo.js';
 import { DrizzleStaffRepository } from './modules/staff/infrastructure/drizzle-staff.repo.js';
-import { createCache } from './shared/cache/redis-cache.js';
+import { type CachePort, createCache } from './shared/cache/redis-cache.js';
 import { logJson } from './shared/logging/logger.js';
 import { processNotificationEvent } from './shared/queue/email-consumer.js';
 import {
@@ -15,7 +15,64 @@ import {
   processPendingNotificationRetries,
   ResilientWaitUntilQueue,
 } from './shared/queue/notification-queue.js';
+import {
+  createScopedPortProxy,
+  runWithRequestScope,
+} from './shared/runtime/request-scope.js';
 import { CloudflareR2Presigner } from './shared/storage/r2-presigner.js';
+
+interface CachedIsolateRuntime {
+  configKey: string;
+  cache: CachePort;
+  app: ReturnType<typeof createApp>;
+}
+
+let cachedRuntime: CachedIsolateRuntime | null = null;
+
+function getOrCreateIsolateRuntime(env: WorkerEnv): CachedIsolateRuntime {
+  const jwtSecret = env.JWT_SECRET ?? 'dev-super-secret-change-in-production-min-32-chars';
+  const configKey = [
+    jwtSecret,
+    env.CORS_ORIGIN ?? '',
+    env.LOAD_TEST_KEY ?? '',
+    env.UPSTASH_REDIS_REST_URL ?? '',
+    env.R2_BUCKET_NAME ?? '',
+    env.R2_PUBLIC_BASE_URL ?? '',
+  ].join('|');
+
+  if (cachedRuntime && cachedRuntime.configKey === configKey) {
+    return cachedRuntime;
+  }
+
+  const cache = createCache(env.UPSTASH_REDIS_REST_URL, env.UPSTASH_REDIS_REST_TOKEN);
+  const storage = new CloudflareR2Presigner({
+    accountId: env.R2_ACCOUNT_ID,
+    accessKeyId: env.R2_ACCESS_KEY_ID,
+    secretAccessKey: env.R2_SECRET_ACCESS_KEY,
+    bucketName: env.R2_BUCKET_NAME ?? 'sgit-assets-dev',
+    publicBaseUrl: env.R2_PUBLIC_BASE_URL ?? 'https://assets.autoserviciototal.local',
+  });
+
+  const staffRepoProxy = createScopedPortProxy((s) => s.staffRepo);
+  const app = createApp({
+    jwtSecret,
+    corsOrigin: env.CORS_ORIGIN,
+    loadTestKey: env.LOAD_TEST_KEY,
+    cache,
+    queue: createScopedPortProxy((s) => s.queue),
+    storage,
+    staffRepo: staffRepoProxy,
+    techAvailability: staffRepoProxy,
+    kpiRepo: createScopedPortProxy((s) => s.kpiRepo),
+    inventoryRepo: createScopedPortProxy((s) => s.inventoryRepo),
+    ordersRepo: createScopedPortProxy((s) => s.ordersRepo),
+    roadsideRepo: createScopedPortProxy((s) => s.roadsideRepo),
+    ai: env.AI,
+  });
+
+  cachedRuntime = { configKey, cache, app };
+  return cachedRuntime;
+}
 
 export default {
   async fetch(request: Request, env: WorkerEnv, ctx: ExecutionContext): Promise<Response> {
@@ -32,6 +89,8 @@ export default {
       );
     }
 
+    const runtime = getOrCreateIsolateRuntime(env);
+
     const readUrl =
       env.HYPERDRIVE_READ?.connectionString ?? env.DATABASE_READ_REPLICA_URL ?? primaryUrl;
 
@@ -45,40 +104,19 @@ export default {
     const ordersRepo = new DrizzleOrdersRepository(primaryHandle.db);
     const roadsideRepo = new DrizzleRoadsideRepository(primaryHandle.db);
 
-    const cache = createCache(env.UPSTASH_REDIS_REST_URL, env.UPSTASH_REDIS_REST_TOKEN);
     const queue = env.NOTIFICATIONS_QUEUE
       ? new CloudflareNotificationQueue(env.NOTIFICATIONS_QUEUE)
       : new ResilientWaitUntilQueue(
           (promise) => ctx.waitUntil(promise),
           (event) => processNotificationEvent(event, env),
-          cache,
+          runtime.cache,
         );
-    const storage = new CloudflareR2Presigner({
-      accountId: env.R2_ACCOUNT_ID,
-      accessKeyId: env.R2_ACCESS_KEY_ID,
-      secretAccessKey: env.R2_SECRET_ACCESS_KEY,
-      bucketName: env.R2_BUCKET_NAME ?? 'sgit-assets-dev',
-      publicBaseUrl: env.R2_PUBLIC_BASE_URL ?? 'https://assets.autoserviciototal.local',
-    });
-
-    const app = createApp({
-      jwtSecret: env.JWT_SECRET ?? 'dev-super-secret-change-in-production-min-32-chars',
-      corsOrigin: env.CORS_ORIGIN,
-      loadTestKey: env.LOAD_TEST_KEY,
-      cache,
-      queue,
-      storage,
-      staffRepo,
-      techAvailability: staffRepo,
-      kpiRepo,
-      inventoryRepo,
-      ordersRepo,
-      roadsideRepo,
-      ai: env.AI,
-    });
 
     try {
-      return await app.fetch(request, env, ctx);
+      return await runWithRequestScope(
+        { staffRepo, kpiRepo, inventoryRepo, ordersRepo, roadsideRepo, queue },
+        () => Promise.resolve(runtime.app.fetch(request, env, ctx)),
+      );
     } finally {
       ctx.waitUntil(
         Promise.all([
@@ -104,7 +142,11 @@ export default {
     }
   },
 
-  async scheduled(_controller: ScheduledController, env: WorkerEnv, ctx: ExecutionContext): Promise<void> {
+  async scheduled(
+    _controller: ScheduledController,
+    env: WorkerEnv,
+    ctx: ExecutionContext,
+  ): Promise<void> {
     const cache = createCache(env.UPSTASH_REDIS_REST_URL, env.UPSTASH_REDIS_REST_TOKEN);
     ctx.waitUntil(
       processPendingNotificationRetries(cache, (event) => processNotificationEvent(event, env)).then(
