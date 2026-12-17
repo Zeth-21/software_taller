@@ -1,0 +1,677 @@
+\documentclass[11pt,a4paper,oneside]{report}
+
+% --- Codificación, idioma y tipografía ---
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage[spanish,es-tabla]{babel}
+\usepackage{lmodern}
+
+% --- Márgenes estándar A4 (sin depender de geometry.sty) y encabezados ---
+\setlength{\paperwidth}{210mm}
+\setlength{\paperheight}{297mm}
+\setlength{\oddsidemargin}{-0.4mm}
+\setlength{\evensidemargin}{-0.4mm}
+\setlength{\topmargin}{-5.4mm}
+\setlength{\headheight}{14pt}
+\setlength{\headsep}{18pt}
+\setlength{\textwidth}{160mm}
+\setlength{\textheight}{238mm}
+\usepackage{fancyhdr}
+\usepackage{titlesec}
+
+% --- Tablas, listas, cajas y enlaces ---
+\newcommand{\toprule}{\hline\hline}
+\newcommand{\midrule}{\hline}
+\newcommand{\bottomrule}{\hline\hline}
+\renewcommand{\arraystretch}{1.22}
+\usepackage{tabularx}
+\usepackage{longtable}
+\usepackage{array}
+\usepackage{enumitem}
+\usepackage{float}
+\usepackage{xcolor}
+\usepackage{tcolorbox}
+\usepackage{hyperref}
+
+% --- Diagramas vectoriales TikZ ---
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,positioning,shapes.geometric,fit,backgrounds}
+
+% --- Paleta corporativa CarFix Pro ---
+\definecolor{carfixdark}{HTML}{121419}
+\definecolor{carfixgold}{HTML}{C98F00}
+\definecolor{carfixaccent}{HTML}{2A3142}
+\definecolor{carfixbg}{HTML}{F8F9FB}
+\definecolor{carfixsoft}{HTML}{FFF8E6}
+\definecolor{carfixok}{HTML}{0F766E}
+\definecolor{carfixwarn}{HTML}{B45309}
+\definecolor{carfixred}{HTML}{B91C1C}
+
+\hypersetup{
+  colorlinks=true,
+  linkcolor=carfixaccent,
+  urlcolor=carfixgold,
+  citecolor=carfixaccent,
+  pdftitle={Diseño, Implementación y Despliegue de un Sistema de Gestión Integral para Taller Mecánico — CarFix Pro (AutoServicio Total)},
+  pdfauthor={ATAO HUAMAN, Yordi Ajeo}
+}
+
+% --- Estilo de capítulos y encabezados ---
+\titleformat{\chapter}[display]
+  {\normalfont\bfseries\color{carfixdark}}
+  {\Large\color{carfixgold}\MakeUppercase{\chaptertitlename}~\thechapter}
+  {4pt}
+  {\Huge}
+\titlespacing*{\chapter}{0pt}{-15pt}{18pt}
+
+\pagestyle{fancy}
+\fancyhf{}
+\fancyhead[L]{\small\color{gray}CarFix Pro --- Documentación Técnica del Sistema (SGIT)}
+\fancyhead[R]{\small\color{gray}\url{carfixpro.dev}}
+\fancyfoot[C]{\small\color{gray}\thepage}
+\renewcommand{\headrulewidth}{0.4pt}
+
+\newtcolorbox{techbox}[1]{
+  colback=carfixbg,
+  colframe=carfixaccent,
+  fonttitle=\bfseries\small,
+  title=#1,
+  arc=2pt,
+  boxrule=0.7pt,
+  left=6pt,right=6pt,top=5pt,bottom=5pt
+}
+
+\newtcolorbox{warnbox}[1]{
+  colback=carfixsoft,
+  colframe=carfixgold,
+  fonttitle=\bfseries\small\color{carfixdark},
+  title=#1,
+  arc=2pt,
+  boxrule=0.8pt,
+  left=6pt,right=6pt,top=5pt,bottom=5pt
+}
+
+\begin{document}
+
+% ==============================================================================
+% CARÁTULA MODULAR (reemplazable en docs/latex/caratula.tex)
+% ==============================================================================
+\input{caratula}
+
+% ==============================================================================
+% ÍNDICES
+% ==============================================================================
+\pagenumbering{roman}
+\tableofcontents
+\clearpage
+\listoffigures
+\listoftables
+\clearpage
+\pagenumbering{arabic}
+
+% ==============================================================================
+% CAPÍTULO 1: INTRODUCCIÓN E IDENTIFICACIÓN DEL PROBLEMA
+% ==============================================================================
+\chapter{Introducción e Identificación del Problema}
+
+\section{Contexto del Proyecto}
+\textbf{CarFix Pro} (Sistema de Gestión Integral de Taller Automotriz --- SGIT) es una plataforma web y aplicación progresiva (PWA) desplegada en producción bajo el dominio \url{https://carfixpro.dev} y su API REST en \url{https://api.carfixpro.dev}, orientada a la operación integral de un taller mecánico automotriz y servicio de auxilio mecánico vial 24/7 en \textbf{Huamanga, Ayacucho, Perú}.
+
+El sistema integra en una sola arquitectura moderna el ciclo completo del servicio automotriz: captación comercial en la landing page, registro defensivo de clientes, tablero Kanban de órdenes de trabajo, diagnóstico con evidencia fotográfica, aprobación digital de cotizaciones, control atómico de inventario de repuestos, despacho de auxilio mecánico vial con geolocalización GPS, asistente de inteligencia artificial (Spark-E), telemetría KPI y defensa activa contra ataques automatizados mediante \textbf{Tarros de Miel (Honeypots) en 3 capas}.
+
+\section{Identificación de Problemas}
+Antes de la implementación de CarFix Pro, la operación de talleres automotrices tradicionales presentaba seis problemáticas críticas:
+\begin{enumerate}[leftmargin=*]
+  \item \textbf{Falta de trazabilidad de órdenes:} El seguimiento en papel o mensajería informal impedía conocer en qué fase exacta se encontraba cada vehículo y cuándo fue modificado por cada miembro del personal.
+  \item \textbf{Sobreventa o inconsistencia de repuestos (\textit{overselling}):} Al asignar piezas de forma simultánea desde múltiples órdenes sin control transaccional atómico, el inventario registraba saldos negativos o quiebres de stock imprevistos.
+  \item \textbf{Opacidad en presupuestos y desconfianza del cliente:} Los propietarios desconocían el diagnóstico técnico y el costo exacto antes de autorizar una reparación, generando reclamos al momento de la entrega.
+  \item \textbf{Despacho lento en auxilio mecánico vial 24/7:} La coordinación manual de emergencias en ruta carecía de geolocalización precisa, balanceo de carga entre técnicos y conversión automática a orden de taller.
+  \item \textbf{Ausencia de métricas gerenciales (KPIs):} La administración no disponía de indicadores consolidados de ingresos aprobados, tiempo promedio de reparación, repuestos más consumidos ni productividad por técnico.
+  \item \textbf{Exposición a bots, escáneres y ataques de fuerza bruta:} Los formularios públicos y endpoints REST sin protección activa son blanco constante de bots de spam, escáneres automáticos (\texttt{/.env}, \texttt{/wp-admin}) y ataques de relleno de credenciales.
+\end{enumerate}
+
+\section{Objetivos del Sistema}
+\begin{itemize}[leftmargin=*]
+  \item \textbf{Objetivo General:} Diseñar, construir, probar y desplegar en la nube un sistema integral de gestión de taller automotriz de alta concurrencia, seguro, auditable y basado en especificaciones formales (SDD), operando dentro del \textbf{Plan Free} de infraestructura moderna Edge.
+  \item \textbf{Objetivos Específicos:}
+  \begin{enumerate}
+    \item Implementar una arquitectura \textbf{Monolito Modular Hexagonal} (\textit{Ports \& Adapters}) con tipado estricto TypeScript (cero \texttt{any}) y validación contractual Zod + OpenAPI 3.0.
+    \item Garantizar consistencia fuerte en inventario y máquinas de estado (6 fases de órdenes y 4 fases de auxilio vial) mediante PostgreSQL serverless (Neon) y Drizzle ORM.
+    \item Incorporar caché multinivel (L1 Isolate + L2 Upstash Redis + Edge CDN), Rate Limiting distribuido y cola persistente con reintentos exponenciales y Dead Letter Queue (DLQ) mediante Cron Trigger gratuito.
+    \item Blindar la plataforma con defensa activa \textbf{Honeypot en 3 capas} y un panel \textbf{Radar Honeypot} exclusivo para el rol Administrador.
+    \item Validar la calidad y capacidad real mediante pruebas unitarias/integración (Vitest), E2E (Playwright) y pruebas concurrentes reales de 100 clientes simultáneos (600 escrituras en paralelo).
+  \end{enumerate}
+\end{itemize}
+
+% ==============================================================================
+% CAPÍTULO 2: STAKEHOLDERS Y REQUISITOS
+% ==============================================================================
+\chapter{Stakeholders y Requisitos del Sistema}
+
+\section{Identificación de Stakeholders}
+La Tabla~\ref{tab:stakeholders} detalla los actores internos y externos que interactúan con CarFix Pro y sus permisos bajo la matriz de control de acceso basado en roles (RBAC).
+
+\begin{table}[H]
+\centering
+\caption{Matriz de Stakeholders y Roles del Sistema (RBAC)}
+\label{tab:stakeholders}
+\small
+\begin{tabularx}{\textwidth}{p{3.0cm}p{2.3cm}X}
+\toprule
+\textbf{Stakeholder} & \textbf{Rol / Tipo} & \textbf{Responsabilidades y Necesidades Clave} \\
+\midrule
+Roberto Atao (PIGI) & \texttt{ADMIN} & Gerente y administrador total. Gestiona personal (RBAC), catálogo de repuestos, reportes KPI, copiloto IA y supervisa el panel exclusivo \textbf{Radar Honeypot} con capacidad de desbloquear IPs. \\
+Lucía Paredes & \texttt{RECEPCION} & Recepcionista operativa. Registra clientes y vehículos, abre órdenes en \texttt{RECEPCION}, asigna técnicos, aprueba entradas de inventario (\texttt{IN}) y despacha auxilios viales. \\
+Ángel Rojas y Yordi Atao & \texttt{TECNICO} & Técnicos mecánicos. Reciben órdenes y auxilios asignados (balanceados por menor carga), registran diagnósticos, fotos, repuestos usados y avanzan estados hasta entrega. \\
+Propietarios de vehículos & \texttt{CLIENTE} & Usuarios finales. Se auto-registran con validación estricta, rastrean su vehículo por placa o código corto sin iniciar sesión, aprueban cotizaciones en línea y solicitan auxilio vial 24/7 con GPS. \\
+Cloudflare, Neon, Upstash, Resend & Proveedores externos & Infraestructura Edge (DNS, CDN, Workers, AI, Cron), base de datos PostgreSQL serverless, caché/estado Redis y envío de correos transaccionales. \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\section{Requisitos Funcionales (RF)}
+\begin{longtable}{p{1.6cm}p{3.5cm}p{9.8cm}}
+\caption{Catálogo de Requisitos Funcionales de CarFix Pro}
+\label{tab:rf} \\
+\toprule
+\textbf{Código} & \textbf{Módulo} & \textbf{Descripción del Requisito} \\
+\midrule
+\endfirsthead
+\toprule
+\textbf{Código} & \textbf{Módulo} & \textbf{Descripción del Requisito} \\
+\midrule
+\endhead
+RF-01 & Autenticación & Autenticación JWT stateless (HS256, 8h) y auto-registro público de clientes con DNI obligatorio de 8 dígitos, celular de 9 dígitos iniciado en 9 y contraseña segura con confirmación. \\
+RF-02 & RBAC & Control estricto de autorización por rol (\texttt{ADMIN}, \texttt{RECEPCION}, \texttt{TECNICO}, \texttt{CLIENTE}) validado antes de ejecutar cualquier caso de uso. \\
+RF-03 & Órdenes Kanban & Gestión del ciclo de vida de 6 fases (\texttt{RECEPCION}, \texttt{DIAGNOSTICO}, \texttt{PENDIENTE\_APROBACION}, \texttt{EN\_REPARACION}, \texttt{LISTO\_PARA\_ENTREGA}, \texttt{ENTREGADO}) con historial auditable inmutable. \\
+RF-04 & Diagnóstico y Cotización & Registro de diagnóstico técnico, evidencia fotográfica (Cloudflare R2 con URLs firmadas) y cotización económica que exige aprobación previa antes de reparar. \\
+RF-05 & Tracking Público & Consulta pública sin inicio de sesión por placa (ej.~\texttt{AY5301-001}) o código corto (ej.~\texttt{CF-6636}) mostrando estado actual e historial. \\
+RF-06 & Inventario Atómico & CRUD de repuestos, movimientos \texttt{IN}/\texttt{OUT} y reserva atómica por lotes que impide saldos negativos (\texttt{stock\_current >= 0}). \\
+RF-07 & Alertas de Stock & Encolamiento automático de alerta cuando un repuesto iguala o cae por debajo de \texttt{stock\_min}. \\
+RF-08 & Auxilio Vial 24/7 & Registro de emergencias con coordenadas GPS, visualización en mapa oscuro Leaflet, asignación automática al técnico con menor carga y conversión automática a orden en \texttt{RECEPCION} al llegar al taller. \\
+RF-09 & Reportes KPI & Dashboard con órdenes por estado, ingresos aprobados, tiempo promedio de reparación, top repuestos consumidos y productividad por técnico. \\
+RF-10 & Asistente IA & Chatbot público (Spark-E) en la landing page y copiloto administrativo autenticado potenciados por Cloudflare Workers AI. \\
+RF-11 & Notificaciones & Envío asíncrono de correos al cliente al publicar cotización (\texttt{PENDIENTE\_APROBACION}) y al estar listo para recoger (\texttt{LISTO\_PARA\_ENTREGA}), con cola persistente de reintentos y DLQ. \\
+RF-12 & Honeypots (3 Capas) & Detección de bots por campo trampa invisible, 7 rutas señuelo con auto-ban temporal en Redis y credenciales canario con alertas \texttt{CRITICAL} y panel \textbf{Radar Honeypot} solo para \texttt{ADMIN}. \\
+RF-13 & Landing Comercial & Página pública enfocada en negocio, inspector interactivo de piezas con hotspots, mapa de ubicación en Huamanga (Ayacucho), horarios y acceso a WhatsApp. \\
+RF-14 & Cumplimiento Legal & Banner de consentimiento de cookies persistente y modales de Política de Privacidad (Ley N.\textsuperscript{o} 29733), Política de Cookies y Términos y Condiciones. \\
+\bottomrule
+\end{longtable}
+
+\section{Requisitos No Funcionales (RNF)}
+\begin{table}[H]
+\centering
+\caption{Requisitos No Funcionales y Criterios de Calidad}
+\label{tab:rnf}
+\small
+\begin{tabularx}{\textwidth}{p{1.6cm}p{3.2cm}X}
+\toprule
+\textbf{Código} & \textbf{Atributo} & \textbf{Especificación Verificable} \\
+\midrule
+RNF-01 & Rendimiento & Respuesta de lecturas cacheadas en milisegundos ($p_{50} < 300\mbox{ ms}$, mínimo $< 100\mbox{ ms}$) gracias a caché multinivel L1+L2+CDN. \\
+RNF-02 & Concurrencia & Procesamiento simultáneo de al menos 100 clientes/órdenes en paralelo con 0\% de errores de base de datos o desbordamiento de CPU en Plan Free. \\
+RNF-03 & Seguridad OWASP & Hash PBKDF2-HMAC-SHA256 (100,000 iteraciones + salt de 16 bytes), comparación en tiempo constante, cabeceras \texttt{nosniff}/\texttt{DENY}/\texttt{no-referrer}, CORS restringido y Rate Limiting \texttt{429}. \\
+RNF-04 & Mantenibilidad & TypeScript en modo \texttt{strict} con cero uso de \texttt{any}, separación hexagonal por módulo y contratos únicos compartidos (\texttt{@sgit/contracts}). \\
+RNF-05 & Portabilidad / Costo & Operación 100\% en Plan Free (Cloudflare Workers, Cron Triggers, Neon Free, Upstash Free) con adaptadores intercambiables para escalar sin reescribir código. \\
+RNF-06 & Usabilidad y A11y & Diseño responsivo móvil/escritorio, PWA instalable, atributos ARIA (\texttt{role="dialog"}, \texttt{aria-modal="true"}), etiqueta \texttt{<main>} y diseño defensivo de formularios. \\
+RNF-07 & Observabilidad & Logs estructurados JSON por cada solicitud con \texttt{requestId}, duración y eventos de seguridad auditables en Cloudflare Observability. \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+% ==============================================================================
+% CAPÍTULO 3: SDD Y ESTRUCTURA DEL MONOREPO
+% ==============================================================================
+\chapter{Desarrollo Basado en Especificaciones (SDD) y Estructura del Monorepo}
+
+\section{Metodología Spec-Driven Development (SDD)}
+Todo módulo de CarFix Pro sigue el flujo \textbf{Spec-Driven Development}: antes de codificar cada capacidad se redacta su especificación funcional, reglas de negocio, matriz RBAC, casos borde en formato estándar \textbf{RFC 7807 (Problem Details)} y contrato formal en \texttt{specs/openapi.yaml}. El pipeline de Integración Continua (CI) valida automáticamente el contrato OpenAPI 3.0 con \texttt{@redocly/cli lint} en cada \textit{push}.
+
+\begin{itemize}[leftmargin=*]
+  \item \texttt{specs/01-orders.md}: Órdenes de trabajo, máquina de estados y cálculo de cotizaciones.
+  \item \texttt{specs/02-inventory.md}: Catálogo de repuestos, movimientos y reserva atómica anti-overselling.
+  \item \texttt{specs/03-roadside.md}: Auxilio mecánico vial 24/7, asignación por carga y conversión a orden.
+  \item \texttt{specs/04-staff.md}: Autenticación JWT, PBKDF2, RBAC y dashboard de KPIs operativos.
+  \item \texttt{specs/05-honeypot.md}: Defensa activa Tarros de Miel en 3 capas y panel Radar Honeypot.
+  \item \texttt{specs/06-performance-resilience.md}: Caché L1+L2, Edge CDN, Rate Limiting y Cola persistente con DLQ en Plan Free.
+  \item \texttt{specs/openapi.yaml}: Contrato formal OpenAPI 3.0.3 publicado en vivo en \url{https://api.carfixpro.dev/docs}.
+\end{itemize}
+
+\section{Estructura del Monorepo}
+El proyecto utiliza un monorepo gestionado con \textbf{pnpm workspaces} y \textbf{Turborepo}, garantizando compilación incremental y reutilización exacta de esquemas entre frontend y backend:
+
+\begin{techbox}{Árbol de Directorios del Repositorio (\texttt{software\_taller})}
+\ttfamily\footnotesize
+CARFIX PRO/ \\
+|-- .github/workflows/ \hfill \# ci.yml (lint, typecheck, OpenAPI, Vitest, build) y cd.yml (deploy Edge) \\
+|-- apps/ \\
+|   |-- api/ \hfill \# Backend Hono + Cloudflare Workers (Hexagonal, Honeypots, Cron) \\
+|   |-- web/ \hfill \# Frontend React 19 + Vite + Tailwind + Leaflet + PWA (carfixpro.dev) \\
+|-- packages/ \\
+|   |-- contracts/ \hfill \# Esquemas Zod y tipos TypeScript compartidos (Front/Back) \\
+|   |-- db/ \hfill \# Esquema Drizzle ORM, migraciones SQL (0000\_initial.sql) y seed.ts \\
+|-- specs/ \hfill \# Especificaciones SDD (01 a 06) + openapi.yaml \\
+|-- docs/ \hfill \# Diagramas C4, ERD, guía Cloudflare y documentación LaTeX \\
+|-- tests/ \\
+|   |-- e2e/ \hfill \# Pruebas End-to-End con Playwright \\
+|   |-- load/ \hfill \# Scripts de carga y estrés con Grafana k6
+\end{techbox}
+
+% ==============================================================================
+% CAPÍTULO 4: ARQUITECTURA DE ALTO Y BAJO NIVEL
+% ==============================================================================
+\chapter{Arquitectura de Alto y Bajo Nivel}
+
+\section{Arquitectura de Alto Nivel (C4 Nivel 2 --- Contenedores)}
+CarFix Pro opera sobre una arquitectura \textbf{Edge-First Serverless}. El tráfico HTTPS entra por la red global \textbf{Cloudflare Anycast} (más de 300 nodos), sirviendo el frontend estático desde el CDN y ejecutando la API REST en isolates V8 de Cloudflare Workers. La Figura~\ref{fig:c4-containers} muestra la topología de contenedores en producción.
+
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}[
+  node distance=0.85cm and 0.9cm,
+  box/.style={rectangle,rounded corners=3pt,draw=carfixaccent,fill=carfixbg,thick,text width=3.5cm,align=center,font=\scriptsize,minimum height=1.05cm},
+  edgebox/.style={rectangle,rounded corners=3pt,draw=carfixgold,fill=carfixsoft,thick,text width=3.6cm,align=center,font=\scriptsize,minimum height=1.05cm},
+  databox/.style={rectangle,rounded corners=3pt,draw=carfixok,fill=white,thick,text width=3.5cm,align=center,font=\scriptsize,minimum height=1.0cm},
+  arrow/.style={-{Latex[length=2.2mm]},thick,carfixaccent}
+]
+  \node[box,fill=white,text width=5.2cm] (users) {\textbf{Usuarios (Web / PWA Móvil)}\\Clientes, Recepción, Técnicos, Admin};
+
+  \node[edgebox,below left=1.0cm and 0.3cm of users] (web) {\textbf{Cloudflare Workers Assets}\\\texttt{carfixpro.dev}\\React 19 + Tailwind + Leaflet};
+  \node[edgebox,below right=1.0cm and 0.3cm of users] (api) {\textbf{Cloudflare Worker API}\\\texttt{api.carfixpro.dev}\\Hono + OpenAPI + Cron \texttt{*/5m}};
+
+  \node[databox,below left=1.2cm and 0.9cm of api] (redis) {\textbf{Upstash Redis (L2)}\\Caché, Rate Limit,\\Honeypot Bans, Cola DLQ};
+  \node[databox,below=1.2cm of api] (neon) {\textbf{Neon PostgreSQL 16}\\Primary + Read Replica\\Drizzle ORM (SQL Atómico)};
+  \node[databox,below right=1.2cm and 0.9cm of api] (ext) {\textbf{Servicios Externos}\\Cloudflare Workers AI,\\Cloudflare R2, Resend API};
+
+  \begin{scope}[on background layer]
+    \node[draw=carfixgold,dashed,rounded corners=5pt,fit=(web)(api),inner sep=8pt,label={[font=\scriptsize\bfseries\color{carfixgold}]above:Cloudflare Edge (DNS + SSL Full Strict + CDN)}] {};
+  \end{scope}
+
+  \draw[arrow] (users) -- node[left,font=\tiny]{HTTPS} (web);
+  \draw[arrow] (users) -- node[right,font=\tiny]{HTTPS / JWT} (api);
+  \draw[arrow] (web) -- node[above,font=\tiny]{REST JSON} (api);
+  \draw[arrow] (api) -- (redis);
+  \draw[arrow] (api) -- (neon);
+  \draw[arrow] (api) -- (ext);
+\end{tikzpicture}
+\caption{Diagrama C4 Nivel 2 --- Arquitectura de Contenedores en Cloudflare Edge}
+\label{fig:c4-containers}
+\end{figure}
+
+\section{Arquitectura de Bajo Nivel (Monolito Modular Hexagonal)}
+El backend (\texttt{apps/api}) aplica el patrón \textbf{Hexagonal (Ports \& Adapters)} dividido en seis módulos desacoplados: \texttt{orders}, \texttt{inventory}, \texttt{roadside}, \texttt{staff}, \texttt{assistant} y \texttt{security}. Cada módulo contiene tres capas internas:
+\begin{itemize}[leftmargin=*]
+  \item \textbf{Domain:} Reglas puras de negocio sin dependencias externas (máquinas de estado, calculadora de cotizaciones, políticas de stock, hashing PBKDF2, JWT, RBAC y políticas Honeypot).
+  \item \textbf{Application:} Casos de uso (servicios) que solo dependen de \textbf{Puertos} (interfaces TypeScript), nunca de Drizzle ni Redis directamente.
+  \item \textbf{Infrastructure:} Adaptadores concretos (rutas Hono OpenAPI, repositorios Drizzle PostgreSQL, middlewares de autenticación, Rate Limit y Honeypot).
+\end{itemize}
+
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}[
+  node distance=0.6cm and 0.7cm,
+  layer/.style={rectangle,rounded corners=3pt,draw=carfixaccent,fill=carfixbg,thick,align=center,font=\scriptsize,minimum height=0.9cm},
+  mod/.style={rectangle,rounded corners=2pt,draw=carfixgold,fill=carfixsoft,thick,text width=2.05cm,align=center,font=\scriptsize\bfseries,minimum height=0.8cm},
+  arrow/.style={-{Latex[length=2mm]},thick,carfixaccent}
+]
+  \node[layer,text width=13.5cm] (mw) {\textbf{Pipeline HTTP (Hono + Zod-OpenAPI)}\\RequestContext + Headers OWASP $\rightarrow$ CORS $\rightarrow$ HoneypotGuard $\rightarrow$ RateLimit $\rightarrow$ Auth JWT/RBAC};
+
+  \node[mod,below=0.7cm of mw,xshift=-5.6cm] (m1) {orders};
+  \node[mod,right=0.25cm of m1] (m2) {inventory};
+  \node[mod,right=0.25cm of m2] (m3) {roadside};
+  \node[mod,right=0.25cm of m3] (m4) {staff};
+  \node[mod,right=0.25cm of m4] (m5) {assistant};
+  \node[mod,right=0.25cm of m5] (m6) {security};
+
+  \node[layer,below=0.7cm of m3,xshift=1.15cm,text width=13.5cm,fill=white,draw=carfixok] (ports) {\textbf{Puertos Outbound (Inyectados por \texttt{AsyncLocalStorage} por request)}\\CachePort (L1+L2 Redis) $\mid$ NotificationQueuePort (Retry+DLQ) $\mid$ ObjectStoragePort (R2) $\mid$ Drizzle Repos};
+
+  \foreach \m in {m1,m2,m3,m4,m5,m6} {
+    \draw[arrow] (mw.south) -- (\m.north);
+    \draw[arrow] (\m.south) -- (ports.north);
+  }
+\end{tikzpicture}
+\caption{Arquitectura Hexagonal de Bajo Nivel del Monolito Modular (\texttt{apps/api})}
+\label{fig:hexagonal}
+\end{figure}
+
+\section{Máquinas de Estado del Dominio}
+Las transiciones ilegales son bloqueadas en la capa de dominio devolviendo \texttt{422 Unprocessable Entity} (RFC 7807). Por ejemplo, una orden no puede pasar de \texttt{RECEPCION} a \texttt{DIAGNOSTICO} sin tener técnico asignado, ni saltar directamente a \texttt{ENTREGADO}. La Figura~\ref{fig:state-machines} ilustra ambas máquinas de estado.
+
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}[
+  node distance=0.45cm and 0.45cm,
+  st/.style={rectangle,rounded corners=3pt,draw=carfixaccent,fill=carfixbg,thick,font=\tiny\bfseries,align=center,minimum height=0.65cm,inner sep=4pt},
+  stend/.style={st,draw=carfixok,fill=white},
+  staux/.style={st,draw=carfixgold,fill=carfixsoft},
+  arrow/.style={-{Latex[length=1.8mm]},thick,carfixaccent}
+]
+  % Órdenes de trabajo
+  \node[st] (r) {1. RECEPCION};
+  \node[st,right=of r] (d) {2. DIAGNOSTICO};
+  \node[st,right=of d] (p) {3. PENDIENTE\\APROBACION};
+  \node[st,right=of p] (e) {4. EN\\REPARACION};
+  \node[st,right=of e] (l) {5. LISTO PARA\\ENTREGA};
+  \node[stend,right=of l] (f) {6. ENTREGADO};
+  \node[st,draw=carfixred,below=0.6cm of p] (c) {CANCELADA\\SIN REPARACION};
+
+  \draw[arrow] (r) -- (d);
+  \draw[arrow] (d) -- (p);
+  \draw[arrow] (p) -- (e);
+  \draw[arrow] (e) -- (l);
+  \draw[arrow] (l) -- (f);
+  \draw[arrow,dashed,carfixred] (p) -- (c);
+
+  % Auxilio Vial
+  \node[staux,below=1.7cm of r,xshift=0.8cm] (a1) {SOLICITADO};
+  \node[staux,right=0.6cm of a1] (a2) {ASIGNADO\\(Auto carga)};
+  \node[staux,right=0.6cm of a2] (a3) {EN\_CAMINO};
+  \node[staux,right=0.6cm of a3] (a4) {TRASLADADO\\A TALLER};
+  \node[stend,right=0.6cm of a4] (a5) {Crea OT auto\\en RECEPCION};
+
+  \draw[arrow] (a1) -- (a2);
+  \draw[arrow] (a2) -- (a3);
+  \draw[arrow] (a3) -- (a4);
+  \draw[arrow,carfixok] (a4) -- (a5);
+\end{tikzpicture}
+\caption{Máquinas de Estado: Órdenes de Trabajo (6 fases) y Auxilio Mecánico 24/7}
+\label{fig:state-machines}
+\end{figure}
+
+% ==============================================================================
+% CAPÍTULO 5: BASE DE DATOS (ERD) Y ESCALABILIDAD
+% ==============================================================================
+\chapter{Diseño de Base de Datos (ERD) y Escalabilidad}
+
+\section{Modelo Entidad-Relación (PostgreSQL 16 --- Neon)}
+La persistencia relacional reside en \textbf{PostgreSQL 16 (Neon Serverless)} administrada con \textbf{Drizzle ORM} y migraciones SQL versionadas (\texttt{packages/db/drizzle/0000\_initial.sql}). La Figura~\ref{fig:erd} resume las 9 tablas principales y sus relaciones referenciales.
+
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}[
+  node distance=0.8cm and 1.1cm,
+  ent/.style={rectangle,rounded corners=2pt,draw=carfixaccent,fill=white,thick,text width=2.8cm,align=left,font=\tiny,inner sep=4pt},
+  rel/.style={-{Latex[length=1.8mm]},thick,carfixaccent}
+]
+  \node[ent] (users) {\textbf{users}\\PK id (uuid)\\UK email\\role, is\_active};
+  \node[ent,right=of users] (customers) {\textbf{customers}\\PK id (uuid)\\FK user\_id\\UK document\_number};
+  \node[ent,right=of customers] (vehicles) {\textbf{vehicles}\\PK id (uuid)\\FK customer\_id\\UK plate, brand};
+
+  \node[ent,below=0.9cm of vehicles] (orders) {\textbf{work\_orders}\\PK id (uuid)\\UK code (CF-xxxx)\\FK vehicle\_id, tech\_id\\status, quote\_total};
+  \node[ent,left=of orders] (roadside) {\textbf{roadside\_requests}\\PK id (uuid)\\FK customer, vehicle\\lat, lng, status\\FK work\_order\_id};
+  \node[ent,left=of roadside] (history) {\textbf{order\_status\_history}\\PK id (uuid)\\FK order\_id\\old/new\_status};
+
+  \node[ent,below=0.9cm of orders] (oparts) {\textbf{order\_parts}\\PK id (uuid)\\FK order\_id, part\_id\\quantity, price};
+  \node[ent,left=of oparts] (parts) {\textbf{parts}\\PK id (uuid)\\UK sku, name\\stock\_current >= 0\\stock\_min};
+  \node[ent,left=of parts] (movs) {\textbf{inventory\_movements}\\PK id (uuid)\\FK part\_id, order\_id\\type (IN/OUT), qty};
+
+  \draw[rel] (users) -- (customers);
+  \draw[rel] (customers) -- (vehicles);
+  \draw[rel] (vehicles) -- (orders);
+  \draw[rel] (customers) -- (roadside);
+  \draw[rel] (roadside) -- (orders);
+  \draw[rel] (orders) -- (history);
+  \draw[rel] (orders) -- (oparts);
+  \draw[rel] (parts) -- (oparts);
+  \draw[rel] (parts) -- (movs);
+\end{tikzpicture}
+\caption{Diagrama Entidad-Relación (ERD) de las 9 tablas en PostgreSQL 16}
+\label{fig:erd}
+\end{figure}
+
+\section{Estrategias de Integridad y Escalabilidad de Datos}
+\begin{itemize}[leftmargin=*]
+  \item \textbf{Reserva atómica anti-overselling:} El descuento de repuestos ejecuta una condición atómica en SQL (\texttt{WHERE stock\_current >= quantity}) dentro de una transacción; si dos órdenes compiten por la última unidad, la segunda recibe \texttt{409 Insufficient Stock} sin corromper el saldo.
+  \item \textbf{Separación Lectura/Escritura (\textit{Read/Write Splitting}):} El punto de entrada \texttt{apps/api/src/index.ts} enruta las escrituras transaccionales al nodo Primary (\texttt{DATABASE\_URL} / \texttt{HYPERDRIVE}) y las consultas analíticas pesadas de KPIs a \texttt{DATABASE\_READ\_REPLICA\_URL} / \texttt{HYPERDRIVE\_READ} (con fallback automático al Primary en Plan Free).
+  \item \textbf{Trazabilidad inmutable:} Cada transición de estado inserta un registro en \texttt{order\_status\_history} con actor, estado previo, estado nuevo, notas y marca temporal.
+\end{itemize}
+
+% ==============================================================================
+% CAPÍTULO 6: STACK TECNOLÓGICO
+% ==============================================================================
+\chapter{Stack Tecnológico y Función de Cada Componente}
+
+La Tabla~\ref{tab:stack} explica de forma precisa qué tecnología se seleccionó en cada capa del sistema y qué responsabilidad técnica cumple exactamente.
+
+\begin{longtable}{p{3.2cm}p{2.4cm}p{9.3cm}}
+\caption{Stack Tecnológico de CarFix Pro y Responsabilidad Exacta}
+\label{tab:stack} \\
+\toprule
+\textbf{Tecnología} & \textbf{Capa} & \textbf{Qué hace exactamente en CarFix Pro} \\
+\midrule
+\endfirsthead
+\toprule
+\textbf{Tecnología} & \textbf{Capa} & \textbf{Qué hace exactamente en CarFix Pro} \\
+\midrule
+\endhead
+TypeScript 5 (Strict) & Transversal & Garantiza seguridad de tipos en todo el monorepo con cero \texttt{any}, evitando errores en tiempo de ejecución. \\
+React 19 + Vite 6 & Frontend & Interfaz SPA/PWA rápida con compilación optimizada, React Router/vistas por rol y Service Worker instalable. \\
+Tailwind CSS + Lucide & UI/UX & Sistema visual automotriz oscuro/dorado (\texttt{\#0B0B0D} y \texttt{\#F5B400}), responsivo en móvil y escritorio. \\
+TanStack React Query & Estado Front & Caché de cliente, revalidación automática cada 10--15s en Auxilio 24/7 y Radar Honeypot, y mutaciones optimistas. \\
+Leaflet + OSM Dark & Mapas & Renderiza el mapa interactivo en modo oscuro tanto en Auxilio Vial 24/7 como en la ubicación del taller en Huamanga, Ayacucho. \\
+Hono + Zod-OpenAPI & Backend API & Framework HTTP ultrarrápido nativo para Cloudflare Workers; valida requests con Zod y autogenera \texttt{/openapi.json} y Swagger UI (\texttt{/docs}). \\
+Drizzle ORM + Neon & Base de Datos & Consultas SQL tipadas, transacciones atómicas y migraciones versionadas sobre PostgreSQL 16 serverless. \\
+Upstash Redis (REST) & Caché / Estado & Caché distribuida L2, contadores atómicos \texttt{INCR} para Rate Limiting, bloqueos IP de Honeypot y cola persistente de reintentos/DLQ. \\
+Cloudflare Workers & Cómputo Edge & Ejecuta la API y sirve los assets estáticos del frontend en el borde global (Anycast) con escalado horizontal automático y Cron Triggers gratuitos. \\
+Cloudflare Workers AI & Inteligencia IA & Alimenta al chatbot público \textbf{Spark-E} y al copiloto administrativo con acciones reales sobre la API. \\
+Cloudflare R2 & Almacenamiento & Almacén de objetos compatible con S3 para fotografías de diagnóstico usando URLs firmadas temporales (TTL 5 min). \\
+Resend API & Correo & Envío transaccional de notificaciones de cotización, vehículo listo y alertas de stock mínimo. \\
+Vitest / Playwright / k6 & Calidad / QA & Vitest (35 pruebas unitarias/integración), Playwright (auditoría E2E Desktop/Mobile) y Grafana k6 (pruebas de carga y estrés). \\
+GitHub Actions & CI/CD & Pipeline automático que valida OpenAPI, lint, typecheck, Vitest, build y despliega a Cloudflare Edge. \\
+\bottomrule
+\end{longtable}
+
+% ==============================================================================
+% CAPÍTULO 7: INFRAESTRUCTURA, DOMINIO, CACHÉ Y COLAS (PLAN FREE)
+% ==============================================================================
+\chapter{Infraestructura, Dominio, Caché y Colas en Plan Free}
+
+\section{Configuración de Dominio, DNS, CDN y SSL}
+El dominio propio \textbf{\texttt{carfixpro.dev}} (adquirido en Name.com) fue delegado a los Nameservers autoritativos de Cloudflare (\texttt{gerald.ns.cloudflare.com} y \texttt{mia.ns.cloudflare.com}), habilitando el proxy naranja (CDN + protección DDoS) y cifrado \textbf{SSL/TLS Full (strict)} con \textit{Always Use HTTPS}:
+\begin{itemize}[leftmargin=*]
+  \item \textbf{Frontend Web / PWA:} \url{https://carfixpro.dev} y \url{https://www.carfixpro.dev} (Custom Domains en \texttt{apps/web/wrangler.toml}).
+  \item \textbf{Backend API REST:} \url{https://api.carfixpro.dev} (Custom Domain en \texttt{apps/api/wrangler.toml}), con política CORS multi-origen estricta.
+\end{itemize}
+
+\section{Caché Multinivel (L1 Isolate + L2 Redis + Edge CDN)}
+Para responder en milisegundos sin saturar PostgreSQL ni consumir en exceso las cuotas gratuitas de Upstash, se implementó \texttt{MultiLevelCache} (\texttt{apps/api/src/shared/cache/redis-cache.ts}) combinando tres niveles:
+\begin{enumerate}[leftmargin=*]
+  \item \textbf{Nivel L1 (RAM del Isolate Worker):} caché acotada (máx.~500 entradas, TTL máximo 8s) compartida entre peticiones dentro del mismo isolate caliente; responde en $< 1\mbox{ ms}$ y elimina $>80\%$ de los viajes HTTP a Redis.
+  \item \textbf{Nivel L2 (Upstash Redis distribuido):} patrón \textit{Cache-Aside} con invalidación activa (\texttt{del}/\texttt{delByPrefix}) al mutar datos.
+  \item \textbf{Nivel Edge CDN:} la ruta pública \texttt{GET /api/v1/orders/track/\{code\}} emite \texttt{Cache-Control: public, max-age=15, s-maxage=30, stale-while-revalidate=60}.
+\end{enumerate}
+
+\begin{table}[H]
+\centering
+\caption{Mapa de Claves de Caché, TTL e Invalidación en CarFix Pro}
+\label{tab:cache}
+\small
+\begin{tabularx}{\textwidth}{p{3.6cm}p{3.4cm}p{1.3cm}X}
+\toprule
+\textbf{Recurso} & \textbf{Clave Redis} & \textbf{TTL} & \textbf{Motivo e Invalidación} \\
+\midrule
+KPIs Operativos & \texttt{reports:kpis:\{f\}:\{t\}} & 60s & Evita recalcular agregaciones SQL pesadas; se invalida al cambiar órdenes. \\
+Tracking Público & \texttt{orders:track:\{code\}} & 60s & Ruta pública de alto tráfico; + caché Edge CDN; se invalida al cambiar estado. \\
+Tablero Kanban / Detalle & \texttt{orders:kanban:*}, \texttt{orders:detail:\{id\}} & 30s & Acelera el refresco del taller; se invalida en cada mutación de orden. \\
+Catálogo de Repuestos & \texttt{inventory:parts:*}, \texttt{inventory:part:\{id\}} & 30s & Evita releer catálogo completo; se invalida en movimientos \texttt{IN}/\texttt{OUT}. \\
+Honeypot (Bans/Eventos) & \texttt{honeypot:ban:\{ip\}}, \texttt{honeypot:events} & 1h / 24h & Bloqueo inmediato sin tocar BD; + caché negativa local de 5s para IPs limpias. \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\section{Cola Persistente con Reintentos, DLQ y Cron Trigger Gratis}
+Aunque el código soporta \textbf{Cloudflare Queues} nativas (de pago), para mantener el sistema 100\% en Plan Free se implementó \texttt{ResilientWaitUntilQueue} (\texttt{apps/api/src/shared/queue/notification-queue.ts}):
+\begin{itemize}[leftmargin=*]
+  \item Intenta el envío inmediato en segundo plano mediante \texttt{ctx.waitUntil()} sin bloquear la respuesta HTTP al usuario.
+  \item Si Resend falla temporalmente, persiste el trabajo en Redis (\texttt{queue:notifications:retry}).
+  \item Un \textbf{Cron Trigger gratuito de Cloudflare} (\texttt{*/5 * * * *}) ejecuta el handler \texttt{scheduled()} cada 5 minutos con \textit{backoff exponencial} (5m $\rightarrow$ 10m $\rightarrow$ 20m).
+  \item Tras 3 intentos fallidos, mueve el mensaje a la \textbf{Dead Letter Queue} (\texttt{queue:notifications:dlq}) para auditoría sin pérdida de datos.
+\end{itemize}
+
+\section{Optimización de CPU por Isolate (\texttt{AsyncLocalStorage})}
+Durante las pruebas reales de estrés en Plan Free (donde Cloudflare impone un tope estricto de \textbf{10 ms de CPU por petición}), se detectó que reconstruir los 6 sub-routers de \texttt{OpenAPIHono} por cada solicitud provocaba errores \texttt{CF-1102}. Se implementó \texttt{apps/api/src/shared/runtime/request-scope.ts} usando \texttt{AsyncLocalStorage} (\texttt{nodejs\_compat}) para compilar el router \textbf{una sola vez por isolate} e inyectar los repositorios por solicitud mediante proxies tipados, eliminando el 100\% de los errores \texttt{CF-1102}.
+
+% ==============================================================================
+% CAPÍTULO 8: CIBERSEGURIDAD Y HONEYPOTS EN 3 CAPAS
+% ==============================================================================
+\chapter{Ciberseguridad y Defensa Activa: Tarros de Miel (Honeypots)}
+
+\section{Hardening OWASP y Rate Limiting Distribuido}
+CarFix Pro aplica defensa en profundidad: contraseñas hasheadas con \textbf{PBKDF2-HMAC-SHA256} (100,000 iteraciones y salt aleatorio de 16 bytes), tokens \textbf{JWT HS256} stateless, cabeceras HTTP de seguridad (\texttt{X-Content-Type-Options: nosniff}, \texttt{X-Frame-Options: DENY}, \texttt{Referrer-Policy: no-referrer}), validación Zod anti-\textit{mass assignment} y \textbf{Rate Limiting distribuido} en Redis (\texttt{rate-limit.middleware.ts}): 20 req/min en Login, 10 req/min en Registro, 30 req/min en Chat IA y 60 req/min en Tracking público, devolviendo \texttt{429 Too Many Requests} + \texttt{Retry-After} (exento bajo cabecera autorizada \texttt{X-Load-Test-Key}).
+
+\section{Arquitectura de Tarros de Miel (Honeypots) en 3 Capas}
+Para detectar y neutralizar proactivamente bots, escáneres de vulnerabilidades y atacantes de credenciales, se diseñó el módulo \texttt{security} con tres capas activas (Figura~\ref{fig:honeypot}):
+
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}[
+  node distance=0.6cm and 0.6cm,
+  layer/.style={rectangle,rounded corners=3pt,draw=carfixred,fill=white,thick,text width=4.0cm,align=center,font=\scriptsize,minimum height=1.35cm},
+  core/.style={rectangle,rounded corners=3pt,draw=carfixgold,fill=carfixsoft,thick,text width=13.2cm,align=center,font=\scriptsize,minimum height=0.95cm},
+  arrow/.style={-{Latex[length=2mm]},thick,carfixred}
+]
+  \node[layer] (c1) {\textbf{Capa 1: Form Trap}\\Campo invisible \texttt{website}\\en Login, Registro y\\Auxilio 24/7 (Ban 1h)};
+  \node[layer,right=0.6cm of c1] (c2) {\textbf{Capa 2: Rutas Señuelo}\\7 rutas (\texttt{/.env}, \texttt{/.git/config},\\\texttt{/wp-admin}, \texttt{/phpmyadmin},\\etc.) + Auto-Ban Redis (1h)};
+  \node[layer,right=0.6cm of c2] (c3) {\textbf{Capa 3: Canarios Críticos}\\Cuentas trampa (\texttt{root@},\\\texttt{superadmin@}, \texttt{backup@})\\Alerta CRITICAL + Ban 24h};
+
+  \node[core,below=0.85cm of c2] (svc) {\textbf{HoneypotService + HoneypotGuardMiddleware (Upstash Redis)}\\Registro JSON estructurado $\mid$ Bloqueo \texttt{403 /errors/ip-banned} $\mid$ Exento con \texttt{X-Load-Test-Key}};
+
+  \node[core,below=0.65cm of svc,draw=carfixok,fill=carfixbg] (ui) {\textbf{Panel ``Radar Honeypot'' (Exclusivo \texttt{ADMIN}: Roberto Atao --- PIGI)}\\Telemetría por capa, historial de eventos, IPs bloqueadas y botón \textbf{Desbloquear IP} (\texttt{DELETE /security/honeypot/bans/\{ip\}})};
+
+  \draw[arrow] (c1) -- (svc);
+  \draw[arrow] (c2) -- (svc);
+  \draw[arrow] (c3) -- (svc);
+  \draw[arrow,carfixok] (svc) -- (ui);
+\end{tikzpicture}
+\caption{Sistema de Defensa Activa Tarros de Miel (Honeypots) en 3 Capas}
+\label{fig:honeypot}
+\end{figure}
+
+\begin{enumerate}[leftmargin=*]
+  \item \textbf{Capa 1 (Campos trampa invisibles anti-bot):} El componente \texttt{HoneypotField.tsx} inyecta el campo \texttt{website} fuera de pantalla (\texttt{aria-hidden="true"}, \texttt{tabIndex=-1}, sin usar \texttt{type="hidden"}). Los humanos jamás lo ven ni interactúan con él; si un bot lo rellena en Login, Registro o Auxilio 24/7, la API lo rechaza con \texttt{403} y banea la IP por 1 hora.
+  \item \textbf{Capa 2 (Rutas señuelo en la API):} Las 7 rutas \texttt{/.env}, \texttt{/.git/config}, \texttt{/wp-admin}, \texttt{/wp-login.php}, \texttt{/phpmyadmin}, \texttt{/api/v1/admin/export-db} y \texttt{/api/v1/debug/secrets} registran el evento estructurado y aplican auto-ban temporal en Upstash Redis (respetando la exención \texttt{X-Load-Test-Key} para pruebas k6).
+  \item \textbf{Capa 3 (Credenciales canario + Radar Honeypot):} Intentar autenticarse con correos canario (\texttt{root@carfixpro.pe}, \texttt{superadmin@carfixpro.pe}, \texttt{backup@carfixpro.pe}, \texttt{sysadmin@autoservicio.pe}, \texttt{dbadmin@carfixpro.pe}) responde \texttt{401} estándar para no delatar la trampa, pero aplica un ban de \textbf{24 horas} y emite alerta \texttt{CRITICAL}. El panel \textbf{Radar Honeypot} en \texttt{KPIs \& Staff} (visible únicamente para \texttt{ADMIN}) muestra métricas en vivo y permite desbloquear IPs en un clic.
+\end{enumerate}
+
+% ==============================================================================
+% CAPÍTULO 9: UI/UX Y CUMPLIMIENTO LEGAL
+% ==============================================================================
+\chapter{Interfaz, Experiencia de Usuario (UI/UX) y Cumplimiento Legal}
+
+\section{Diseño Defensivo de Formularios (Heurística \#5 de Jakob Nielsen)}
+Para evitar errores de captura y garantizar calidad de datos desde el primer contacto, los formularios de \textbf{Iniciar Sesión} y \textbf{Crear Cuenta} implementan doble validación (cliente + servidor Zod):
+\begin{itemize}[leftmargin=*]
+  \item \textbf{Enmascaramiento estricto de entrada (\textit{Input Masking}):} el campo \textbf{DNI} bloquea físicamente letras y limita a exactamente \textbf{8 dígitos} con contador en vivo (\texttt{X/8}); el campo \textbf{Celular/WhatsApp} limita a \textbf{9 dígitos} y alerta de inmediato si no inicia con \texttt{9}.
+  \item \textbf{Divulgación progresiva (\textit{Progressive Disclosure}):} las sugerencias de fortaleza de contraseña (mínimo 8 caracteres, mayúscula, minúscula, número y símbolo) permanecen ocultas hasta que el usuario interactúa con el campo, evitando ruido visual y eliminando el scroll forzoso dentro del modal.
+  \item \textbf{Confirmación inteligente y Bloq Mayús:} el campo \textbf{Confirmar contraseña} advierte explícitamente qué reglas faltan si la contraseña principal aún es débil, además de verificar coincidencia y alertar si \textit{Bloq Mayús} está activo.
+\end{itemize}
+
+\section{Landing Page Comercial, Mapa Local y Cumplimiento Legal}
+\begin{itemize}[leftmargin=*]
+  \item \textbf{Enfoque 100\% comercial:} métricas orientadas al cliente (\texttt{24/7 Auxilio Vial GPS}, \texttt{+1,500 Vehículos Atendidos}, \texttt{100\% Presupuesto Previo}, \texttt{6 Meses Garantía de Taller}), inspector interactivo de piezas con hotspots, seguimiento en vivo y chatbot Spark-E.
+  \item \textbf{Ubicación en Huamanga, Ayacucho:} mapa interactivo oscuro Leaflet (\texttt{WorkshopLocationMap.tsx}) idéntico al módulo de Auxilio Mecánico, centrado en Av.~Mariscal Cáceres (Huamanga, Ayacucho, \texttt{-13.1605, -74.2258}) con radio de cobertura, horarios y ruta directa a Google Maps.
+  \item \textbf{Cookies y Marco Legal (Perú):} banner de consentimiento de cookies (\texttt{CookieConsentBanner.tsx}) persistido en \texttt{localStorage} y modales dedicados (\texttt{LegalModal.tsx}) de \textbf{Política de Privacidad} (Ley N.\textsuperscript{o} 29733 y derechos ARCO), \textbf{Política de Cookies} y \textbf{Términos y Condiciones}.
+\end{itemize}
+
+% ==============================================================================
+% CAPÍTULO 10: PRUEBAS, VALIDACIÓN Y CORRECCIONES ITERATIVAS
+% ==============================================================================
+\chapter{Pruebas, Validación, Resultados Reales y Registro de Correcciones}
+
+\section{Pruebas Unitarias y de Integración (Vitest)}
+El backend cuenta con \textbf{7 suites y 35 pruebas automatizadas en Vitest} (\texttt{apps/api/src/\_\_tests\_\_/}), todas aprobadas en menos de 2 segundos y ejecutadas en cada \textit{push} en GitHub Actions:
+\begin{itemize}[leftmargin=*]
+  \item \texttt{order-state-machine.test.ts} (8 tests) y \texttt{roadside-domain.test.ts} (3 tests): invariantes de dominio.
+  \item \texttt{stock-policy.test.ts} (4 tests): políticas de stock mínimo y colas asíncronas.
+  \item \texttt{rbac-and-security.test.ts} (8 tests): PBKDF2, JWT, RBAC y validación estricta de registro (DNI 8 dígitos, celular 9 dígitos, contraseña fuerte).
+  \item \texttt{honeypot.test.ts} (3 tests): verificación integral de las 3 capas Honeypot, exención k6, ban y desbloqueo \texttt{ADMIN}.
+  \item \texttt{resilience-and-cache.test.ts} (3 tests): caché multinivel L1+L2, Rate Limiting \texttt{429} y cola persistente con DLQ.
+  \item \texttt{api-integration.test.ts} (6 tests): flujo completo de órdenes, inventario, auxilio vial, registro y asistentes IA.
+\end{itemize}
+
+\section{Auditoría End-to-End con Playwright (Escritorio y Móvil)}
+Se ejecutó una auditoría automatizada con \textbf{Playwright} sobre \url{https://carfixpro.dev} en Escritorio (\texttt{1440x900}) y Móvil (\texttt{390x844}), validando 0 errores de consola, 0 excepciones JS, 0 imágenes rotas, menú móvil desplegable, atributos ARIA del modal, mapa Leaflet oscuro en Huamanga, banner de cookies, modales legales y ausencia total de scroll forzoso en el modal de registro (\texttt{460px} en escritorio y \texttt{601px} en móvil, \texttt{needsScroll: false}).
+
+\section{Pruebas Reales de Concurrencia en Producción (100 Clientes Simultáneos)}
+Se ejecutaron pruebas reales de carga concurrente directamente contra \url{https://api.carfixpro.dev} con \textbf{100 clientes simultáneos}, 100 nombres distintos, 100 correos distintos y 100 placas únicas (\texttt{AY5301-001} a \texttt{AY5301-100}), evaluando tanto el impacto del caché multinivel como el ciclo completo de las 6 fases antes y después de la optimización de CPU por isolate.
+
+\begin{table}[H]
+\centering
+\caption{Impacto Real del Caché Multinivel L1+L2+Edge (100 consultas simultáneas)}
+\label{tab:cache-bench}
+\small
+\begin{tabularx}{\textwidth}{Xrrrr}
+\toprule
+\textbf{Escenario (100 placas simultáneas)} & \textbf{Mínimo} & \textbf{Mediana ($p_{50}$)} & \textbf{$p_{95}$} & \textbf{Aceleración} \\
+\midrule
+Tracking público EN FRÍO (sin caché $\rightarrow$ Neon) & 1,725 ms & 2,713 ms & 3,035 ms & 1.0$\times$ \\
+Tracking público EN CALIENTE (Caché L1+L2+Edge) & \textbf{79 ms} & \textbf{256 ms} & \textbf{374 ms} & \textbf{10.6$\times$} \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\begin{table}[H]
+\centering
+\caption{Comparativa de Estrés: 100 Órdenes $\times$ 6 Fases Antes vs.~Después de \texttt{AsyncLocalStorage}}
+\label{tab:cpu-bench}
+\small
+\begin{tabularx}{\textwidth}{Xcc}
+\toprule
+\textbf{Métrica en Producción (\texttt{api.carfixpro.dev} --- Plan Free)} & \textbf{ANTES} & \textbf{DESPUÉS} \\
+\midrule
+Órdenes que completaron las 6 fases (\texttt{RECEPCION} $\rightarrow$ \texttt{ENTREGADO}) & 47 / 100 & \textbf{100 / 100 (100\%)} \\
+Total de escrituras concurrentes exitosas & 374 / 427 (87.6\%) & \textbf{600 / 600 (100.0\%)} \\
+Errores \texttt{CF-1102} (límite 10 ms CPU Plan Free) & 53 & \textbf{0} \\
+Errores de base de datos o lógica (\texttt{500}) & 0 & \textbf{0} \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+Adicionalmente, se ejecutó la prueba funcional completa de \textbf{Auxilio Mecánico 24/7} en Huamanga, Ayacucho (\texttt{SOLICITADO} $\rightarrow$ \texttt{ASIGNADO} automáticamente a Yordi Atao $\rightarrow$ \texttt{EN\_CAMINO} $\rightarrow$ \texttt{TRASLADADO\_A\_TALLER}), verificando la creación automática de la orden \texttt{CF-6636} en \texttt{RECEPCION} y su consulta inmediata en el tracking público.
+
+\section{Registro de Correcciones e Iteraciones Técnicas}
+Durante el desarrollo y las auditorías reales se detectaron y corrigieron los siguientes defectos y oportunidades de mejora (Tabla~\ref{tab:fixes}):
+
+\begin{longtable}{p{2.5cm}p{5.5cm}p{6.9cm}}
+\caption{Historial de Correcciones e Iteraciones Aplicadas al Sistema}
+\label{tab:fixes} \\
+\toprule
+\textbf{Área} & \textbf{Problema Detectado} & \textbf{Corrección Implementada y Verificada} \\
+\midrule
+\endfirsthead
+\toprule
+\textbf{Área} & \textbf{Problema Detectado} & \textbf{Corrección Implementada y Verificada} \\
+\midrule
+\endhead
+CI/CD GitHub Actions & \texttt{cd.yml} fallaba al parsearse por usar \texttt{secrets.*} directamente en \texttt{if:} y usaba \texttt{wrangler pages deploy}. & Se pasaron secrets vía \texttt{env:} evaluados dentro del bloque \texttt{run:} y se corrigió a \texttt{wrangler deploy} (Workers Static Assets). \\
+Dominio y CORS & El dominio \texttt{carfixpro.dev} tenía registros aparcados en Name.com y CORS único. & Se delegaron Nameservers a Cloudflare, se habilitaron Custom Domains y se implementó soporte CORS multi-origen en \texttt{app.ts}. \\
+Auditoría Playwright (5 hallazgos) & Sin menú en móvil, modal de registro con scroll forzoso (\texttt{842px}), falta de \texttt{role="dialog"}, falta de \texttt{<main>} y footer mínimo. & Se añadió menú hamburguesa móvil, diseño compacto en 2 columnas sin scroll (\texttt{460px}/\texttt{601px}), atributos ARIA, \texttt{<main>} + \texttt{scroll-mt-20} y footer de 4 columnas. \\
+UX Registro y Contraseña & Sugerencias siempre visibles generaban ruido; faltaba aviso al confirmar contraseña débil; DNI/celular sin máscara estricta. & Se implementó \textit{Progressive Disclosure}, aviso detallado al confirmar contraseña incompleta, máscara DNI (8 dígitos) y celular (9 dígitos iniciando en 9). \\
+Copy Comercial & La landing mostraba métricas técnicas (\texttt{237ms latencia mediana}) irrelevantes para clientes. & Se reemplazaron por métricas de negocio (\texttt{+1,500 vehículos}, \texttt{100\% presupuesto previo}, \texttt{6 meses garantía}) + banner de cookies y modales legales. \\
+Rendimiento CPU Plan Free & Bajo 100 escrituras simultáneas saltaban 53 errores \texttt{CF-1102} al reconstruir \texttt{OpenAPIHono} en cada request. & Se cacheó el router por isolate con \texttt{AsyncLocalStorage} (\texttt{request-scope.ts}), logrando \textbf{600/600 (100\%)} y \textbf{0 errores \texttt{CF-1102}}. \\
+Datos del Equipo & Tildes/nombres inconsistentes del equipo en el seed inicial. & Normalización de nombres del equipo (Roberto Atao --- PIGI, Lucía Paredes, Ángel Rojas, Yordi Atao) y ubicación oficial en Huamanga, Ayacucho. \\
+\bottomrule
+\end{longtable}
+
+% ==============================================================================
+% CAPÍTULO 11: CONCLUSIONES Y TRABAJO FUTURO
+% ==============================================================================
+\chapter{Conclusiones y Trabajo Futuro}
+
+\section{Conclusiones}
+\begin{enumerate}[leftmargin=*]
+  \item \textbf{Solidez Arquitectónica:} La combinación de \textbf{Spec-Driven Development (SDD)}, \textbf{Arquitectura Hexagonal} y \textbf{TypeScript strict (cero \texttt{any})} permitió construir un sistema modular donde las reglas críticas del negocio (máquinas de estado, stock atómico y RBAC) están aisladas, documentadas en OpenAPI 3.0 y verificadas por 35 pruebas Vitest.
+  \item \textbf{Rendimiento Demostrado en Plan Free:} La implementación de caché multinivel L1+L2+Edge redujo la latencia mediana de seguimiento público en \textbf{10.6$\times$} (de 2,713 ms a 256 ms, con mínimos de 79 ms), y la reutilización del router por isolate con \texttt{AsyncLocalStorage} eliminó por completo los errores de límite de CPU (\texttt{CF-1102}), alcanzando \textbf{600/600 escrituras concurrentes exitosas (100\%)} en producción.
+  \item \textbf{Seguridad Activa y Gobernanza:} La integración de \textbf{Honeypots en 3 capas}, Rate Limiting distribuido y el panel \textbf{Radar Honeypot} exclusivo para el Administrador elevan el sistema más allá de una validación pasiva, protegiendo tanto los formularios públicos como la infraestructura API.
+  \item \textbf{Orientación al Cliente y Cumplimiento:} Las auditorías con Playwright permitieron refinar la experiencia en escritorio y móvil, eliminando barreras de usabilidad, incorporando geolocalización real en Huamanga (Ayacucho) y cumpliendo con la Ley N.\textsuperscript{o} 29733 de Protección de Datos Personales del Perú.
+\end{enumerate}
+
+\section{Trabajo Futuro y Hoja de Ruta de Escalamiento}
+Gracias al desacoplamiento por puertos, escalar CarFix Pro a picos sostenidos de 5,000--10,000 usuarios concurrentes no requiere reescribir la lógica de negocio, sino únicamente activar recursos gestionados adicionales cuando la demanda comercial lo justifique:
+\begin{itemize}[leftmargin=*]
+  \item Activar \textbf{Cloudflare Workers Paid} (10M solicitudes/mes) y \textbf{Cloudflare Hyperdrive} para multiplexación de conexiones TCP/TLS hacia PostgreSQL.
+  \item Habilitar \textbf{Read Replica} dedicada en Neon PostgreSQL y \textbf{Cloudflare Queues} nativas (ya preparadas en \texttt{wrangler.toml}).
+  \item Ampliar notificaciones por correo/WhatsApp a las 6 fases del taller y sumar un Hero cinemático optimizado en formato WebM/MP4 con pausa automática fuera de pantalla.
+\end{itemize}
+
+\end{document}
