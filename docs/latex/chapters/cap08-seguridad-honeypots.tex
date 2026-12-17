@@ -24,7 +24,7 @@ A09: Logging \& Monitoring Failures & Logs JSON estructurados con \texttt{reques
 \end{table}
 
 \section{Rate Limiting Distribuido (100\% Plan Free)}
-Implementado en \texttt{apps/api/src/modules/security/infrastructure/rate-limit.middleware.ts}, utiliza contadores atómicos \texttt{INCR + EXPIRE} en Upstash Redis por ventana fija de 60 segundos, emitiendo cabeceras estándar \texttt{X-RateLimit-Limit}, \texttt{X-RateLimit-Remaining} y \texttt{X-RateLimit-Reset}. Al superar el umbral, responde \texttt{429 Too Many Requests} (RFC 7807 \texttt{/errors/rate-limit-exceeded}) con cabecera \texttt{Retry-After}:
+Implementado en \spath{apps/api/src/modules/security/infrastructure/rate-limit.middleware.ts}, utiliza contadores atómicos \texttt{INCR + EXPIRE} en Upstash Redis por ventana fija de 60 segundos, emitiendo cabeceras estándar \texttt{X-RateLimit-Limit}, \texttt{X-RateLimit-Remaining} y \texttt{X-RateLimit-Reset}. Al superar el umbral, responde \texttt{429 Too Many Requests} (RFC 7807 \texttt{/errors/rate-limit-exceeded}) con cabecera \texttt{Retry-After}:
 \begin{itemize}[leftmargin=*]
   \item \texttt{POST /api/v1/auth/login}: 20 solicitudes / minuto por IP.
   \item \texttt{POST /api/v1/auth/register}: 10 solicitudes / minuto por IP.
@@ -38,6 +38,7 @@ Los \textbf{Tarros de Miel (Honeypots)} son señuelos deliberadamente desplegado
 
 \begin{figure}[H]
 \centering
+\resizebox{\textwidth}{!}{%
 \begin{tikzpicture}[
   node distance=0.6cm and 0.6cm,
   layer/.style={rectangle,rounded corners=3pt,draw=carfixred,fill=white,thick,text width=4.1cm,align=center,font=\scriptsize,minimum height=1.45cm},
@@ -56,7 +57,8 @@ Los \textbf{Tarros de Miel (Honeypots)} son señuelos deliberadamente desplegado
   \draw[arrow] (c2) -- (svc);
   \draw[arrow] (c3) -- (svc);
   \draw[arrow,carfixok] (svc) -- (ui);
-\end{tikzpicture}
+\end{tikzpicture}%
+}
 \caption{Arquitectura Completa de Defensa Activa Honeypot en 3 Capas}
 \label{fig:honeypot-full}
 \end{figure}

@@ -7,18 +7,18 @@ La Tabla~\ref{tab:languages} resume todos los lenguajes de programación, consul
 \centering
 \caption{Lenguajes y Formatos Utilizados en CarFix Pro}
 \label{tab:languages}
-\small
-\begin{tabularx}{\textwidth}{p{2.7cm}p{2.6cm}X}
+\footnotesize
+\begin{tabularx}{\textwidth}{L{2.6cm}L{3.5cm}Y}
 \toprule
 \textbf{Lenguaje / Formato} & \textbf{Dónde se usa} & \textbf{Por qué se eligió y qué aporta} \\
 \midrule
-\textbf{TypeScript 5.8 (strict)} & \texttt{apps/api}, \texttt{apps/web}, \texttt{packages/*} & Lenguaje principal unificado (cero \texttt{any}). Permite compartir esquemas de validación y tipos entre backend y frontend eliminando desajustes de contrato. \\
-\textbf{SQL (PostgreSQL 16)} & \texttt{packages/db/drizzle} & Define tablas, enumeraciones nativas, índices, claves foráneas, restricciones \texttt{CHECK} y actualizaciones atómicas de stock. \\
-\textbf{TSX / HTML5 + CSS3} & \texttt{apps/web/src} & Construcción declarativa de componentes React 19 con semántica HTML5 (\texttt{<header>}, \texttt{<main>}, \texttt{<footer>}) y utilidades Tailwind CSS. \\
-\textbf{YAML} & \texttt{specs/openapi.yaml}, \texttt{.github/workflows/} & Contrato formal OpenAPI 3.0.3 y definición declarativa de los pipelines de CI/CD en GitHub Actions. \\
-\textbf{TOML} & \texttt{apps/*/wrangler.toml} & Configuración declarativa de Cloudflare Workers, Custom Domains, bindings de IA y Cron Triggers. \\
-\textbf{JavaScript (ESM)} & \texttt{tests/load/*.js}, \texttt{sw.js} & Scripts de pruebas de carga en Grafana k6 (runtime Goja) y Service Worker de la PWA. \\
-\textbf{Markdown / \LaTeX} & \texttt{specs/*.md}, \texttt{docs/latex/} & Documentación viva versionada junto al código (SDD) y memoria técnica formal en PDF. \\
+\textbf{TypeScript 5.8 (strict)} & \spath{apps/api}, \spath{apps/web}, \spath{packages/*} & Lenguaje principal unificado (cero \texttt{any}). Permite compartir esquemas de validación y tipos entre backend y frontend eliminando desajustes de contrato. \\
+\textbf{SQL (PostgreSQL 16)} & \spath{packages/db/drizzle} & Define tablas, enumeraciones nativas, índices, claves foráneas, restricciones \texttt{CHECK} y actualizaciones atómicas de stock. \\
+\textbf{TSX / HTML5 + CSS3} & \spath{apps/web/src} & Construcción declarativa de componentes React 19 con semántica HTML5 (\texttt{<header>}, \texttt{<main>}, \texttt{<footer>}) y utilidades Tailwind CSS. \\
+\textbf{YAML} & \spath{specs/openapi.yaml}, \spath{.github/workflows/} & Contrato formal OpenAPI 3.0.3 y definición declarativa de los pipelines de CI/CD en GitHub Actions. \\
+\textbf{TOML} & \spath{apps/*/wrangler.toml} & Configuración declarativa de Cloudflare Workers, Custom Domains, bindings de IA y Cron Triggers. \\
+\textbf{JavaScript (ESM)} & \spath{tests/load/*.js}, \spath{sw.js} & Scripts de pruebas de carga en Grafana k6 (runtime Goja) y Service Worker de la PWA. \\
+\textbf{Markdown / \LaTeX} & \spath{specs/*.md}, \spath{docs/latex/} & Documentación viva versionada junto al código (SDD) y memoria técnica formal en PDF. \\
 \bottomrule
 \end{tabularx}
 \end{table}
@@ -28,6 +28,7 @@ El repositorio se dividió en cuatro paquetes gestionados mediante \textbf{pnpm 
 
 \begin{figure}[H]
 \centering
+\resizebox{0.92\textwidth}{!}{%
 \begin{tikzpicture}[
   node distance=0.9cm and 1.2cm,
   pkg/.style={rectangle,rounded corners=3pt,draw=carfixaccent,fill=carfixbg,thick,text width=3.8cm,align=center,font=\scriptsize,minimum height=1.1cm},
@@ -43,7 +44,8 @@ El repositorio se dividió en cuatro paquetes gestionados mediante \textbf{pnpm 
   \draw[arrow] (web) -- node[left,font=\tiny]{tipos/esquemas} (contracts);
   \draw[arrow] (api) -- node[above,sloped,font=\tiny]{validación Zod} (contracts);
   \draw[arrow] (api) -- node[right,font=\tiny]{repositorios SQL} (db);
-\end{tikzpicture}
+\end{tikzpicture}%
+}
 \caption{Grafo de Dependencias del Monorepo (\texttt{pnpm} + \texttt{Turborepo})}
 \label{fig:monorepo}
 \end{figure}
@@ -58,7 +60,9 @@ El repositorio se dividió en cuatro paquetes gestionados mediante \textbf{pnpm 
 \section{Catálogo Completo de Endpoints REST (OpenAPI 3.0.3)}
 La Tabla~\ref{tab:endpoints} documenta todos los endpoints expuestos en producción por \url{https://api.carfixpro.dev} y verificados contra \texttt{specs/openapi.yaml}.
 
-\begin{longtable}{p{1.2cm}p{4.6cm}p{2.3cm}p{6.6cm}}
+\begin{center}
+\scriptsize
+\begin{longtable}{L{1.05cm}L{5.35cm}L{2.0cm}L{6.2cm}}
 \caption{Catálogo Completo de Endpoints REST de CarFix Pro}
 \label{tab:endpoints} \\
 \toprule \textbf{Método} & \textbf{Ruta} & \textbf{Acceso / RBAC} & \textbf{Propósito, Caché y Protecciones} \\ \midrule \endfirsthead
@@ -91,8 +95,8 @@ La Tabla~\ref{tab:endpoints} documenta todos los endpoints expuestos en producci
 \texttt{POST} & \texttt{/api/v1/inventory/parts} & \texttt{ADMIN} & Alta de repuesto en inventario. \\
 \texttt{PATCH} & \texttt{/api/v1/inventory/parts/\{id\}} & \texttt{ADMIN} & Actualización de datos/precios de repuesto. \\
 \texttt{DELETE} & \texttt{/api/v1/inventory/parts/\{id\}} & \texttt{ADMIN} & Baja segura de repuesto sin uso (\texttt{409} si tiene historial). \\
-\texttt{GET} & \texttt{/api/v1/inventory/parts/\{id\}/movements} & Equipo taller & Historial auditable de movimientos \texttt{IN}/\texttt{OUT}. \\
-\texttt{POST} & \texttt{/api/v1/inventory/parts/\{id\}/movements} & \texttt{ADMIN/RECEP} & Registra movimiento atómico; alerta si \texttt{stock <= min}. \\
+\texttt{GET} & \spath{/api/v1/inventory/parts/{id}/movements} & Equipo taller & Historial auditable de movimientos \texttt{IN}/\texttt{OUT}. \\
+\texttt{POST} & \spath{/api/v1/inventory/parts/{id}/movements} & \texttt{ADMIN/RECEP} & Registra movimiento atómico; alerta si \texttt{stock <= min}. \\
 \texttt{GET} & \texttt{/api/v1/roadside} & Autenticado & Lista de emergencias de auxilio vial 24/7. \\
 \texttt{POST} & \texttt{/api/v1/roadside} & \texttt{OPS/CLIENTE} & Registra emergencia GPS en \texttt{SOLICITADO} (Capa 1 Honeypot). \\
 \texttt{POST} & \texttt{/api/v1/roadside/\{id\}/assign} & \texttt{ADMIN/RECEP} & Asigna técnico automático por menor carga laboral. \\
@@ -104,3 +108,4 @@ La Tabla~\ref{tab:endpoints} documenta todos los endpoints expuestos en producci
 \texttt{ALL} & 7 rutas señuelo (\texttt{/.env}, \texttt{/wp-admin}, etc.) & Trampa Capa 2 & Registra ataque y aplica auto-ban en Redis (exento k6). \\
 \bottomrule
 \end{longtable}
+\end{center}

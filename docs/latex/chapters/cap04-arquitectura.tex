@@ -13,6 +13,7 @@ La Figura~\ref{fig:c4-context} representa la interacción de CarFix Pro con sus 
 
 \begin{figure}[H]
 \centering
+\resizebox{\textwidth}{!}{%
 \begin{tikzpicture}[
   node distance=0.85cm and 0.9cm,
   actor/.style={rectangle,rounded corners=4pt,draw=carfixaccent,fill=white,thick,text width=2.8cm,align=center,font=\scriptsize,minimum height=0.95cm},
@@ -38,7 +39,8 @@ La Figura~\ref{fig:c4-context} representa la interacción de CarFix Pro con sus 
   \draw[arrow] (sgit) -- (resend);
   \draw[arrow] (sgit) -- (osm);
   \draw[arrow] (sgit) -- (ai);
-\end{tikzpicture}
+\end{tikzpicture}%
+}
 \caption{Diagrama C4 Nivel 1 --- Contexto del Sistema CarFix Pro}
 \label{fig:c4-context}
 \end{figure}
@@ -48,6 +50,7 @@ La Figura~\ref{fig:c4-containers-v2} detalla los contenedores desplegables, prot
 
 \begin{figure}[H]
 \centering
+\resizebox{\textwidth}{!}{%
 \begin{tikzpicture}[
   node distance=0.85cm and 0.9cm,
   box/.style={rectangle,rounded corners=3pt,draw=carfixaccent,fill=carfixbg,thick,text width=3.5cm,align=center,font=\scriptsize,minimum height=1.05cm},
@@ -74,7 +77,8 @@ La Figura~\ref{fig:c4-containers-v2} detalla los contenedores desplegables, prot
   \draw[arrow] (api) -- (redis);
   \draw[arrow] (api) -- (neon);
   \draw[arrow] (api) -- (ext);
-\end{tikzpicture}
+\end{tikzpicture}%
+}
 \caption{Diagrama C4 Nivel 2 --- Contenedores en Producción (Cloudflare Edge)}
 \label{fig:c4-containers-v2}
 \end{figure}
@@ -84,6 +88,7 @@ Cada solicitud HTTP recorre una cadena determinista de middlewares antes de invo
 
 \begin{figure}[H]
 \centering
+\resizebox{\textwidth}{!}{%
 \begin{tikzpicture}[
   node distance=0.6cm and 0.6cm,
   layer/.style={rectangle,rounded corners=3pt,draw=carfixaccent,fill=carfixbg,thick,align=center,font=\scriptsize,minimum height=0.95cm},
@@ -105,7 +110,8 @@ Cada solicitud HTTP recorre una cadena determinista de middlewares antes de invo
     \draw[arrow] (mw.south) -- (\m.north);
     \draw[arrow] (\m.south) -- (ports.north);
   }
-\end{tikzpicture}
+\end{tikzpicture}%
+}
 \caption{Diagrama C4 Nivel 3 --- Componentes Internos del Backend Hexagonal}
 \label{fig:hexagonal-v2}
 \end{figure}
@@ -117,6 +123,7 @@ La Figura~\ref{fig:seq-approve} muestra cómo el módulo \texttt{orders} colabor
 
 \begin{figure}[H]
 \centering
+\resizebox{\textwidth}{!}{%
 \begin{tikzpicture}[
   box/.style={rectangle,rounded corners=2pt,draw=carfixaccent,fill=carfixbg,thick,font=\scriptsize\bfseries,minimum width=2.4cm,minimum height=0.6cm,align=center},
   msg/.style={-{Latex[length=2mm]},thick,carfixaccent},
@@ -138,7 +145,8 @@ La Figura~\ref{fig:seq-approve} muestra cómo el módulo \texttt{orders} colabor
   \draw[msg] (7.4,-4.0) -- node[above,font=\tiny]{5. Si \texttt{stock<=min}: encola \texttt{LOW\_STOCK\_ALERT}} (11.2,-4.0);
   \draw[msg] (3.6,-4.7) -- node[above,font=\tiny]{6. Transiciona a \texttt{EN\_REPARACION} + invalida caché} (11.2,-4.7);
   \draw[ret] (3.6,-5.4) -- node[above,font=\tiny]{7. \texttt{200 OK} (WorkOrderDetail actualizado)} (0,-5.4);
-\end{tikzpicture}
+\end{tikzpicture}%
+}
 \caption{Diagrama de Secuencia --- Aprobación de Cotización y Reserva Atómica}
 \label{fig:seq-approve}
 \end{figure}
@@ -148,6 +156,7 @@ La Figura~\ref{fig:seq-roadside} muestra el ciclo completo desde que el conducto
 
 \begin{figure}[H]
 \centering
+\resizebox{\textwidth}{!}{%
 \begin{tikzpicture}[
   box/.style={rectangle,rounded corners=2pt,draw=carfixgold,fill=carfixsoft,thick,font=\scriptsize\bfseries,minimum width=2.5cm,minimum height=0.6cm,align=center},
   msg/.style={-{Latex[length=2mm]},thick,carfixaccent},
@@ -169,7 +178,8 @@ La Figura~\ref{fig:seq-roadside} muestra el ciclo completo desde que el conducto
   \draw[msg] (0,-3.9) -- node[above,font=\tiny]{5. \texttt{PATCH /status} $\rightarrow$ \texttt{EN\_CAMINO} $\rightarrow$ \texttt{TRASLADADO}} (3.8,-3.9);
   \draw[msg] (3.8,-4.6) -- node[above,font=\tiny]{6. \texttt{createOrderFromRoadside()} $\rightarrow$ \texttt{CF-6636}} (11.4,-4.6);
   \draw[ret] (3.8,-5.2) -- node[above,font=\tiny]{7. \texttt{200 OK} (roadside + workOrder vinculada)} (0,-5.2);
-\end{tikzpicture}
+\end{tikzpicture}%
+}
 \caption{Diagrama de Secuencia --- Auxilio Mecánico 24/7 y Conversión Automática a OT}
 \label{fig:seq-roadside}
 \end{figure}
@@ -179,6 +189,7 @@ La Figura~\ref{fig:state-machines-v2} presenta las transiciones válidas del cic
 
 \begin{figure}[H]
 \centering
+\resizebox{\textwidth}{!}{%
 \begin{tikzpicture}[
   node distance=0.45cm and 0.45cm,
   st/.style={rectangle,rounded corners=3pt,draw=carfixaccent,fill=carfixbg,thick,font=\tiny\bfseries,align=center,minimum height=0.68cm,inner sep=4pt},
@@ -211,7 +222,8 @@ La Figura~\ref{fig:state-machines-v2} presenta las transiciones válidas del cic
   \draw[arrow] (a2) -- (a3);
   \draw[arrow] (a3) -- (a4);
   \draw[arrow,carfixok] (a4) -- (a5);
-\end{tikzpicture}
+\end{tikzpicture}%
+}
 \caption{Máquinas de Estado de Dominio: Órdenes de Trabajo y Auxilio Mecánico}
 \label{fig:state-machines-v2}
 \end{figure}

@@ -7,8 +7,8 @@ Todas las pruebas de dominio, seguridad, resiliencia e integración HTTP se ejec
 \centering
 \caption{Resumen de Suites de Pruebas Automatizadas en Vitest (35/35 Aprobadas)}
 \label{tab:vitest-full}
-\small
-\begin{tabularx}{\textwidth}{p{4.3cm}cX}
+\footnotesize
+\begin{tabularx}{\textwidth}{L{4.7cm}cY}
 \toprule
 \textbf{Archivo de Suite} & \textbf{Tests} & \textbf{Casos Verificados} \\
 \midrule
@@ -97,13 +97,41 @@ Errores de base de datos o lógica (\texttt{500}) & 0 & \textbf{0} \\
   \item \textbf{Ciclo completo de Auxilio Mecánico 24/7 en Huamanga, Ayacucho (\texttt{ajeo19ah@gmail.com}):} Se registró la emergencia GPS en Av.~Mariscal Cáceres cdra.~10 (\texttt{-13.163141, -74.223564}) $\rightarrow$ asignación automática por carga a \textbf{Yordi Atao (Técnico)} $\rightarrow$ \texttt{EN\_CAMINO} $\rightarrow$ \texttt{TRASLADADO\_A\_TALLER} $\rightarrow$ generación automática de la orden \textbf{\texttt{CF-6636}} en \texttt{RECEPCION}, verificada con \texttt{200 OK} en el tracking público.
 \end{itemize}
 
-\section{Suite de Pruebas de Carga con Grafana k6}
-El directorio \texttt{tests/load/} provee seis scripts listos para evaluar la plataforma bajo diferentes perfiles de tráfico utilizando la cabecera \texttt{X-Load-Test-Key}: \texttt{smoke.js} (verificación rápida), \texttt{load.js} (carga sostenida), \texttt{stress.js} (estrés hasta 5,000 VUs), \texttt{spike.js} (picos súbitos hasta 10,000 VUs), \texttt{burst-free-tier.js} (ráfaga controlada para Plan Free) y \texttt{k6-carfixpro.js} (perfil directo contra \texttt{https://api.carfixpro.dev}).
+\section{Suite de Pruebas de Carga, Estrés y Picos con Grafana k6 (50 a 10,000 VUs)}
+Además de las pruebas reales de 100 clientes y 600 escrituras concurrentes sobre el Plan Free, el sistema cuenta con una suite completa de ingeniería de rendimiento en \textbf{Grafana k6} (\texttt{tests/load/}) diseñada para validar la escalabilidad horizontal desde \textbf{50 hasta 2,000, 5,000 y 10,000 usuarios virtuales simultáneos (VUs)} bajo el acuerdo de nivel de servicio (SLO):
+\begin{itemize}[leftmargin=*]
+  \item \textbf{Latencia objetivo:} \texttt{http\_req\_duration} $p(95) < 3,000\mbox{ ms}$.
+  \item \textbf{Tasa de error objetivo:} \texttt{http\_req\_failed} $< 1\%$ (\texttt{rate < 0.01}).
+  \item \textbf{Exención controlada:} todas las iteraciones envían la cabecera \texttt{X-Load-Test-Key} para no activar el auto-ban del Honeypot ni el Rate Limiting por IP.
+\end{itemize}
+
+\begin{table}[H]
+\centering
+\caption{Perfiles de Carga y Estrés Grafana k6 (50, 1,000, 2,000, 5,000 y 10,000 VUs)}
+\label{tab:k6-profiles}
+\footnotesize
+\begin{tabularx}{\textwidth}{L{2.8cm}L{2.4cm}L{3.5cm}Y}
+\toprule
+\textbf{Script k6} & \textbf{Usuarios (VUs)} & \textbf{Rampa / Duración} & \textbf{Objetivo y Comportamiento Validado} \\
+\midrule
+\texttt{smoke.js} & 50 VUs & 1 min constante & Verificación básica de salud, autenticación JWT y endpoints principales sin errores. \\
+\texttt{k6-carfixpro.js} & 50--200 VUs & 1 min (15s/30s/15s) & Prueba directa contra \texttt{https://api.carfixpro.dev} (\texttt{/health} y \texttt{/orders/track}) amigable con Plan Free. \\
+\texttt{burst-free-tier.js} & Ráfaga controlada & Ráfaga corta & Validación de caché multinivel L1+L2+CDN y Rate Limit dentro de cuotas gratuitas. \\
+\texttt{load.js} & \textbf{1,000 VUs} & 1m $\rightarrow$ 3m sostenidos $\rightarrow$ 1m bajada & Carga comercial normal sostenida sobre Kanban, inventario, KPIs y tracking público. \\
+\texttt{stress.js} & \textbf{1,000 $\rightarrow$ 2,500 $\rightarrow$ 5,000 VUs} & 9 min (1m/2m/2m/3m/1m) & Estrés progresivo hasta \textbf{5,000 usuarios concurrentes}, evaluando saturación de conexiones y estabilidad del Edge. \\
+\texttt{spike.js} & \textbf{2,000 $\rightarrow$ 10,000 VUs} & 6 min (30s a 2,000 $\rightarrow$ 1m a 10,000 $\rightarrow$ 3m) & Prueba de pico súbito (\textit{spike}) de \textbf{2,000 a 10,000 VUs} para verificar auto-escalado y recuperación sin degradación permanente. \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\textbf{Carga de trabajo simulada (\texttt{tests/load/lib/workload.js}):} Cada usuario virtual ejecuta una mezcla realista del taller: consultas públicas de seguimiento (\texttt{/orders/track/\{code\}}), lecturas del tablero Kanban (\texttt{/orders}), catálogo de repuestos (\texttt{/inventory/parts}), KPIs operativos (\texttt{/reports/kpis}) y operaciones autenticadas. Bajo escenarios sostenidos de \textbf{2,000 a 5,000 VUs}, la arquitectura de código responde en milisegundos gracias al caché L1+L2+Edge y al router cacheado por isolate, requiriendo únicamente habilitar \textbf{Workers Paid + Cloudflare Hyperdrive + Read Replica} para superar el tope diario gratuito de 100,000 solicitudes.
 
 \section{Bitácora Completa de Correcciones e Iteraciones Técnicas}
 La Tabla~\ref{tab:changelog-full} consolida todas las correcciones técnicas realizadas durante el ciclo de desarrollo, auditoría y puesta en producción.
 
-\begin{longtable}{p{2.5cm}p{5.2cm}p{7.1cm}}
+\begin{center}
+\footnotesize
+\begin{longtable}{L{2.3cm}L{5.1cm}L{7.0cm}}
 \caption{Bitácora de Correcciones e Iteraciones Aplicadas en CarFix Pro}
 \label{tab:changelog-full} \\
 \toprule \textbf{Categoría} & \textbf{Incidente / Hallazgo} & \textbf{Solución Implementada y Commit} \\ \midrule \endfirsthead
@@ -120,3 +148,4 @@ Ubicación Ayacucho & Referencias genéricas a Lima sin mapa en landing. & Mapa 
 Límite CPU Plan Free & 53 errores \texttt{CF-1102} al reconstruir \texttt{OpenAPIHono} en cada petición bajo 100 escrituras paralelas. & Caché de router por isolate con \texttt{AsyncLocalStorage} (\texttt{request-scope.ts}): \textbf{600/600 (100\%)} y \textbf{0 \texttt{CF-1102}} (\texttt{b6b4fda}). \\
 \bottomrule
 \end{longtable}
+\end{center}

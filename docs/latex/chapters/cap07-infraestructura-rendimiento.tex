@@ -36,16 +36,16 @@ El adaptador \texttt{MultiLevelCache} (\texttt{apps/api/src/shared/cache/redis-c
 \centering
 \caption{Detalle de Claves de Caché, TTL, Motivo y Política de Invalidación}
 \label{tab:cache-full}
-\small
-\begin{tabularx}{\textwidth}{p{3.1cm}p{3.6cm}p{1.2cm}X}
+\footnotesize
+\begin{tabularx}{\textwidth}{L{2.8cm}L{4.0cm}L{1.3cm}Y}
 \toprule
 \textbf{Módulo} & \textbf{Clave / Prefijo} & \textbf{TTL} & \textbf{Motivo e Invalidación} \\
 \midrule
-KPIs Operativos & \texttt{reports:kpis:\{from\}:\{to\}} & 60 s & Evita recalcular agregaciones SQL (\texttt{SUM}, \texttt{AVG}, \texttt{GROUP BY}) en cada carga; se invalida al mutar órdenes. \\
+KPIs Operativos & \spath{reports:kpis:{from}:{to}} & 60 s & Evita recalcular agregaciones SQL (\texttt{SUM}, \texttt{AVG}, \texttt{GROUP BY}) en cada carga; se invalida al mutar órdenes. \\
 Tracking Público & \texttt{orders:track:\{code\}} & 60 s & Alta concurrencia de clientes consultando placa/código; + CDN Edge; se invalida al cambiar estado. \\
 Tablero Kanban & \texttt{orders:kanban:*} & 30 s & Refresco frecuente del personal; se invalida por prefijo en cada creación/transición. \\
 Detalle de Orden & \texttt{orders:detail:\{id\}} & 30 s & Acelera apertura de tarjetas Kanban; invalidación exacta al editar. \\
-Catálogo Inventario & \texttt{inventory:parts:list:*}, \texttt{inventory:part:\{id\}} & 30 s & Evita releer catálogo en búsquedas; se invalida tras cualquier movimiento \texttt{IN}/\texttt{OUT} o reserva. \\
+Catálogo Inventario & \texttt{inventory:parts:list:*}\\ \texttt{inventory:part:\{id\}} & 30 s & Evita releer catálogo en búsquedas; se invalida tras cualquier movimiento \texttt{IN}/\texttt{OUT} o reserva. \\
 Honeypot (Bans) & \texttt{honeypot:ban:\{ip\}} & 1h / 24h & Bloqueo instantáneo en middleware + caché negativa local de 5s en RAM para IPs limpias (0 escrituras en Redis). \\
 \bottomrule
 \end{tabularx}
@@ -63,7 +63,7 @@ Para evitar bloquear las respuestas HTTP al enviar correos vía Resend y, al mis
 \section{Optimización de CPU por Isolate (\texttt{AsyncLocalStorage})}
 El Plan Free de Cloudflare Workers impone un límite estricto de \textbf{10 ms de tiempo de CPU por solicitud}. Inicialmente, \texttt{fetch()} invocaba \texttt{createApp()} en cada petición, reconstruyendo los 6 sub-routers de \texttt{OpenAPIHono} y más de 35 esquemas Zod-OpenAPI (~8--9 ms de CPU). Bajo 100 escrituras simultáneas, 53 solicitudes excedieron los 10 ms (\texttt{Cloudflare Error 1102}).
 
-La solución arquitectónica implementada en \texttt{apps/api/src/shared/runtime/request-scope.ts} consiste en:
+La solución arquitectónica implementada en \spath{apps/api/src/shared/runtime/request-scope.ts} consiste en:
 \begin{itemize}[leftmargin=*]
   \item Compilar y cachear \texttt{createApp()} \textbf{una sola vez por isolate} (\texttt{cachedRuntime}).
   \item Usar \texttt{AsyncLocalStorage<RequestScope>} (nativo con \texttt{nodejs\_compat}) y \texttt{createScopedPortProxy<T>} para inyectar los repositorios Drizzle y la cola del request activo sin compartir sockets TCP entre solicitudes.

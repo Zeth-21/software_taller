@@ -4,7 +4,9 @@
 \section{Variables de Entorno y Secretos (\texttt{wrangler secret put})}
 La Tabla~\ref{tab:env-vars} detalla todas las variables de entorno y secretos requeridos por el backend en Cloudflare Workers (\texttt{apps/api}) y el frontend (\texttt{apps/web}), distinguiendo entre secretos cifrados y variables públicas.
 
-\begin{longtable}{p{4.3cm}p{1.9cm}p{8.6cm}}
+\begin{center}
+\footnotesize
+\begin{longtable}{L{4.2cm}L{1.8cm}L{8.4cm}}
 \caption{Inventario de Variables de Entorno y Secretos en Producción}
 \label{tab:env-vars} \\
 \toprule \textbf{Variable} & \textbf{Tipo} & \textbf{Descripción y Uso Operativo} \\ \midrule \endfirsthead
@@ -24,6 +26,7 @@ La Tabla~\ref{tab:env-vars} detalla todas las variables de entorno y secretos re
 \texttt{VITE\_API\_BASE\_URL} & Var (Web) & URL base compilada en el frontend (\texttt{https://api.carfixpro.dev}). \\
 \bottomrule
 \end{longtable}
+\end{center}
 
 \section{Guía de Comandos Operativos}
 \begin{techbox}{Comandos de Desarrollo, Verificación, Despliegue y Pruebas de Carga}
@@ -55,8 +58,8 @@ Para auditar picos de tráfico, latencias, errores y eventos de seguridad en viv
 \centering
 \caption{Cuentas Base Configuradas para Demostración y Operación}
 \label{tab:seed-accounts}
-\small
-\begin{tabularx}{\textwidth}{p{2.2cm}p{4.1cm}p{4.3cm}X}
+\footnotesize
+\begin{tabularx}{\textwidth}{L{2.0cm}L{3.5cm}L{4.2cm}Y}
 \toprule
 \textbf{Rol RBAC} & \textbf{Nombre Completo} & \textbf{Correo Electrónico} & \textbf{Alcance Principal} \\
 \midrule
