@@ -363,6 +363,8 @@ export function LoginPage({ onReturnToPanel }: LoginPageProps = {}) {
     setShowConfirmPassword(false);
     setRegPasswordFocused(false);
     setCapsLockOn(false);
+    setLoginWebsite('');
+    setRegWebsite('');
     setMobileMenuOpen(false);
     setAuthTab(tab);
     setShowAuthModal(true);
@@ -1100,7 +1102,6 @@ export function LoginPage({ onReturnToPanel }: LoginPageProps = {}) {
 
         {authTab === 'login' ? (
           <form onSubmit={handleLogin} className="relative space-y-4">
-            <HoneypotField id="login-website" value={loginWebsite} onChange={setLoginWebsite} />
             <FormField label="Correo electrónico" required>
               <div className="relative">
                 <Input
@@ -1184,6 +1185,7 @@ export function LoginPage({ onReturnToPanel }: LoginPageProps = {}) {
               {submitting ? 'Ingresando...' : 'Iniciar Sesión'}
               <ChevronRight className="h-4 w-4" />
             </Button>
+            <HoneypotField id="login-website" value={loginWebsite} onChange={setLoginWebsite} />
           </form>
         ) : (
           <form onSubmit={handleRegister} className="relative space-y-3">

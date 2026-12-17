@@ -26,10 +26,14 @@ export function HoneypotField({ id, value, onChange }: HoneypotFieldProps) {
       <label htmlFor={id}>Sitio web</label>
       <input
         id={id}
-        name="website"
+        name="cfp_hp_website"
         type="text"
         tabIndex={-1}
-        autoComplete="off"
+        autoComplete="new-password"
+        data-lpignore="true"
+        data-1p-ignore="true"
+        data-bwignore="true"
+        data-form-type="other"
         value={value}
         onChange={(e) => onChange(e.target.value)}
       />
