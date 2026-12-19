@@ -11,6 +11,7 @@ import type {
 } from '@sgit/contracts';
 import type { CachePort } from '../../../shared/cache/redis-cache.js';
 import { Errors } from '../../../shared/errors/problem-details.js';
+import { logJson } from '../../../shared/logging/logger.js';
 import { JwtService } from '../domain/jwt-service.js';
 import { hashPassword, verifyPassword } from '../domain/password-hasher.js';
 import type { KpiRepositoryPort, StaffRepositoryPort } from './ports.js';
@@ -42,11 +43,20 @@ export class StaffService {
   public async login(input: LoginRequest): Promise<LoginResponse> {
     const stored = await this.staffRepo.findByEmail(input.email);
     if (!stored || !stored.isActive) {
+      logJson('warn', 'auth_login_failed', {
+        email: input.email,
+        reason: !stored ? 'user_not_found' : 'user_inactive',
+      });
       throw Errors.invalidCredentials();
     }
 
     const passwordOk = await verifyPassword(input.password, stored.passwordHash);
     if (!passwordOk) {
+      logJson('warn', 'auth_login_failed', {
+        email: input.email,
+        userId: stored.id,
+        reason: 'invalid_password',
+      });
       throw Errors.invalidCredentials();
     }
 
@@ -130,12 +140,17 @@ export class StaffService {
       );
     }
     const passwordHash = await hashPassword(input.password);
-    return this.staffRepo.createUser({
+    const created = await this.staffRepo.createUser({
       email: input.email,
       passwordHash,
       fullName: input.fullName,
       role: input.role,
     });
+    logJson('info', 'staff_user_created', {
+      userId: created.id,
+      role: created.role,
+    });
+    return created;
   }
 
   public async updateUser(id: string, patch: UpdateUserRequest): Promise<User> {
@@ -143,6 +158,16 @@ export class StaffService {
     if (!updated) {
       throw Errors.notFound('Usuario');
     }
+    if (patch.isActive === false) {
+      await this.cache.set(`auth:revoked:${id}`, '1', 28_800);
+    } else if (patch.isActive === true) {
+      await this.cache.del(`auth:revoked:${id}`);
+    }
+    logJson('info', 'staff_user_updated', {
+      userId: id,
+      role: updated.role,
+      isActive: updated.isActive,
+    });
     return updated;
   }
 

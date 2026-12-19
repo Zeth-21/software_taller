@@ -43,7 +43,7 @@
 - **Solución recomendada:** Exigir `env.JWT_SECRET` (mínimo 32 caracteres y distinto del literal de desarrollo) cuando no sea entorno local, devolviendo `HTTP 500 Configuration Error` (mismo patrón fail-fast que `DATABASE_URL` en `apps/api/src/index.ts:80-90`).
 
 ### [AUD-002] Vulnerabilidades `HIGH` en dependencias runtime (`drizzle-orm`, `zod`) y `CRITICAL` en dev (`tinypool`)
-- **Área:** 01 - Descubrimiento y Arquitectura | **Severidad:** `P1` | **Estado:** `ABIERTO`
+- **Área:** 01 - Descubrimiento y Arquitectura | **Severidad:** `P1` | **Estado:** `CERRADO (Ola 2)`
 - **Ubicación:** `packages/db/package.json`, `apps/api/package.json:21,27-28`, `pnpm-lock.yaml`
 - **Evidencia / Reproducción:** `pnpm audit --audit-level=moderate` devuelve **2 Critical, 2 High, 4 Moderate**:
   - `HIGH`: `drizzle-orm <0.45.2` (GHSA-gpj5-g38j-94v9 — SQL injection vía identificadores SQL mal escapados, runtime).
@@ -88,7 +88,7 @@
 - **Solución recomendada:** Implementar paginación (`page`/`pageSize`) o un tope máximo seguro (`limit(100)`) en los 5 listados.
 
 ### [AUD-008] Condición de carrera (Read-Modify-Write) en cola de reintentos y lista de bans en Redis
-- **Área:** 02 - Base de Datos y Caché | **Severidad:** `P1` | **Estado:** `ABIERTO`
+- **Área:** 02 - Base de Datos y Caché | **Severidad:** `P1` | **Estado:** `CERRADO (Ola 2)`
 - **Ubicación:** `apps/api/src/shared/queue/notification-queue.ts:111-126,199-207`, `apps/api/src/modules/security/application/honeypot.service.ts:106-111,148-151`
 - **Evidencia / Reproducción:** Se lee un arreglo JSON completo con `cache.get(...)`, se muta en memoria y se reescribe completo con `cache.set(...)` (además pasando por `MultiLevelCache` con L1 local de 8s).
 - **Impacto:** Bajo peticiones simultáneas en distintos isolates, dos escrituras concurrentes producen *lost updates* (se pierde un correo fallido de la cola o una IP del índice de bloqueos).
@@ -123,21 +123,21 @@
 - **Solución recomendada:** Mantener migraciones aditivas (*expand-and-contract*) y acompañar futuras migraciones con su script de reversión documentado.
 
 ### [AUD-013] Descuento de stock y aprobación de orden en dos transacciones separadas (riesgo ACID / doble descuento)
-- **Área:** 03 - Backend y Resiliencia | **Severidad:** `P1` | **Estado:** `ABIERTO`
+- **Área:** 03 - Backend y Resiliencia | **Severidad:** `P1` | **Estado:** `CERRADO (Ola 2)`
 - **Ubicación:** `apps/api/src/modules/orders/application/orders.service.ts:287-305,331-345`
 - **Evidencia / Reproducción:** `approveQuote()` ejecuta `inventoryStock.reservePartsForOrder(...)` en una transacción independiente y luego `repo.approveAndMoveToInRepair(...)` en otra transacción. Mismo patrón en `addPartToOrder()`. Dos clics simultáneos en `PENDIENTE_APROBACION` pueden descontar stock dos veces antes de que el estado cambie a `EN_REPARACION`.
 - **Impacto:** Pérdida/descuadre de inventario real si falla la segunda transacción o ante concurrencia simultánea sobre la misma orden.
 - **Solución recomendada:** Consolidar el descuento de stock, el cambio de estado condicional (`WHERE status = 'PENDIENTE_APROBACION'`) y el registro en `order_parts` en una sola transacción ACID (o compensación automática en `catch`).
 
 ### [AUD-014] Conversión de Auxilio Vial a Orden de Trabajo sin transacción única ni bloqueo optimista
-- **Área:** 03 - Backend y Resiliencia | **Severidad:** `P1` | **Estado:** `ABIERTO`
+- **Área:** 03 - Backend y Resiliencia | **Severidad:** `P1` | **Estado:** `CERRADO (Ola 2)`
 - **Ubicación:** `apps/api/src/modules/roadside/application/roadside.service.ts:107-121`
 - **Evidencia / Reproducción:** `updateStatus(..., 'TRASLADADO_A_TALLER')` crea la orden con `createOrderFromRoadside(...)` y luego actualiza `roadside_requests` en una segunda escritura separada. Dos requests concurrentes mientras el estado es `EN_CAMINO` pueden crear dos órdenes de trabajo para un mismo auxilio.
 - **Impacto:** Órdenes de trabajo duplicadas o huérfanas en producción.
 - **Solución recomendada:** Ejecutar ambas operaciones dentro de una única transacción con actualización condicional (`WHERE id = $1 AND status = 'EN_CAMINO' AND work_order_id IS NULL`).
 
 ### [AUD-015] Ausencia de `Idempotency-Key` en endpoints de creación críticos
-- **Área:** 03 - Backend y Resiliencia | **Severidad:** `P1` | **Estado:** `ABIERTO`
+- **Área:** 03 - Backend y Resiliencia | **Severidad:** `P1` | **Estado:** `CERRADO (Ola 2)`
 - **Ubicación:** `POST /api/v1/orders`, `POST /api/v1/roadside`, `POST /api/v1/orders/:id/approve-quote`
 - **Evidencia / Reproducción:** No existe middleware ni validación de cabecera `Idempotency-Key` (ni deduplicación temporal en Redis) ante reintentos de red o doble clic.
 - **Impacto:** Creación de órdenes de trabajo o solicitudes de auxilio duplicadas cuando el usuario tiene conexión móvil inestable.
@@ -200,14 +200,14 @@
 - **Solución recomendada:** Crear `apps/web/public/_headers` con `X-Frame-Options: DENY`, `X-Content-Type-Options: nosniff`, `Referrer-Policy: strict-origin-when-cross-origin`, `Strict-Transport-Security: max-age=31536000; includeSubDomains` y `Content-Security-Policy` ajustada a `api.carfixpro.dev`, Google Fonts y tiles OpenStreetMap; añadir `HSTS` en la API.
 
 ### [AUD-024] JWT de 8 horas almacenado en `localStorage` sin revocación al desactivar usuario o cerrar sesión
-- **Área:** 05 - Ciberseguridad (AppSec) | **Severidad:** `P1` | **Estado:** `ABIERTO`
+- **Área:** 05 - Ciberseguridad (AppSec) | **Severidad:** `P1` | **Estado:** `CERRADO (Ola 2)`
 - **Ubicación:** `apps/web/src/lib/api-client.ts:52`, `apps/api/src/shared/middleware/auth.ts:17-29`
 - **Evidencia / Reproducción:** El token Bearer (`expiresIn: 28800` = 8 horas) se guarda en `localStorage` y `createAuthMiddleware` valida únicamente firma/expiración sin consultar lista de revocación ni estado `isActive`. Si un ADMIN desactiva a un empleado (`PATCH /staff/users/:id { isActive: false }`), el token previo sigue siendo válido hasta 8 horas.
 - **Impacto:** Ventana de acceso post-desactivación de hasta 8 horas y mayor exposición del token frente a eventuales XSS en dependencias de terceros.
 - **Solución recomendada:** Migrar a cookies `HttpOnly; Secure; SameSite=Lax` (o tokens cortos de 15 min + refresh `HttpOnly`) y registrar `userId` revocados en Upstash Redis al desactivar cuentas o cerrar sesión.
 
 ### [AUD-025] Ausencia de logs estructurados de auditoría en acciones críticas de Staff e Inventario
-- **Área:** 05 - Ciberseguridad (AppSec) | **Severidad:** `P2` | **Estado:** `ABIERTO`
+- **Área:** 05 - Ciberseguridad (AppSec) | **Severidad:** `P2` | **Estado:** `CERRADO (Ola 2)`
 - **Ubicación:** `apps/api/src/modules/staff/application/staff.service.ts`, `apps/api/src/modules/inventory/application/inventory.service.ts`
 - **Evidencia / Reproducción:** Mientras el módulo de Honeypot sí emite `logJson(...)`, ni `staff.service.ts` ni `inventory.service.ts` registran eventos de auditoría dedicados para logins fallidos (no canario), creación de usuarios, cambios de rol/desactivación o eliminación de repuestos.
 - **Impacto:** Menor trazabilidad forense ante intentos de fuerza bruta distribuidos o cambios administrativos indebidos.
@@ -284,7 +284,7 @@
 - **Solución recomendada:** Habilitar `[observability]` en `wrangler.toml` (incluido en Plan Free) y envolver `<App />` en un `ErrorBoundary` con botón de recarga.
 
 ### [AUD-035] Ausencia de runbook y procedimiento probado de Rollback (< 2 min)
-- **Área:** 07 - DevOps y Observabilidad | **Severidad:** `P2` | **Estado:** `ABIERTO`
+- **Área:** 07 - DevOps y Observabilidad | **Severidad:** `P2` | **Estado:** `CERRADO (Ola 2)`
 - **Ubicación:** `docs/` y `.github/workflows/cd.yml`
 - **Evidencia / Reproducción:** No existe documentación operativa ni workflow de reversión rápida (`npx wrangler rollback`).
 - **Impacto:** Mayor MTTR (tiempo medio de recuperación) ante un despliegue fallido.

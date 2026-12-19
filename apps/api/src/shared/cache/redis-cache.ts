@@ -178,7 +178,20 @@ export class MultiLevelCache implements CachePort {
     private readonly l1MaxEntries = 500,
   ) {}
 
+  private isStrictL2Key(key: string): boolean {
+    return (
+      key.startsWith('queue:') ||
+      key.startsWith('honeypot:') ||
+      key.startsWith('auth:revoked:') ||
+      key.startsWith('idempotency:')
+    );
+  }
+
   public async get<T>(key: string): Promise<T | null> {
+    if (this.isStrictL2Key(key)) {
+      return this.l2.get<T>(key);
+    }
+
     const localHit = await this.l1.get<T>(key);
     if (localHit !== null) {
       return localHit;
@@ -193,6 +206,11 @@ export class MultiLevelCache implements CachePort {
   }
 
   public async set<T>(key: string, value: T, ttlSeconds: number): Promise<void> {
+    if (this.isStrictL2Key(key)) {
+      await this.l2.set(key, value, ttlSeconds);
+      return;
+    }
+
     const l1Ttl = Math.min(ttlSeconds, this.l1MaxTtlSeconds);
     await this.l1.set(key, value, l1Ttl);
     this.l1.trimToMaxEntries(this.l1MaxEntries);

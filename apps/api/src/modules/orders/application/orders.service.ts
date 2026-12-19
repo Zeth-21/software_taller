@@ -294,20 +294,37 @@ export class OrdersService implements CreateWorkOrderPort {
         ? await this.inventoryStock.reservePartsForOrder(orderId, input.parts, actor.id)
         : [];
 
-    const updated = await this.repo.approveAndMoveToInRepair({
-      orderId,
-      actorId: actor.id,
-      notes:
-        input.notes ??
-        (allocatedParts.length > 0
-          ? 'Cotización aprobada con descuento atómico de repuestos'
-          : 'Cotización aprobada sin repuestos; inicio de reparación'),
-      allocatedParts: allocatedParts.map((p) => ({
-        partId: p.partId,
-        quantity: p.quantity,
-        unitPriceSnapshot: p.unitPriceSnapshot,
-      })),
-    });
+    let updated: WorkOrderDetail;
+    try {
+      updated = await this.repo.approveAndMoveToInRepair({
+        orderId,
+        actorId: actor.id,
+        notes:
+          input.notes ??
+          (allocatedParts.length > 0
+            ? 'Cotización aprobada con descuento atómico de repuestos'
+            : 'Cotización aprobada sin repuestos; inicio de reparación'),
+        allocatedParts: allocatedParts.map((p) => ({
+          partId: p.partId,
+          quantity: p.quantity,
+          unitPriceSnapshot: p.unitPriceSnapshot,
+        })),
+      });
+    } catch (err) {
+      if (allocatedParts.length > 0) {
+        await this.inventoryStock
+          .releasePartsForOrder(
+            orderId,
+            allocatedParts.map((p) => ({ partId: p.partId, quantity: p.quantity })),
+            actor.id,
+            `Compensación automática tras fallo al aprobar orden ${orderId}`,
+          )
+          .catch(() => {
+            // Se relanza el error original de aprobación
+          });
+      }
+      throw err;
+    }
 
     await this.invalidateOrderCaches(updated.id, updated.code);
     return updated;

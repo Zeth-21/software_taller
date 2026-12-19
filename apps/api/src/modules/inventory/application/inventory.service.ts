@@ -9,6 +9,7 @@ import type {
 } from '@sgit/contracts';
 import type { CachePort } from '../../../shared/cache/redis-cache.js';
 import { Errors } from '../../../shared/errors/problem-details.js';
+import { logJson } from '../../../shared/logging/logger.js';
 import type { NotificationQueuePort } from '../../../shared/queue/notification-queue.js';
 import { normalizePartAllocations, shouldTriggerLowStockAlert } from '../domain/stock-policy.js';
 import type {
@@ -79,6 +80,7 @@ export class InventoryService implements InventoryStockPort {
     }
     await this.cache.del(`inventory:part:${id}`);
     await this.cache.delByPrefix('inventory:parts:list:');
+    logJson('info', 'inventory_part_deleted', { partId: id });
   }
 
   public async listMovements(partId: string): Promise<InventoryMovement[]> {
@@ -152,5 +154,32 @@ export class InventoryService implements InventoryStockPort {
     }
 
     return reserved;
+  }
+
+  public async releasePartsForOrder(
+    orderId: string,
+    items: readonly OrderPartAllocation[],
+    actorId: string,
+    reason: string,
+  ): Promise<void> {
+    if (items.length === 0) return;
+    const normalized = normalizePartAllocations(items);
+    for (const item of normalized) {
+      await this.repo.applyMovementAtomic({
+        partId: item.partId,
+        type: 'IN',
+        quantity: item.quantity,
+        reason,
+        createdBy: actorId,
+        orderId,
+      });
+      await this.cache.del(`inventory:part:${item.partId}`);
+    }
+    await this.cache.delByPrefix('inventory:parts:list:');
+    logJson('warn', 'inventory_parts_compensated', {
+      orderId,
+      count: normalized.length,
+      reason,
+    });
   }
 }

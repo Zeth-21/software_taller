@@ -51,4 +51,10 @@ export interface InventoryStockPort {
     items: readonly OrderPartAllocation[],
     actorId: string,
   ): Promise<ReservedPartResult[]>;
+  releasePartsForOrder(
+    orderId: string,
+    items: readonly OrderPartAllocation[],
+    actorId: string,
+    reason: string,
+  ): Promise<void>;
 }

@@ -31,6 +31,7 @@ import { createStaffRoutes } from './modules/staff/infrastructure/staff.routes.j
 import type { CachePort } from './shared/cache/redis-cache.js';
 import { type AppVariables, createAuthMiddleware } from './shared/middleware/auth.js';
 import { problemDetailsErrorHandler } from './shared/middleware/error-handler.js';
+import { createIdempotencyMiddleware } from './shared/middleware/idempotency.js';
 import { requestContextMiddleware } from './shared/middleware/request-context.js';
 import type { NotificationQueuePort } from './shared/queue/notification-queue.js';
 import type { ObjectStoragePort } from './shared/storage/r2-presigner.js';
@@ -94,17 +95,24 @@ export function createApp(deps: AppDependencies): OpenAPIHono<{ Variables: AppVa
     cors({
       origin: allowedOrigins,
       allowMethods: ['GET', 'POST', 'PATCH', 'PUT', 'DELETE', 'OPTIONS'],
-      allowHeaders: ['Content-Type', 'Authorization', 'X-Request-Id', 'X-Load-Test-Key'],
+      allowHeaders: [
+        'Content-Type',
+        'Authorization',
+        'X-Request-Id',
+        'X-Load-Test-Key',
+        'Idempotency-Key',
+      ],
       maxAge: 86400,
     }),
   );
 
   app.onError(problemDetailsErrorHandler);
 
-  // Defensa activa Honeypot (Capa 1, 2 y 3) + Rate Limiting distribuido (Plan Free)
+  // Defensa activa Honeypot (Capa 1, 2 y 3) + Rate Limiting distribuido + Idempotencia
   const honeypotService = new HoneypotService(deps.cache, deps.loadTestKey);
   app.use('*', createHoneypotGuardMiddleware(honeypotService));
   app.use('*', createRateLimitMiddleware(deps.cache, honeypotService));
+  app.use('*', createIdempotencyMiddleware(deps.cache));
 
   // Healthcheck
   const healthRoute = createRoute({
@@ -181,7 +189,7 @@ export function createApp(deps: AppDependencies): OpenAPIHono<{ Variables: AppVa
     deps.ai,
   );
 
-  const authMiddleware = createAuthMiddleware(deps.jwtSecret);
+  const authMiddleware = createAuthMiddleware(deps.jwtSecret, deps.cache);
 
   // Capa 2: Rutas señuelo anti-escáneres y auto-ban en Redis
   registerHoneypotDecoyRoutes(app, honeypotService);

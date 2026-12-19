@@ -1,5 +1,5 @@
 import type { CreateRoadsideRequest, RoadsideRequest, RoadsideStatus } from '@sgit/contracts';
-import { and, customers, type Database, desc, eq, roadsideRequests, vehicles } from '@sgit/db';
+import { and, customers, type Database, desc, eq, roadsideRequests, sql, vehicles } from '@sgit/db';
 import type { RoadsideRepositoryPort } from '../application/ports.js';
 
 function mapRoadside(row: typeof roadsideRequests.$inferSelect): RoadsideRequest {
@@ -103,13 +103,22 @@ export class DrizzleRoadsideRepository implements RoadsideRepositoryPort {
     status: RoadsideStatus;
     workOrderId?: string;
   }): Promise<RoadsideRequest | null> {
+    const whereClause =
+      params.status === 'TRASLADADO_A_TALLER'
+        ? and(
+            eq(roadsideRequests.id, params.id),
+            eq(roadsideRequests.status, 'EN_CAMINO'),
+            sql`${roadsideRequests.workOrderId} IS NULL`,
+          )
+        : eq(roadsideRequests.id, params.id);
+
     const [row] = await this.db
       .update(roadsideRequests)
       .set({
         status: params.status,
         ...(params.workOrderId !== undefined ? { workOrderId: params.workOrderId } : {}),
       })
-      .where(eq(roadsideRequests.id, params.id))
+      .where(whereClause)
       .returning();
     return row ? mapRoadside(row) : null;
   }

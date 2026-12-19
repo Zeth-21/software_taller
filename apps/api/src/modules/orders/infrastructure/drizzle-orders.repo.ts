@@ -26,6 +26,7 @@ import {
   vehicles,
   workOrders,
 } from '@sgit/db';
+import { Errors } from '../../../shared/errors/problem-details.js';
 import type { OrderEmailContext, OrderRepositoryPort } from '../application/ports.js';
 
 function mapCustomer(row: typeof customers.$inferSelect): Customer {
@@ -466,14 +467,25 @@ export class DrizzleOrdersRepository implements OrderRepositoryPort {
     }[];
   }): Promise<WorkOrderDetail> {
     await this.db.transaction(async (tx) => {
-      await tx
+      const [updatedOrder] = await tx
         .update(workOrders)
         .set({
           quoteApproved: true,
           status: 'EN_REPARACION',
           updatedAt: new Date(),
         })
-        .where(eq(workOrders.id, params.orderId));
+        .where(
+          and(eq(workOrders.id, params.orderId), eq(workOrders.status, 'PENDIENTE_APROBACION')),
+        )
+        .returning({ id: workOrders.id });
+
+      if (!updatedOrder) {
+        throw Errors.conflict(
+          '/errors/order-already-approved',
+          'Order Already Processed',
+          'La orden ya fue aprobada o cambió de estado concurrentemente',
+        );
+      }
 
       for (const p of params.allocatedParts) {
         await tx

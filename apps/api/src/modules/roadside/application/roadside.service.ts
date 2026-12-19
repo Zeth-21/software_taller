@@ -118,7 +118,13 @@ export class RoadsideService {
       status: 'TRASLADADO_A_TALLER',
       workOrderId: workOrder.id,
     });
-    if (!updated) throw Errors.notFound('Solicitud de auxilio mecánico');
+    if (!updated) {
+      throw Errors.conflict(
+        '/errors/roadside-already-converted',
+        'Roadside Already Converted',
+        'Esta solicitud de auxilio ya fue convertida a orden de trabajo concurrentemente',
+      );
+    }
 
     return {
       roadside: updated,
