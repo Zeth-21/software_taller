@@ -8,7 +8,12 @@ import type {
   TechnicianAvailabilityPort,
 } from '../application/ports.js';
 
-function mapUser(row: typeof users.$inferSelect): User {
+function mapUser(
+  row: Pick<
+    typeof users.$inferSelect,
+    'id' | 'email' | 'fullName' | 'role' | 'isActive' | 'createdAt'
+  >,
+): User {
   return {
     id: row.id,
     email: row.email,
@@ -32,7 +37,17 @@ export class DrizzleStaffRepository implements StaffRepositoryPort, TechnicianAv
   }
 
   public async findById(id: string): Promise<User | null> {
-    const [row] = await this.db.select().from(users).where(eq(users.id, id));
+    const [row] = await this.db
+      .select({
+        id: users.id,
+        email: users.email,
+        fullName: users.fullName,
+        role: users.role,
+        isActive: users.isActive,
+        createdAt: users.createdAt,
+      })
+      .from(users)
+      .where(eq(users.id, id));
     return row ? mapUser(row) : null;
   }
 
@@ -41,14 +56,24 @@ export class DrizzleStaffRepository implements StaffRepositoryPort, TechnicianAv
     if (filter.role !== undefined) conditions.push(eq(users.role, filter.role));
     if (filter.isActive !== undefined) conditions.push(eq(users.isActive, filter.isActive));
 
+    const publicColumns = {
+      id: users.id,
+      email: users.email,
+      fullName: users.fullName,
+      role: users.role,
+      isActive: users.isActive,
+      createdAt: users.createdAt,
+    };
+
     const rows =
       conditions.length > 0
         ? await this.db
-            .select()
+            .select(publicColumns)
             .from(users)
             .where(and(...conditions))
             .orderBy(asc(users.fullName))
-        : await this.db.select().from(users).orderBy(asc(users.fullName));
+            .limit(200)
+        : await this.db.select(publicColumns).from(users).orderBy(asc(users.fullName)).limit(200);
 
     return rows.map(mapUser);
   }

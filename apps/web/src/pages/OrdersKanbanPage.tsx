@@ -384,19 +384,22 @@ export function OrdersKanbanPage() {
                     </div>
                     <Button
                       variant="secondary"
+                      disabled={assignMutation.isPending || !selectedTechId}
                       onClick={() =>
                         selectedTechId &&
                         assignMutation.mutate({ id: detail.id, techId: selectedTechId })
                       }
                     >
-                      <UserCheck className="h-4 w-4" /> Asignar
+                      <UserCheck className="h-4 w-4" />{' '}
+                      {assignMutation.isPending ? 'Asignando...' : 'Asignar'}
                     </Button>
                     <Button
+                      disabled={statusMutation.isPending}
                       onClick={() =>
                         statusMutation.mutate({ id: detail.id, status: 'DIAGNOSTICO' })
                       }
                     >
-                      Pasar a Diagnóstico
+                      {statusMutation.isPending ? 'Actualizando...' : 'Pasar a Diagnóstico'}
                     </Button>
                   </div>
                 </FormField>
@@ -426,6 +429,7 @@ export function OrdersKanbanPage() {
                     </FormField>
                   </div>
                   <Button
+                    disabled={diagnosisMutation.isPending}
                     onClick={() =>
                       diagnosisMutation.mutate({
                         id: detail.id,
@@ -434,7 +438,7 @@ export function OrdersKanbanPage() {
                       })
                     }
                   >
-                    Enviar Cotización
+                    {diagnosisMutation.isPending ? 'Enviando...' : 'Enviar Cotización'}
                   </Button>
                 </div>
               </div>
@@ -481,6 +485,7 @@ export function OrdersKanbanPage() {
                   )}
                   <div className="flex flex-wrap gap-2">
                     <Button
+                      disabled={approveMutation.isPending || statusMutation.isPending}
                       onClick={() =>
                         approveMutation.mutate({
                           id: detail.id,
@@ -490,10 +495,14 @@ export function OrdersKanbanPage() {
                         })
                       }
                     >
-                      <CheckCircle2 className="h-4 w-4" /> Aprobar e Iniciar Reparación
+                      <CheckCircle2 className="h-4 w-4" />{' '}
+                      {approveMutation.isPending
+                        ? 'Aprobando...'
+                        : 'Aprobar e Iniciar Reparación'}
                     </Button>
                     <Button
                       variant="destructive"
+                      disabled={approveMutation.isPending || statusMutation.isPending}
                       onClick={() =>
                         statusMutation.mutate({
                           id: detail.id,
@@ -502,7 +511,7 @@ export function OrdersKanbanPage() {
                         })
                       }
                     >
-                      Rechazar
+                      {statusMutation.isPending ? 'Procesando...' : 'Rechazar'}
                     </Button>
                   </div>
                 </div>
@@ -512,20 +521,26 @@ export function OrdersKanbanPage() {
               (user?.role === 'ADMIN' || user?.role === 'TECNICO') && (
                 <Button
                   className="w-full"
+                  disabled={statusMutation.isPending}
                   onClick={() =>
                     statusMutation.mutate({ id: detail.id, status: 'LISTO_PARA_ENTREGA' })
                   }
                 >
-                  Marcar LISTO PARA ENTREGA (Notificar Cliente)
+                  {statusMutation.isPending
+                    ? 'Actualizando...'
+                    : 'Marcar LISTO PARA ENTREGA (Notificar Cliente)'}
                 </Button>
               )}
 
             {detail.status === 'LISTO_PARA_ENTREGA' && canCreate && (
               <Button
                 className="w-full"
+                disabled={statusMutation.isPending}
                 onClick={() => statusMutation.mutate({ id: detail.id, status: 'ENTREGADO' })}
               >
-                Confirmar ENTREGA y Cerrar Orden
+                {statusMutation.isPending
+                  ? 'Confirmando...'
+                  : 'Confirmar ENTREGA y Cerrar Orden'}
               </Button>
             )}
 

@@ -39,6 +39,8 @@ export interface AppDependencies {
   jwtSecret: string;
   corsOrigin?: string;
   loadTestKey?: string;
+  enableApiDocs?: boolean;
+  readinessCheck?: () => Promise<{ db: boolean; cache: boolean }>;
   cache: CachePort;
   queue: NotificationQueuePort;
   storage: ObjectStoragePort;
@@ -120,16 +122,35 @@ export function createApp(deps: AppDependencies): OpenAPIHono<{ Variables: AppVa
     c.json({ status: 'ok' as const, timestamp: new Date().toISOString() }, 200),
   );
 
-  // OpenAPI 3.0 JSON & Swagger UI
-  app.doc('/openapi.json', {
-    openapi: '3.0.3',
-    info: {
-      title: 'SGIT "AutoServicio Total" API',
-      version: '1.0.0',
-      description: 'API REST Stateless (Monolito Modular Hexagonal en Cloudflare Workers)',
-    },
+  // Readiness probe real (verifica conectividad a PostgreSQL y caché Redis)
+  app.get('/health/ready', async (c) => {
+    const timestamp = new Date().toISOString();
+    if (!deps.readinessCheck) {
+      return c.json({ status: 'ok', checks: { db: true, cache: true }, timestamp }, 200);
+    }
+    try {
+      const checks = await deps.readinessCheck();
+      if (!checks.db) {
+        return c.json({ status: 'degraded', checks, timestamp }, 503);
+      }
+      return c.json({ status: 'ok', checks, timestamp }, 200);
+    } catch {
+      return c.json({ status: 'error', checks: { db: false, cache: false }, timestamp }, 503);
+    }
   });
-  app.get('/docs', swaggerUI({ url: '/openapi.json' }));
+
+  // OpenAPI 3.0 JSON & Swagger UI (controlable en producción comercial vía ENABLE_API_DOCS)
+  if (deps.enableApiDocs !== false) {
+    app.doc('/openapi.json', {
+      openapi: '3.0.3',
+      info: {
+        title: 'SGIT "AutoServicio Total" API',
+        version: '1.0.0',
+        description: 'API REST Stateless (Monolito Modular Hexagonal en Cloudflare Workers)',
+      },
+    });
+    app.get('/docs', swaggerUI({ url: '/openapi.json' }));
+  }
 
   // Servicios de aplicación (inyección de puertos hexagonales)
   const staffService = new StaffService(

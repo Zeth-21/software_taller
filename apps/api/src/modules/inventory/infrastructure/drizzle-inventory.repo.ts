@@ -60,7 +60,8 @@ export class DrizzleInventoryRepository implements InventoryRepositoryPort {
             .from(parts)
             .where(and(...conditions))
             .orderBy(asc(parts.name))
-        : await this.db.select().from(parts).orderBy(asc(parts.name));
+            .limit(200)
+        : await this.db.select().from(parts).orderBy(asc(parts.name)).limit(200);
 
     return rows.map(mapPart);
   }

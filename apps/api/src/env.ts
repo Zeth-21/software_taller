@@ -48,4 +48,5 @@ export interface WorkerEnv {
   R2_PUBLIC_BASE_URL?: string;
   CORS_ORIGIN?: string;
   LOAD_TEST_KEY?: string;
+  ENABLE_API_DOCS?: string;
 }

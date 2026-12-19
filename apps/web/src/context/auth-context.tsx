@@ -17,6 +17,15 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [isLoading, setIsLoading] = useState(true);
 
   useEffect(() => {
+    const onExpired = () => {
+      localStorage.removeItem('sgit_access_token');
+      setUser(null);
+    };
+    window.addEventListener('sgit:auth-expired', onExpired);
+    return () => window.removeEventListener('sgit:auth-expired', onExpired);
+  }, []);
+
+  useEffect(() => {
     const token = localStorage.getItem('sgit_access_token');
     if (!token) {
       setIsLoading(false);

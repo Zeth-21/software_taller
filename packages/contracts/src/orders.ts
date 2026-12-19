@@ -58,7 +58,7 @@ export type AssignOrderTechnicianRequest = z.infer<typeof AssignOrderTechnicianR
 
 export const SubmitDiagnosisRequestSchema = z.object({
   diagnosisNotes: z.string().trim().min(5).max(4000),
-  quoteTotal: z.number().min(0),
+  quoteTotal: z.number().finite().min(0).max(999_999.99),
 });
 export type SubmitDiagnosisRequest = z.infer<typeof SubmitDiagnosisRequestSchema>;
 
@@ -69,7 +69,7 @@ export const OrderPartAllocationSchema = z.object({
 export type OrderPartAllocation = z.infer<typeof OrderPartAllocationSchema>;
 
 export const ApproveQuoteRequestSchema = z.object({
-  parts: z.array(OrderPartAllocationSchema).default([]),
+  parts: z.array(OrderPartAllocationSchema).max(50).default([]),
   notes: z.string().trim().max(500).optional(),
 });
 export type ApproveQuoteRequest = z.infer<typeof ApproveQuoteRequestSchema>;

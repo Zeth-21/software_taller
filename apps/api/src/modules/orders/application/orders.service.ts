@@ -273,6 +273,11 @@ export class OrdersService implements CreateWorkOrderPort {
 
     if (actor.role === 'CLIENTE') {
       await this.assertCustomerOwnsOrder(orderId, actor.id);
+      if (input.parts.length > 0) {
+        throw Errors.forbidden(
+          'Solo el personal del taller puede asignar repuestos al aprobar la cotización',
+        );
+      }
     }
 
     assertValidOrderTransition({

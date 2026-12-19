@@ -90,6 +90,7 @@ export async function processNotificationEvent(
       'Content-Type': 'application/json',
     },
     body: JSON.stringify(email),
+    signal: AbortSignal.timeout(8_000),
   });
 
   if (!response.ok) {

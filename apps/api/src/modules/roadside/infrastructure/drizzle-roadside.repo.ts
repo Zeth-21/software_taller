@@ -40,7 +40,8 @@ export class DrizzleRoadsideRepository implements RoadsideRepositoryPort {
             ...(conditions.length > 0 ? conditions : []),
           ),
         )
-        .orderBy(desc(roadsideRequests.createdAt));
+        .orderBy(desc(roadsideRequests.createdAt))
+        .limit(200);
       return rows.map((r) => mapRoadside(r.req));
     }
 
@@ -51,10 +52,12 @@ export class DrizzleRoadsideRepository implements RoadsideRepositoryPort {
             .from(roadsideRequests)
             .where(and(...conditions))
             .orderBy(desc(roadsideRequests.createdAt))
+            .limit(200)
         : await this.db
             .select()
             .from(roadsideRequests)
-            .orderBy(desc(roadsideRequests.createdAt));
+            .orderBy(desc(roadsideRequests.createdAt))
+            .limit(200);
 
     return rows.map(mapRoadside);
   }

@@ -16,6 +16,7 @@ export interface RequestScope {
   ordersRepo: OrderRepositoryPort;
   roadsideRepo: RoadsideRepositoryPort;
   queue: NotificationQueuePort;
+  readinessCheck: () => Promise<{ db: boolean; cache: boolean }>;
 }
 
 const requestScopeStorage = new AsyncLocalStorage<RequestScope>();
@@ -30,6 +31,10 @@ function getRequestScope(): RequestScope {
     throw new Error('RequestScope no inicializado para esta solicitud');
   }
   return scope;
+}
+
+export function getScopedReadinessCheck(): () => Promise<{ db: boolean; cache: boolean }> {
+  return getRequestScope().readinessCheck;
 }
 
 /**

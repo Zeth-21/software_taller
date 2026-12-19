@@ -87,6 +87,14 @@ async function request<T>(path: string, init: RequestInit = {}): Promise<T> {
     } catch {
       // respuesta no JSON
     }
+    if (
+      res.status === 401 &&
+      !path.startsWith('/api/v1/auth/login') &&
+      !path.startsWith('/api/v1/auth/register')
+    ) {
+      localStorage.removeItem('sgit_access_token');
+      window.dispatchEvent(new CustomEvent('sgit:auth-expired'));
+    }
     throw new ApiProblemError(problem);
   }
 

@@ -10,11 +10,15 @@ routes = [
 [ai]
 binding = "AI"
 
+[observability]
+enabled = true
+
 # Cron Trigger 100% GRATIS (Plan Free) para reintentos persistentes y DLQ en Upstash Redis
 [triggers]
 crons = ["*/5 * * * *"]
 
 [vars]
+ENABLE_API_DOCS = "false"
 CORS_ORIGIN = "https://carfixpro.dev,https://www.carfixpro.dev,https://sgit-autoservicio-web.sgit-api.workers.dev"
 EMAIL_FROM = "onboarding@resend.dev"
 ADMIN_ALERT_EMAIL = "admin@autoservicio.pe"

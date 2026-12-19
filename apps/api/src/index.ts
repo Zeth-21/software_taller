@@ -1,5 +1,5 @@
 import type { NotificationQueueEvent } from '@sgit/contracts';
-import { createDbClient } from '@sgit/db';
+import { createDbClient, sql } from '@sgit/db';
 import { createApp } from './app.js';
 import type { WorkerEnv } from './env.js';
 import { DrizzleInventoryRepository } from './modules/inventory/infrastructure/drizzle-inventory.repo.js';
@@ -17,6 +17,7 @@ import {
 } from './shared/queue/notification-queue.js';
 import {
   createScopedPortProxy,
+  getScopedReadinessCheck,
   runWithRequestScope,
 } from './shared/runtime/request-scope.js';
 import { CloudflareR2Presigner } from './shared/storage/r2-presigner.js';
@@ -29,12 +30,23 @@ interface CachedIsolateRuntime {
 
 let cachedRuntime: CachedIsolateRuntime | null = null;
 
-function getOrCreateIsolateRuntime(env: WorkerEnv): CachedIsolateRuntime {
-  const jwtSecret = env.JWT_SECRET ?? 'dev-super-secret-change-in-production-min-32-chars';
+const INSECURE_DEV_JWT_SECRET = 'dev-super-secret-change-in-production-min-32-chars';
+
+function validateJwtSecret(secret: string | undefined): string | null {
+  const trimmed = secret?.trim();
+  if (!trimmed || trimmed.length < 32 || trimmed === INSECURE_DEV_JWT_SECRET) {
+    return null;
+  }
+  return trimmed;
+}
+
+function getOrCreateIsolateRuntime(env: WorkerEnv, jwtSecret: string): CachedIsolateRuntime {
+  const enableApiDocs = env.ENABLE_API_DOCS === 'true';
   const configKey = [
     jwtSecret,
     env.CORS_ORIGIN ?? '',
     env.LOAD_TEST_KEY ?? '',
+    String(enableApiDocs),
     env.UPSTASH_REDIS_REST_URL ?? '',
     env.R2_BUCKET_NAME ?? '',
     env.R2_PUBLIC_BASE_URL ?? '',
@@ -58,6 +70,8 @@ function getOrCreateIsolateRuntime(env: WorkerEnv): CachedIsolateRuntime {
     jwtSecret,
     corsOrigin: env.CORS_ORIGIN,
     loadTestKey: env.LOAD_TEST_KEY,
+    enableApiDocs,
+    readinessCheck: () => getScopedReadinessCheck()(),
     cache,
     queue: createScopedPortProxy((s) => s.queue),
     storage,
@@ -89,7 +103,23 @@ export default {
       );
     }
 
-    const runtime = getOrCreateIsolateRuntime(env);
+    const jwtSecret = validateJwtSecret(env.JWT_SECRET);
+    if (!jwtSecret) {
+      logJson('error', 'invalid_jwt_secret_config', {
+        detail: 'JWT_SECRET ausente, menor a 32 caracteres o igual al valor inseguro de desarrollo',
+      });
+      return new Response(
+        JSON.stringify({
+          type: '/errors/configuration-error',
+          title: 'Configuration Error',
+          status: 500,
+          detail: 'JWT_SECRET no configurado de forma segura',
+        }),
+        { status: 500, headers: { 'Content-Type': 'application/problem+json' } },
+      );
+    }
+
+    const runtime = getOrCreateIsolateRuntime(env, jwtSecret);
 
     const readUrl =
       env.HYPERDRIVE_READ?.connectionString ?? env.DATABASE_READ_REPLICA_URL ?? primaryUrl;
@@ -112,9 +142,27 @@ export default {
           runtime.cache,
         );
 
+    const readinessCheck = async (): Promise<{ db: boolean; cache: boolean }> => {
+      let dbOk = false;
+      let cacheOk = false;
+      try {
+        await primaryHandle.db.execute(sql`SELECT 1`);
+        dbOk = true;
+      } catch {
+        dbOk = false;
+      }
+      try {
+        await runtime.cache.set('health:ready:ping', 'ok', 15);
+        cacheOk = (await runtime.cache.get<string>('health:ready:ping')) === 'ok';
+      } catch {
+        cacheOk = false;
+      }
+      return { db: dbOk, cache: cacheOk };
+    };
+
     try {
       return await runWithRequestScope(
-        { staffRepo, kpiRepo, inventoryRepo, ordersRepo, roadsideRepo, queue },
+        { staffRepo, kpiRepo, inventoryRepo, ordersRepo, roadsideRepo, queue, readinessCheck },
         () => Promise.resolve(runtime.app.fetch(request, env, ctx)),
       );
     } finally {

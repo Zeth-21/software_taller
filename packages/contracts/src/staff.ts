@@ -54,7 +54,7 @@ export type LoginResponse = z.infer<typeof LoginResponseSchema>;
 
 export const CreateUserRequestSchema = z.object({
   email: z.string().trim().toLowerCase().email(),
-  password: z.string().min(8),
+  password: StrongPasswordSchema,
   fullName: z.string().trim().min(2).max(120),
   role: UserRoleSchema,
 });

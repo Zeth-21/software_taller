@@ -74,7 +74,8 @@ export class DrizzleOrdersRepository implements OrderRepositoryPort {
             .from(customers)
             .where(and(...conditions))
             .orderBy(asc(customers.fullName))
-        : await this.db.select().from(customers).orderBy(asc(customers.fullName));
+            .limit(200)
+        : await this.db.select().from(customers).orderBy(asc(customers.fullName)).limit(200);
 
     return rows.map(mapCustomer);
   }
@@ -124,7 +125,8 @@ export class DrizzleOrdersRepository implements OrderRepositoryPort {
             .from(vehicles)
             .where(and(...conditions))
             .orderBy(asc(vehicles.plate))
-        : await this.db.select().from(vehicles).orderBy(asc(vehicles.plate));
+            .limit(200)
+        : await this.db.select().from(vehicles).orderBy(asc(vehicles.plate)).limit(200);
 
     return rows.map(mapVehicle);
   }
