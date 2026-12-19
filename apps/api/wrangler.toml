@@ -20,7 +20,7 @@ crons = ["*/5 * * * *"]
 [vars]
 ENABLE_API_DOCS = "false"
 CORS_ORIGIN = "https://carfixpro.dev,https://www.carfixpro.dev,https://sgit-autoservicio-web.sgit-api.workers.dev"
-EMAIL_FROM = "onboarding@resend.dev"
+EMAIL_FROM = "CarFix Pro <notificaciones@carfixpro.dev>"
 ADMIN_ALERT_EMAIL = "admin@autoservicio.pe"
 R2_BUCKET_NAME = "sgit-assets-prod"
 R2_PUBLIC_BASE_URL = "https://assets.carfixpro.dev"
