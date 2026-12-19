@@ -77,6 +77,7 @@ export const customers = pgTable(
   (table) => [
     uniqueIndex('idx_customers_document').on(table.documentNumber),
     uniqueIndex('idx_customers_user_id').on(table.userId),
+    index('idx_customers_email').on(table.email),
   ],
 );
 
@@ -233,6 +234,7 @@ export const roadsideRequests = pgTable(
   (table) => [
     index('idx_roadside_status_created').on(table.status, table.createdAt),
     index('idx_roadside_tech_status').on(table.technicianId, table.status),
+    index('idx_roadside_customer_created').on(table.customerId, table.createdAt),
     uniqueIndex('idx_roadside_work_order').on(table.workOrderId),
     check('chk_roadside_lat', sql`${table.lat} BETWEEN -90 AND 90`),
     check('chk_roadside_lng', sql`${table.lng} BETWEEN -180 AND 180`),

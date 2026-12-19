@@ -60,7 +60,7 @@
 - **Solución recomendada:** Añadir `signal: AbortSignal.timeout(8_000)` en la llamada `fetch` para fallar rápido y activar el flujo de reintentos + DLQ.
 
 ### [AUD-004] "God Component" en Frontend (`LoginPage.tsx` de 1,517 líneas)
-- **Área:** 01 - Descubrimiento y Arquitectura | **Severidad:** `P2` | **Estado:** `ABIERTO`
+- **Área:** 01 - Descubrimiento y Arquitectura | **Severidad:** `P2` | **Estado:** `PARCIAL (Code-Splitting Ola 3)`
 - **Ubicación:** `apps/web/src/pages/LoginPage.tsx:1-1517`
 - **Evidencia / Reproducción:** Un solo archivo agrupa la Landing Page completa (hero, servicios, showcase interactivo, reseñas, seguimiento público, mapa Huamanga, footer), banners/modales legales, modal de Login y modal de Registro.
 - **Impacto:** Alto acoplamiento, dificultad de mantenimiento y bundle inicial único de `605.30 kB` sin code-splitting por ruta/vista.
@@ -74,7 +74,7 @@
 - **Solución recomendada:** Configurar Biome o ESLint (`@typescript-eslint`, `react-hooks`, `jsx-a11y`) y conectarlo al script `lint` de Turborepo y CI.
 
 ### [AUD-006] Desincronización de variables de entorno en `.env.example`
-- **Área:** 01 - Descubrimiento y Arquitectura | **Severidad:** `P3` | **Estado:** `ABIERTO`
+- **Área:** 01 - Descubrimiento y Arquitectura | **Severidad:** `P3` | **Estado:** `CERRADO (Ola 3)`
 - **Ubicación:** `.env.example:27,31` vs `apps/api/src/index.ts:37,60`
 - **Evidencia / Reproducción:** `.env.example` incluye `VITE_GOOGLE_MAPS_API_KEY` (no usada; se usa Leaflet) y `K6_LOAD_TEST_KEY`, pero omite `LOAD_TEST_KEY`, que es el nombre real consumido por el Worker en `apps/api/src/index.ts:37`.
 - **Impacto:** Posible desconfiguración en nuevos entornos o despliegues manuales.
@@ -95,7 +95,7 @@
 - **Solución recomendada:** Usar comandos atómicos nativos de Redis (`LPUSH`/`RPOP`/`LRANGE` para colas y `SADD`/`SREM`/`SMEMBERS` para el índice de IPs) operando directamente contra L2 (sin L1).
 
 ### [AUD-009] Consultas `JOIN`/`ILIKE` frecuentes sin índices adecuados
-- **Área:** 02 - Base de Datos y Caché | **Severidad:** `P2` | **Estado:** `ABIERTO`
+- **Área:** 02 - Base de Datos y Caché | **Severidad:** `P2` | **Estado:** `CERRADO (Ola 3)`
 - **Ubicación:** `packages/db/src/schema.ts:67-81,215-240` vs `drizzle-roadside.repo.ts:36-39`, `drizzle-orders.repo.ts:63-65,117`, `drizzle-inventory.repo.ts:49`
 - **Evidencia / Reproducción:** `roadside_requests.customer_id` y `customers.email` carecen de índice; las búsquedas `ILIKE '%q%'` sobre `customers`, `vehicles.plate` y `parts` hacen *Seq Scan* al iniciar con `%`.
 - **Impacto:** Degradación progresiva de consultas de búsqueda y listados por cliente conforme crecen las tablas.
@@ -165,28 +165,28 @@
 - **Solución recomendada:** Pasar `disabled={mutation.isPending}` y texto de carga (`Procesando...`) a todos los botones de acción del modal de detalle.
 
 ### [AUD-019] Ausencia de estados de carga (*Skeletons*) y error con botón "Reintentar" en las 4 vistas principales
-- **Área:** 04 - Frontend, UI/UX y Accesibilidad | **Severidad:** `P2` | **Estado:** `ABIERTO`
+- **Área:** 04 - Frontend, UI/UX y Accesibilidad | **Severidad:** `P2` | **Estado:** `CERRADO (Ola 3)`
 - **Ubicación:** `apps/web/src/pages/OrdersKanbanPage.tsx`, `InventoryPage.tsx`, `RoadsidePage.tsx`, `DashboardKpisPage.tsx`
 - **Evidencia / Reproducción:** Ninguna de las 4 páginas renderiza estado para `query.isLoading` ni `query.isError`; al fallar la API (`500`/offline) o mientras carga, muestran falsos estados vacíos ("Sin órdenes").
 - **Impacto:** Confusión del operador en campo (cree que se borraron sus órdenes cuando solo perdió señal) sin opción de reintento manual.
 - **Solución recomendada:** Agregar skeletons acordes al layout para `isLoading` y banner de error con botón `Reintentar` (`query.refetch()`) para `isError`.
 
 ### [AUD-020] Imágenes JPEG de Landing sin optimizar a WebP/AVIF (3.12 MB totales)
-- **Área:** 04 - Frontend, UI/UX y Accesibilidad | **Severidad:** `P2` | **Estado:** `ABIERTO`
+- **Área:** 04 - Frontend, UI/UX y Accesibilidad | **Severidad:** `P2` | **Estado:** `CERRADO (Ola 3)`
 - **Ubicación:** `apps/web/public/images/{build-engine,build-sedan,build-ecu,build-brakes,hero-car}.jpg`, `apps/web/src/pages/LoginPage.tsx:826`
 - **Evidencia / Reproducción:** Las 5 fotos principales pesan entre `493 KB` y `721 KB` en formato JPEG (`3.12 MB` en conjunto), y las miniaturas de reseñas (`LoginPage.tsx:826`) carecen de `loading="lazy"`.
 - **Impacto:** Degrada el LCP (Largest Contentful Paint) y consume datos innecesarios en redes móviles 3G/4G.
 - **Solución recomendada:** Convertir las fotos a WebP/AVIF comprimido (<120 KB cada una) y añadir `loading="lazy"` + dimensiones explícitas en imágenes debajo del pliegue.
 
 ### [AUD-021] Barreras de accesibilidad por teclado en tarjetas Kanban y área táctil reducida en Logout móvil
-- **Área:** 04 - Frontend, UI/UX y Accesibilidad | **Severidad:** `P2` | **Estado:** `ABIERTO`
+- **Área:** 04 - Frontend, UI/UX y Accesibilidad | **Severidad:** `P2` | **Estado:** `CERRADO (Ola 3)`
 - **Ubicación:** `apps/web/src/pages/OrdersKanbanPage.tsx:224-228`, `apps/web/src/App.tsx:161-163`
 - **Evidencia / Reproducción:** Las tarjetas del tablero (`<Card onClick={...}>`) son `<div>` sin `role="button"`, `tabIndex={0}` ni `onKeyDown`. En el header móvil, el botón de cerrar sesión (`App.tsx:161`) no tiene `type="button"`, `aria-label` y mide solo `16×16 px` (< `44×44 px` recomendado WCAG/Apple HIG).
 - **Impacto:** Imposibilidad de operar el Kanban solo con teclado y dificultad táctil/lector de pantalla en dispositivos móviles.
 - **Solución recomendada:** Convertir las tarjetas Kanban en botones semánticos (o añadir `role="button"`, `tabIndex={0}` y soporte `Enter`/`Space`) y ampliar el botón Logout móvil a `h-11 w-11` con `aria-label="Cerrar sesión"`.
 
 ### [AUD-022] Ausencia de etiquetas OpenGraph / Twitter Card en `index.html`
-- **Área:** 04 - Frontend, UI/UX y Accesibilidad | **Severidad:** `P3` | **Estado:** `ABIERTO`
+- **Área:** 04 - Frontend, UI/UX y Accesibilidad | **Severidad:** `P3` | **Estado:** `CERRADO (Ola 3)`
 - **Ubicación:** `apps/web/index.html:1-21`
 - **Evidencia / Reproducción:** No existen etiquetas `og:title`, `og:description`, `og:image` ni `link rel="canonical"`.
 - **Impacto:** Al compartir `https://carfixpro.dev` por WhatsApp o redes sociales no se muestra tarjeta visual previa del taller.
@@ -242,7 +242,7 @@
 - **Solución recomendada:** Configurar Vitest en `apps/web` con pruebas unitarias de `form-validation.ts` y vistas principales.
 
 ### [AUD-030] Script de carga `k6` solo cubre endpoints públicos livianos (`/health` y `/orders/track`)
-- **Área:** 06 - QA Extremo y Carga | **Severidad:** `P2` | **Estado:** `ABIERTO`
+- **Área:** 06 - QA Extremo y Carga | **Severidad:** `P2` | **Estado:** `CERRADO (Ola 3)`
 - **Ubicación:** `tests/load/k6-carfixpro.js:33-46`
 - **Evidencia / Reproducción:** El script k6 del repositorio no incluye los 4 endpoints más exigentes: `POST /auth/login` (PBKDF2 100k), `GET /reports/kpis`, `GET /orders` y `POST /orders/:id/approve`.
 - **Impacto:** Las métricas `p95` de k6 no reflejan el verdadero cuello de botella bajo picos de usuarios autenticados.

@@ -7,16 +7,27 @@ import {
   Wifi,
   WifiOff,
 } from 'lucide-react';
-import { useEffect, useState } from 'react';
-import { AdminVoiceCopilot } from '@/components/chat/AdminVoiceCopilot';
+import { lazy, Suspense, useEffect, useState } from 'react';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { useAuth } from '@/context/auth-context';
-import { DashboardKpisPage } from '@/pages/DashboardKpisPage';
-import { InventoryPage } from '@/pages/InventoryPage';
 import { LoginPage } from '@/pages/LoginPage';
-import { OrdersKanbanPage } from '@/pages/OrdersKanbanPage';
-import { RoadsidePage } from '@/pages/RoadsidePage';
+
+const AdminVoiceCopilot = lazy(() =>
+  import('@/components/chat/AdminVoiceCopilot').then((m) => ({ default: m.AdminVoiceCopilot })),
+);
+const DashboardKpisPage = lazy(() =>
+  import('@/pages/DashboardKpisPage').then((m) => ({ default: m.DashboardKpisPage })),
+);
+const InventoryPage = lazy(() =>
+  import('@/pages/InventoryPage').then((m) => ({ default: m.InventoryPage })),
+);
+const OrdersKanbanPage = lazy(() =>
+  import('@/pages/OrdersKanbanPage').then((m) => ({ default: m.OrdersKanbanPage })),
+);
+const RoadsidePage = lazy(() =>
+  import('@/pages/RoadsidePage').then((m) => ({ default: m.RoadsidePage })),
+);
 
 type NavTab = 'orders' | 'inventory' | 'roadside' | 'dashboard';
 
@@ -158,7 +169,12 @@ export function App() {
         </button>
         <div className="flex items-center gap-2">
           <Badge>{user.role}</Badge>
-          <button onClick={logout} className="text-zinc-400 hover:text-white">
+          <button
+            type="button"
+            onClick={logout}
+            aria-label="Cerrar sesión"
+            className="inline-flex h-11 w-11 items-center justify-center rounded-sm text-zinc-400 transition hover:bg-[#1A1C22] hover:text-white"
+          >
             <LogOut className="h-4 w-4" />
           </button>
         </div>
@@ -166,14 +182,29 @@ export function App() {
 
       {/* Main Content */}
       <main className="flex-1 p-4 md:p-6">
-        {tab === 'orders' && <OrdersKanbanPage />}
-        {tab === 'inventory' && <InventoryPage />}
-        {tab === 'roadside' && <RoadsidePage />}
-        {tab === 'dashboard' && <DashboardKpisPage />}
+        <Suspense
+          fallback={
+            <div className="space-y-4">
+              <div className="h-8 w-56 animate-pulse rounded-sm bg-[#1A1C22]" />
+              <div className="grid gap-4 md:grid-cols-3">
+                <div className="h-48 animate-pulse rounded-sm bg-[#14161B]" />
+                <div className="h-48 animate-pulse rounded-sm bg-[#14161B]" />
+                <div className="h-48 animate-pulse rounded-sm bg-[#14161B]" />
+              </div>
+            </div>
+          }
+        >
+          {tab === 'orders' && <OrdersKanbanPage />}
+          {tab === 'inventory' && <InventoryPage />}
+          {tab === 'roadside' && <RoadsidePage />}
+          {tab === 'dashboard' && <DashboardKpisPage />}
+        </Suspense>
       </main>
 
       {/* Bottom Nav Mobile PWA */}
-      <AdminVoiceCopilot onNavigate={(nextTab) => setTab(nextTab)} />
+      <Suspense fallback={null}>
+        <AdminVoiceCopilot onNavigate={(nextTab) => setTab(nextTab)} />
+      </Suspense>
       <nav className="fixed inset-x-0 bottom-0 z-40 flex border-t border-[#24272F] bg-[#111216] md:hidden">
         {navItems.map((item) => {
           const Icon = item.icon;

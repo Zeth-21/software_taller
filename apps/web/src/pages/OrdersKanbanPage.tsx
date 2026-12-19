@@ -205,6 +205,29 @@ export function OrdersKanbanPage() {
         </div>
       )}
 
+      {ordersQuery.isError && (
+        <div className="flex flex-wrap items-center justify-between gap-3 rounded-sm border border-red-500/40 bg-red-500/10 px-4 py-3 text-xs text-red-300">
+          <span>No se pudieron cargar las órdenes. Verifica tu conexión e inténtalo de nuevo.</span>
+          <Button size="sm" variant="secondary" onClick={() => void ordersQuery.refetch()}>
+            Reintentar
+          </Button>
+        </div>
+      )}
+
+      {ordersQuery.isLoading ? (
+        <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6">
+          {KANBAN_COLUMNS.map((col) => (
+            <div
+              key={col.status}
+              className={`flex h-[460px] flex-col gap-3 rounded-sm border border-[#24272F] border-t-4 bg-[#111216] p-3 md:h-[calc(100vh-210px)] ${col.color}`}
+            >
+              <div className="h-5 w-28 animate-pulse rounded-sm bg-[#1E2128]" />
+              <div className="h-24 animate-pulse rounded-sm bg-[#181B21]" />
+              <div className="h-24 animate-pulse rounded-sm bg-[#181B21]" />
+            </div>
+          ))}
+        </div>
+      ) : (
       <div className="grid gap-4 overflow-x-auto pb-2 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6">
         {KANBAN_COLUMNS.map((col) => {
           const colOrders = orders.filter((o) => o.status === col.status);
@@ -223,8 +246,16 @@ export function OrdersKanbanPage() {
                 {colOrders.map((order) => (
                   <Card
                     key={order.id}
+                    role="button"
+                    tabIndex={0}
                     onClick={() => setSelectedOrderId(order.id)}
-                    className="cursor-pointer transition hover:-translate-y-0.5 hover:border-[#F5B400]/70 hover:bg-[#191C22]"
+                    onKeyDown={(e) => {
+                      if (e.key === 'Enter' || e.key === ' ') {
+                        e.preventDefault();
+                        setSelectedOrderId(order.id);
+                      }
+                    }}
+                    className="cursor-pointer transition hover:-translate-y-0.5 hover:border-[#F5B400]/70 hover:bg-[#191C22] focus:outline-none focus:ring-2 focus:ring-[#F5B400]"
                   >
                     <CardContent className="space-y-2 p-3">
                       <div className="flex items-center justify-between gap-1">
@@ -255,6 +286,7 @@ export function OrdersKanbanPage() {
           );
         })}
       </div>
+      )}
 
       {/* Modal Nueva Orden con FormField + Select UI/UX */}
       <Modal

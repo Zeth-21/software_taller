@@ -70,7 +70,7 @@ const SERVICES = [
 
 const FEATURED_BUILDS: readonly ShowcaseItem[] = [
   {
-    image: '/images/build-engine.jpg',
+    image: '/images/build-engine.webp',
     title: 'AFINAMIENTO TURBO & MOTOR',
     specs: 'OVERHAUL COMPLETO · INYECCIÓN DIRECTA',
     tag: 'MOTOR',
@@ -120,7 +120,7 @@ const FEATURED_BUILDS: readonly ShowcaseItem[] = [
     ],
   },
   {
-    image: '/images/build-brakes.jpg',
+    image: '/images/build-brakes.webp',
     title: 'SISTEMA DE FRENOS BREMBO',
     specs: 'DISCOS RANURADOS · CALIBRACIÓN ABS',
     tag: 'FRENOS',
@@ -162,7 +162,7 @@ const FEATURED_BUILDS: readonly ShowcaseItem[] = [
     ],
   },
   {
-    image: '/images/build-ecu.jpg',
+    image: '/images/build-ecu.webp',
     title: 'DIAGNÓSTICO ECU & SENSORES',
     specs: 'TELEMETRÍA OBD-II · ESCANEO EN VIVO',
     tag: 'ELECTRÓNICA',
@@ -204,7 +204,7 @@ const FEATURED_BUILDS: readonly ShowcaseItem[] = [
     ],
   },
   {
-    image: '/images/build-sedan.jpg',
+    image: '/images/build-sedan.webp',
     title: 'MANTENIMIENTO INTEGRAL PRO',
     specs: 'SUSPENSIÓN · ALINEAMIENTO · ENTREGA VIP',
     tag: 'INTEGRAL',
@@ -267,21 +267,21 @@ const REVIEWS = [
   {
     name: 'Carlos R.',
     vehicle: 'Toyota Corolla 2022',
-    photo: '/images/build-sedan.jpg',
+    photo: '/images/build-sedan.webp',
     quote:
       '“Me llegó el diagnóstico con fotos y el precio exacto antes de tocar el carro. Aprobé desde mi celular y en la tarde ya estaba listo. Cero sorpresas.”',
   },
   {
     name: 'Andrea M.',
     vehicle: 'Hyundai Tucson 2023',
-    photo: '/images/build-brakes.jpg',
+    photo: '/images/build-brakes.webp',
     quote:
       '“Me quedé varada en Av. Javier Prado de noche, pedí auxilio vial con GPS y el técnico llegó en 20 minutos. Al llegar al taller ya tenía mi orden creada.”',
   },
   {
     name: 'Diego V.',
     vehicle: 'BMW M340i',
-    photo: '/images/build-engine.jpg',
+    photo: '/images/build-engine.webp',
     quote:
       '“El nivel de orden y precisión es otro nivel. Pude ver el estado de mi vehículo en tiempo real con mi código OT y el acabado del motor quedó impecable.”',
   },
@@ -556,7 +556,7 @@ export function LoginPage({ onReturnToPanel }: LoginPageProps = {}) {
       <section className="relative overflow-hidden border-b border-[#24272F]">
         <div
           className="absolute inset-0 bg-cover bg-center bg-no-repeat"
-          style={{ backgroundImage: "url('/images/hero-car.jpg')" }}
+          style={{ backgroundImage: "url('/images/hero-car.webp')" }}
         />
         <div className="absolute inset-0 bg-gradient-to-r from-[#0B0B0D] via-[#0B0B0D]/75 to-transparent" />
         <div className="absolute inset-0 bg-gradient-to-t from-[#0B0B0D] via-transparent to-transparent" />
@@ -823,7 +823,14 @@ export function LoginPage({ onReturnToPanel }: LoginPageProps = {}) {
                     className="shrink-0 overflow-hidden rounded-full border border-[#F5B400]/60 transition hover:scale-110"
                     title="Expandir foto interactiva"
                   >
-                    <img src={r.photo} alt={r.vehicle} className="h-11 w-11 object-cover" />
+                    <img
+                    src={r.photo}
+                    alt={r.vehicle}
+                    loading="lazy"
+                    width={44}
+                    height={44}
+                    className="h-11 w-11 object-cover"
+                  />
                   </button>
                   <div>
                     <p className="font-display text-base font-bold uppercase tracking-wide text-white">
